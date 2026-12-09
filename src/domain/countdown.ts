@@ -1,0 +1,1 @@
+export type CountdownEvent=3|2|1|'captured'; export function runCountdown(cb:(e:CountdownEvent)=>void,signal:AbortSignal){return new Promise<void>(resolve=>{let n=3;const tick=()=>{if(signal.aborted)return resolve();cb(n as 3|2|1);if(n===1){cb('captured');return resolve()}n--;setTimeout(tick,1000)};tick()})}
