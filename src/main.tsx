@@ -21,8 +21,8 @@ function App() {
   const [state, dispatch] = useState<SessionState>(initialState());
   const [fullStatus, setFullStatus] = useState('');
 
-  const nav = (screen: SessionState['screen']) => {
-    if (!validRoute(screen, state)) {
+  const nav = (screen: SessionState['screen'], routeState: SessionState = state) => {
+    if (!validRoute(screen, routeState)) {
       screen = 'home';
     }
     history.pushState({}, '', screen === 'home' ? '/' : `/${screen}`);
