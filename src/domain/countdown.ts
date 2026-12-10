@@ -1,1 +1,50 @@
-export type CountdownEvent=3|2|1|'captured'; export function runCountdown(cb:(e:CountdownEvent)=>void,signal:AbortSignal){return new Promise<void>(resolve=>{let n=3;const tick=()=>{if(signal.aborted)return resolve();cb(n as 3|2|1);if(n===1){cb('captured');return resolve()}n--;setTimeout(tick,1000)};tick()})}
+export type CountdownEvent = 3 | 2 | 1 | 'captured';
+
+/**
+ * Emits 3, 2, 1 at one-second intervals, then emits 'captured' one second after 1.
+ * Resolves immediately when aborted via AbortSignal.
+ */
+export function runCountdown(cb: (e: CountdownEvent) => void, signal: AbortSignal): Promise<void> {
+  return new Promise<void>((resolve) => {
+    if (signal.aborted) {
+      resolve();
+      return;
+    }
+
+    let n = 3;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const cleanup = () => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      signal.removeEventListener('abort', onAbort);
+    };
+
+    const onAbort = () => {
+      cleanup();
+      resolve();
+    };
+
+    signal.addEventListener('abort', onAbort, { once: true });
+
+    const tick = () => {
+      if (signal.aborted) {
+        onAbort();
+        return;
+      }
+      if (n >= 1) {
+        cb(n as 3 | 2 | 1);
+        n -= 1;
+        timer = setTimeout(tick, 1000);
+      } else {
+        cleanup();
+        cb('captured');
+        resolve();
+      }
+    };
+
+    tick();
+  });
+}
