@@ -32,7 +32,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
       setStatus('Kamera siap');
       d({ type: 'error', value: null });
     } catch (e: any) {
-      let msg = 'Terjadi masalah pada kamera. Coba lagi atau kembali ke Beranda.';
+      let msg = 'Terjadi masalah. Coba lagi atau kembali ke Beranda.';
       if (e.name === 'NotAllowedError') msg = 'Kami perlu izin kamera untuk memotret. Izinkan kamera di pengaturan browser, lalu coba lagi.';
       if (e.name === 'NotFoundError') msg = 'Kamera tidak ditemukan di perangkat ini.';
       if (e.name === 'NotReadableError') msg = 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi tersebut, lalu coba lagi.';
@@ -40,6 +40,12 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
       d({ type: 'error', value: msg });
       setStatus('Gagal memuat kamera');
     }
+  };
+
+  const switchCamera = () => {
+    const nextFacing = s.facing === 'user' ? 'environment' : 'user';
+    d({ type: 'facing', value: nextFacing });
+    start(nextFacing);
   };
 
   useEffect(() => {
@@ -66,10 +72,10 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
     
     try {
       await runCountdown((e) => {
-        setCountdown(e === 'captured' ? 'Diambil!' : e);
+        setCountdown(e === 'captured' ? 'Cekrek!' : e);
         if (e === 'captured') {
           setFlash(true);
-          setTimeout(() => setFlash(false), 180);
+          setTimeout(() => setFlash(false), 200);
         }
       }, abortRef.current.signal);
 
@@ -91,6 +97,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
     } catch (e) {
       if (!abortRef.current?.signal.aborted) {
         d({ type: 'error', value: 'Foto belum berhasil diambil. Coba lagi.' });
+        setStatus('Gagal mengambil foto');
       }
     } finally {
       abortRef.current = null;
@@ -100,15 +107,22 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
   return (
     <section className="capture-view">
       <div className="top-bar">
-        <button className="secondary" onClick={() => nav('home')}>← Kembali</button>
+        <button className="secondary" onClick={() => nav('home')}>← Beranda</button>
         <span className="status-badge" role="status">{status}</span>
+        <button className="secondary" onClick={switchCamera}>Ganti Kamera</button>
         <button className="danger-text" onClick={() => { if(confirm('Mulai ulang sesi?')) nav('home') }}>Mulai ulang</button>
       </div>
 
       <div className={`video-container ${flash ? 'flash' : ''}`}>
         <video ref={videoRef} playsInline muted autoPlay aria-label="Pratinjau kamera" />
         {countdown && <div className="countdown-overlay" aria-live="assertive">{countdown}</div>}
-        {s.error && <div className="error-overlay" role="alert">{s.error} <button onClick={() => start()}>Coba lagi</button></div>}
+        {s.error && <div className="error-overlay" role="alert">
+          <p>{s.error}</p>
+          <div className="error-actions">
+            <button onClick={() => start()}>Coba lagi</button>
+            <button onClick={() => nav('home')}>Kembali ke Beranda</button>
+          </div>
+        </div>}
       </div>
 
       <div className="capture-controls">

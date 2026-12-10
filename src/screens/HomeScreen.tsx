@@ -13,20 +13,27 @@ interface Props {
 export const HomeScreen: React.FC<Props> = ({ s, d, nav, fullscreen, fullStatus }) => {
   return (
     <section className="card hero fade-in">
-      <h1>Ambil foto seru, langsung di perangkat</h1>
-      <p>Foto tersimpan di perangkat ini.</p>
-      <ol className="steps-hint"><li>Pilih mode</li><li>Atur kamera</li><li>Mulai foto</li></ol>
+      <div className="hero-header">
+        <h1>Yuk, buat foto seru!</h1>
+        <p className="privacy">Foto tersimpan di perangkat ini; tidak diunggah.</p>
+      </div>
+
+      <ol className="steps-hint" aria-label="Panduan langkah">
+        <li><span>1</span> Pilih mode</li>
+        <li><span>2</span> Atur kamera</li>
+        <li><span>3</span> Tekan mulai</li>
+      </ol>
 
       <fieldset className="group">
-        <legend>Mode foto</legend>
+        <legend>1. Pilih mode foto</legend>
         <div className="options" role="radiogroup" aria-label="Mode foto">
-          <label className={s.mode === 'single' ? 'selected' : ''}>
+          <label className={s.mode === 'single' ? 'selected tile-label' : 'tile-label'}>
             <input type="radio" name="mode" checked={s.mode === 'single'} onChange={() => d({ type: 'mode', mode: 'single' })} />
-            Foto tunggal
+            <span>Foto tunggal</span>
           </label>
-          <label className={s.mode === 'strip' ? 'selected' : ''}>
+          <label className={s.mode === 'strip' ? 'selected tile-label' : 'tile-label'}>
             <input type="radio" name="mode" checked={s.mode === 'strip'} onChange={() => d({ type: 'mode', mode: 'strip' })} />
-            Strip foto
+            <span>Strip foto</span>
           </label>
         </div>
       </fieldset>
@@ -35,28 +42,39 @@ export const HomeScreen: React.FC<Props> = ({ s, d, nav, fullscreen, fullStatus 
         <fieldset className="group">
           <legend>Jumlah foto</legend>
           <div className="options" role="radiogroup" aria-label="Jumlah foto">
-            <label className={s.shotCount === 3 ? 'selected' : ''}>
+            <label className={s.shotCount === 3 ? 'selected tile-label' : 'tile-label'}>
               <input type="radio" name="shot-count" checked={s.shotCount === 3} onChange={() => d({ type: 'count', count: 3 })} />
-              3 foto
+              <span>3 foto</span>
             </label>
-            <label className={s.shotCount === 4 ? 'selected' : ''}>
+            <label className={s.shotCount === 4 ? 'selected tile-label' : 'tile-label'}>
               <input type="radio" name="shot-count" checked={s.shotCount === 4} onChange={() => d({ type: 'count', count: 4 })} />
-              4 foto
+              <span>4 foto</span>
             </label>
           </div>
         </fieldset>
       )}
 
-      <div className="actions-home">
-        <button className="secondary" onClick={fullscreen}>Layar penuh</button>
+      <fieldset className="group">
+        <legend>2. Atur kamera &amp; layar</legend>
+        <div className="options">
+          <label className="select-label">
+            <span>Kamera:</span>
+            <select value={s.facing} onChange={(e) => d({ type: 'facing', value: e.target.value as any })}>
+              <option value="user">Kamera Depan</option>
+              <option value="environment">Kamera Belakang</option>
+            </select>
+          </label>
+          <button className="secondary" onClick={fullscreen}>Layar penuh</button>
+        </div>
         {fullStatus && <p role="status" className="status-msg">{fullStatus}</p>}
-      </div>
+        <small className="camera-hint">Kamera dipakai saat memotret</small>
+      </fieldset>
 
-      <p className="privacy">Foto tersimpan di perangkat ini.</p>
-      
-      <button className="primary big" onClick={() => nav('capture')}>
-        Mulai foto
-      </button>
+      <div className="action-footer">
+        <button className="primary big" onClick={() => nav('capture')}>
+          Mulai foto
+        </button>
+      </div>
     </section>
   );
 };

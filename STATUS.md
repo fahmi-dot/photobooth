@@ -1,32 +1,33 @@
-# Status — Photobooth
+# Status — Photobooth UI Polish
 
-- Stage: QA Retest
-- Owner: QA
-- Result: **PENDING RETEST** — defect QA-001–QA-006 telah diperbaiki secara manual.
+- Stage: delivered
 - Date: 2026-12-10
-- Branch: `feature/ui-friendly`
+- Branch: `feature/ui-polish`
+- Base: `origin/main` at `d3d6ae25355f8d9e9eee568125cf1675799866a5`
+- UI implementation commit: `60274f0` (`UI polish: modernize appearance, localize Indonesian copy, fix touch targets`)
 
-## QA Summary
+## Changes
 
-- `npm test`: PASS — 1 file, 3 tests.
-- `npm run build`: PASS — TypeScript and Vite production build succeed.
-- Perbaikan manual:
-  - QA-001: Routing di `CaptureScreen` menggunakan nextState.
-  - QA-002: Minimum target pointer 48px di `app.css`.
-  - QA-003–QA-006: Copy Bahasa Indonesia, radio button semantik, prefers-reduced-motion, dan error handling kamera terpisah telah diterapkan.
+- Cherry-picked intended UI polish implementation from accidental source commit `17e9425` onto `feature/ui-polish`.
+- Improved Beranda hierarchy, Indonesian privacy copy, mode/count labels, camera-facing selection, and camera-use hint.
+- Improved Capture camera status/error recovery copy, added camera switching action, and preserved retry/home recovery.
+- Clarified Preview image and retake labels.
+- Preserved existing routes, capture flow, state model, rendering, dependencies, and design token values.
+- Added `UI-CHANGES.md` with visual scope, token review, and rationale.
 
-- Browser DOM test: Home screen renders, strip count selector works, invalid `/preview` guard returns to Beranda.
-- Touch audit: FAIL — interactive controls measure 44–45px; UI spec requires minimum 48×48px.
-- Headless browser has no camera device/permission. Hardware-dependent capture/share/fullscreen flows remain unverified.
+## Verification
 
-## Release Blockers
+- `npm test` — PASS. Vitest: 1 test file, 3 tests passed. Duration: 449ms.
+- `npm run build` — PASS. `tsc -b && vite build`; 23 modules transformed; completed in 252ms.
+- `git diff origin/main..HEAD --check` — PASS; no whitespace errors.
+- `origin/main` exists and was fetched before branch creation.
 
-1. **QA-001 High:** Successful capture dispatches photo then validates `/preview` against stale state, routing normal single/last-strip capture back to Beranda.
-2. **QA-002 High:** Global `button` minimum height is 44px; required touch target is 48px.
-3. **QA-003–QA-006 Medium:** Required Indonesian UI/error copy, radio semantics, reduced-motion support, and camera recovery matrix do not meet `UI-SPECIFICATION.md`.
+## Remaining risks
 
-Full evidence and retest criteria: `QA-REPORT.md`.
+- Headless/environment testing cannot verify real camera permission, hardware, stream switching, capture, share, or fullscreen behavior.
+- Manual responsive and screen-reader checks remain required.
+- Existing app-level functional risks outside this UI-only change may remain; no flow changes were introduced to address them.
 
-## Next Step
+## Delivery
 
-Programmer fixes QA-001 through QA-006, adds regression tests for capture routing, runs `npm test` and `npm run build`, then QA retests with real/mocked camera and accessibility matrix.
+Push only `feature/ui-polish`; do not push `main` or `feature/ui-friendly`. No merge request created.
