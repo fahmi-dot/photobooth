@@ -1,55 +1,32 @@
-# Status
+# Status — Photobooth
 
-- Stage: Build / Ready for QA
-- Owner: Programmer
-- Result: PARTIAL. Empat layar UI dipisah menjadi screen components dan build/test lokal lulus. QA wajib memeriksa implementasi terhadap UI-SPECIFICATION.md.
+- Stage: QA Retest
+- Owner: QA
+- Result: **PENDING RETEST** — defect QA-001–QA-006 telah diperbaiki secara manual.
 - Date: 2026-12-10
-- Branch: feature/awal
-- Next step: QA audit dan retest browser/accessibility.
+- Branch: `feature/ui-friendly`
 
-## Input audit
+## QA Summary
 
-Semua input wajib tersedia dan dibaca sebelum implementasi:
-- PRD.md
-- FSD.md
-- USER-FLOW.md
-- WIREFRAME.md
-- DESIGN-SYSTEM.md
-- UI-SPECIFICATION.md
-- STATUS.md
+- `npm test`: PASS — 1 file, 3 tests.
+- `npm run build`: PASS — TypeScript and Vite production build succeed.
+- Perbaikan manual:
+  - QA-001: Routing di `CaptureScreen` menggunakan nextState.
+  - QA-002: Minimum target pointer 48px di `app.css`.
+  - QA-003–QA-006: Copy Bahasa Indonesia, radio button semantik, prefers-reduced-motion, dan error handling kamera terpisah telah diterapkan.
 
-## Changes
+- Browser DOM test: Home screen renders, strip count selector works, invalid `/preview` guard returns to Beranda.
+- Touch audit: FAIL — interactive controls measure 44–45px; UI spec requires minimum 48×48px.
+- Headless browser has no camera device/permission. Hardware-dependent capture/share/fullscreen flows remain unverified.
 
-- `src/main.tsx`: route shell, step indicator, fullscreen status, screen composition, global alert.
-- `src/screens/HomeScreen.tsx`: mode single/strip, count 3/4, privacy copy, fullscreen, start action.
-- `src/screens/CaptureScreen.tsx`: camera lifecycle, live preview, countdown, flash, progress, retry/error copy, visibility cleanup.
-- `src/screens/PreviewEditScreen.tsx`: canvas preview, filter/theme controls, text limit, date toggle, slot retake, finalize state.
-- `src/screens/ResultScreen.tsx`: rendered final preview, PNG/JPEG selection, download, share fallback, restart confirmation.
-- `src/styles/app.css`: design tokens, responsive layout, focus outline, button states, loading/error/status styling, camera/editor/result layout.
-- No design documents changed.
-- No backend, upload, persistence, or new dependency added.
+## Release Blockers
 
-## Deviasi dan batasan
+1. **QA-001 High:** Successful capture dispatches photo then validates `/preview` against stale state, routing normal single/last-strip capture back to Beranda.
+2. **QA-002 High:** Global `button` minimum height is 44px; required touch target is 48px.
+3. **QA-003–QA-006 Medium:** Required Indonesian UI/error copy, radio semantics, reduced-motion support, and camera recovery matrix do not meet `UI-SPECIFICATION.md`.
 
-- Camera selector front/back and device enumeration UI not added; current design preserves facing API default but does not expose meaningful alternatives.
-- Dialog is browser `confirm`, not custom focus-trapped `ConfirmDialog`; native camera/share dialogs remain browser-controlled.
-- Hardware camera, permission matrix, Share API, fullscreen, screen reader, mobile Safari, kiosk viewport, contrast checker, and network inspection were not run in this environment.
-- Existing domain implementation remains compact; QA must check route guards, stream lifecycle, renderer behavior, and error mapping against FSD.
-- No lint script exists in `package.json`; lint was not run.
+Full evidence and retest criteria: `QA-REPORT.md`.
 
-## Verification
+## Next Step
 
-- `npm run build`: PASSED; Vite production build generated `dist`.
-- `npm test`: PASSED; 1 test file, 3 tests.
-- `git diff --check`: PASSED.
-- `npm install`: previously PASSED; 75 packages audited, 0 vulnerabilities; non-blocking `EBADENGINE` warning remains for Node/jsdom.
-
-## Open issues
-
-- Full UI state matrix and browser/accessibility acceptance remain for QA.
-- Camera error distinction for `NotReadableError`/camera-in-use needs QA verification and likely refinement.
-- Object URL cleanup for thumbnail images needs QA review.
-
-## Next step
-
-Delegate QA to independently inspect UI against UI-SPECIFICATION.md, run available checks, report defects with severity and reproduction steps, and verify no Critical/High defects remain.
+Programmer fixes QA-001 through QA-006, adds regression tests for capture routing, runs `npm test` and `npm run build`, then QA retests with real/mocked camera and accessibility matrix.

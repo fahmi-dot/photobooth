@@ -2,11 +2,14 @@
 
 Bahasa antarmuka: Indonesia. Semua foto diproses lokal di memori browser; tidak ada akun, upload, atau galeri persisten.
 
-## Aktor dan aturan umum
-- Pengunjung memakai ponsel, tablet, desktop, atau kiosk.
+## Aktor dan aturan umum [DIUBAH — UI FRIENDLY]
+- Pengunjung memakai ponsel, tablet, desktop, atau kiosk; alur harus bisa dipahami pengguna awam, anak-anak, dan pengguna non-teknis tanpa pengetahuan kamera.
+- Beranda memberi panduan singkat: **1 Pilih mode, 2 Atur kamera, 3 Tekan mulai**. Satu layar punya satu aksi utama.
+- Copy Indonesia akrab, pendek, konkret. Ikon/ilustrasi sederhana selalu ditemani teks.
 - Operator event membantu saat izin kamera/perangkat gagal.
 - Tombol utama selalu punya label Indonesia; browser-native permission/share dapat berbeda bahasa (A-006).
-- Back mempertahankan sesi. Restart, keluar saat capture, atau reload dapat menghapus sesi setelah konfirmasi bila relevan.
+- Target sentuh minimal 48×48px. Back mempertahankan sesi. Restart, keluar saat capture, atau reload dapat menghapus sesi setelah konfirmasi bila relevan.
+- Animasi mengikuti `prefers-reduced-motion`; countdown tetap terlihat dan diumumkan pembaca layar.
 
 ## Arsitektur navigasi
 ```mermaid
@@ -20,8 +23,8 @@ flowchart LR
  H -. Fullscreen .-> H
 ```
 
-## Flow A — foto tunggal (FR-001–008, FR-017–020)
-1. Beranda tampil; mode **Foto tunggal** terpilih default.
+## Flow A — foto tunggal (FR-001–008, FR-017–020) [DIUBAH — UI FRIENDLY]
+1. Beranda tampil dengan panduan **1 Pilih mode · 2 Atur kamera · 3 Tekan mulai**; mode **Foto tunggal** terpilih default.
 2. Pengguna memilih kamera depan/belakang bila pilihan bermakna, lalu dapat memilih **Layar penuh**.
 3. Pengguna menekan **Mulai mengambil foto**. Hanya di titik ini aplikasi menjelaskan penggunaan kamera dan meminta izin.
 4. Izin diberikan; Capture menampilkan video live, status kamera siap, dan tombol **Ambil foto**.
@@ -39,7 +42,7 @@ flowchart LR
 6. Pengguna memilih thumbnail slot dan **Ambil ulang foto ini**. Konfirmasi muncul bila penggantian dapat membuang hasil slot; hanya slot aktif diganti, slot lain dan edit global dipertahankan.
 7. Semua slot wajib ada sebelum **Lanjut ke hasil** aktif.
 
-## Flow C — error kamera dan pemulihan (FR-003–005, NFR-006)
+## Flow C — error kamera dan pemulihan (FR-003–005, NFR-006) [DIUBAH — UI FRIENDLY]
 ```mermaid
 stateDiagram-v2
  [*] --> Beranda
@@ -57,9 +60,10 @@ stateDiagram-v2
  GagalSlot --> Capture: Coba lagi slot
  GagalSlot --> Beranda: Mulai ulang
 ```
-- Izin ditolak: jelaskan membuka izin kamera browser, tombol **Coba lagi**, **Kembali ke Beranda**.
-- Kamera tidak tersedia: jelaskan perangkat tidak memiliki kamera/izin; **Kembali ke Beranda**.
-- Kamera sedang dipakai/init gagal: sarankan tutup aplikasi kamera lain; **Coba lagi**.
+- Izin ditolak: “Kami perlu kamera untuk memotret. Izinkan kamera di browser, lalu coba lagi.” Tombol **Coba lagi** dan **Kembali ke Beranda**.
+- Kamera tidak tersedia: “Kamera tidak ditemukan di perangkat ini.” Beri **Kembali ke Beranda**; jangan sarankan langkah teknis yang tidak relevan.
+- Kamera sedang dipakai/init gagal: “Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu coba lagi.” Tombol **Coba lagi** dan **Kembali ke Beranda**.
+- Semua error memakai judul jelas, ikon pendukung, satu aksi pemulihan utama, dan tidak menghapus foto/hasil yang sudah ada.
 - Gagal mengganti kamera: pertahankan stream lama, beri status gagal, sediakan retry; jangan blank.
 - Gagal capture/render/export: pertahankan slot yang sudah ada; retry bila mungkin, atau kembali Preview/unduh bila hasil valid.
 
@@ -81,12 +85,15 @@ stateDiagram-v2
 3. Jika share didukung, **Bagikan** membuka native share. Sukses tetap di Result.
 4. Unsupported, dibatalkan, atau gagal: tampilkan pesan Indonesia dan tombol unduh tetap tersedia; hasil tidak hilang.
 
-## Empty/loading/success states
-- Capture sebelum kamera siap: skeleton/teks **Menyiapkan kamera…**, kontrol capture disabled.
+## Empty/loading/success states [DIUBAH — UI FRIENDLY]
+- Capture sebelum kamera siap: ilustrasi kamera sederhana + teks **Menyiapkan kamera…**; kontrol capture disabled.
+- Saat capture: angka countdown besar, flash singkat, dan teks **Foto tersimpan**; status tetap dibaca screen reader.
 - Slot kosong: thumbnail placeholder **Belum diambil**, finalize disabled.
 - Preview render: **Menyiapkan pratinjau…** tanpa canvas setengah jadi.
 - Result export: **Menyiapkan file…**; cegah double-submit.
+- Sukses unduh: **Foto berhasil diunduh** dengan ikon sukses; hasil dan aksi lain tetap tersedia.
 - Sukses: status non-modal, tidak menghapus focus dari kontrol utama.
+- Dengan reduced motion, perubahan angka/status instan; tidak ada scale, fade, atau flash animasi.
 
 ## Traceability
 FR-001–020 dipetakan pada flow di atas; NFR-001–010 berlaku lintas flow, terutama keyboard, responsive, privacy lokal, timing, browser fallback.

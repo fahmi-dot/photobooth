@@ -1,7 +1,7 @@
 # DESIGN-SYSTEM — Browser Photobooth
 
-## Prinsip
-Hangat, cepat, aman, lokal. Satu fokus utama per layar. Kontras dan fokus selalu terlihat. Jangan gunakan warna sebagai satu-satunya indikator.
+## Prinsip [DIUBAH — UI FRIENDLY]
+Hangat, ceria, cepat, aman, lokal. Satu fokus utama per layar. Kontras dan fokus selalu terlihat (minimal WCAG AA). Ikon sederhana/ilustrasi selalu ditemani teks untuk kejelasan. Target sentuh minimal 48px untuk aksesibilitas dan pengguna non-teknis.
 
 ## Token warna
 ```text
@@ -31,7 +31,7 @@ Primary text/background pairs wajib WCAG AA ≥4.5:1; large text ≥3:1. Validas
 - Unit 4px; spacing umum 8/12/16/24/32/48.
 - Radius: 8px input/button, 12px card, 16px preview; kiosk 12px.
 - Border 1px `--border`; shadow hanya kartu/dialog, bukan informasi penting.
-- Target pointer minimum 44×44px (kiosk 48×48); gap kontrol ≥8px.
+- Target pointer minimum 48×48px; gap kontrol ≥8px.
 
 ## Komponen dan state
 | Komponen | Default | Hover/active | Focus | Disabled/loading | Error/success |

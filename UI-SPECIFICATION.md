@@ -21,17 +21,17 @@ Guard: `/preview` hanya jika semua slot terisi; `/result` hanya setelah hasil va
 - `overflow-x:hidden` bukan pengganti layout benar; semua content wajib reachable dengan vertical scroll.
 
 ## Screen behavior
-### Beranda
-Default `single`, count `1`, Normal, Classic, no date/text. Strip menampilkan count 3/4. Camera selector hanya tampil bila meaningful alternatives exist. Copy privacy: “Foto diproses di perangkat ini dan tidak diunggah.” Mulai disabled hanya selama transition, bukan sebelum permission.
+### Beranda [DIUBAH — UI FRIENDLY]
+Default `single`, count `1`. Panel mode/count/kamera ditata dalam urutan jelas: **1 Pilih mode, 2 Atur kamera, 3 Mulai**. Ikon sederhana digunakan untuk setiap mode. Copy privacy: “Foto tersimpan di perangkat ini.” Mulai tombol utama: **Mulai foto**.
 
-### Capture
-Open camera only after navigation/user action; video `playsInline muted autoplay`; audio false. Show `Foto N dari M`, facing control when available, **Ambil foto**, **Kembali**, **Mulai ulang**. Countdown emits 3/2/1 at one-second intervals, capture only after 1. Flash CSS class short. Stop tracks before Preview. Abort on unmount/visibility loss. Slot failure preserves completed slots and offers retry/restart.
+### Capture [DIUBAH — UI FRIENDLY]
+Video `playsInline muted autoplay`. Tampilkan status kamera. Countdown: angka 3, 2, 1 tampil besar dengan flash singkat saat jepret, disertai pengumuman `aria-live="assertive"`. Tombol utama: **Ambil foto** (ukuran 48px+). Kegagalan slot: pertahankan hasil, tampilkan error ramah, tawarkan **Coba lagi slot** atau **Mulai ulang**.
 
-### Preview/Edit
-Canvas and export use same renderer. Filter ids: `normal`, `bw`, `sepia`, `vintage`, `bright`; theme ids `classic`, `colorful`, `minimal`, `festival`. Global text/date overlays; text normalize/trim/max 80 Unicode chars; date default local `DD/MM/YYYY`. Strip thumbnails expose slot index and status. Retake warns if replacement discards current slot; only target slot changes. Finalize disabled unless all slots and render valid.
+### Preview/Edit [DIUBAH — UI FRIENDLY]
+Canvas + kontrol filter/tema/teks/tanggal ditata agar tidak tertumpuk di ponsel. **Simpan foto** adalah aksi utama. Thumbnail strip dapat dipilih dengan keyboard. Retake: konfirmasi bila slot sudah terisi.
 
-### Result
-Render final state. PNG default; JPEG option. Button labels explicit: **Unduh PNG**, **Unduh JPEG** or format selector + **Unduh**. Filename generic, extension matches; no media in URL/log. Share only when `navigator.share` + file capability; any unsupported/cancelled/failed state retains result and download fallback. Privacy reminder says data hilang saat restart/reload.
+### Result [DIUBAH — UI FRIENDLY]
+Aksi utama: **Unduh foto** (PNG default). Format tersedia sebagai opsi radio. Tombol **Bagikan** bersifat sekunder bila didukung. Copy privacy: “Foto tersimpan lokal di perangkat ini.”
 
 ## Component inventory and states
 | Component | Required states/behavior | Accessibility |
@@ -53,26 +53,26 @@ Render final state. PNG default; JPEG option. Button labels explicit: **Unduh PN
 | `Download/Share/Fullscreen` | idle, busy, success, unsupported, cancelled, failed | busy announced; focus retained sensibly |
 
 ## Design tokens
-Implement token values from DESIGN-SYSTEM.md: ink `#17202A`, muted `#5B6573`, canvas `#F5F7FA`, surface `#FFF`, primary `#6D28D9`, primary-hover `#5B21B6`, accent `#F59E0B`, success `#15803D`, danger `#B42318`, border `#D0D5DD`, focus `#0B6EBD`; 4px spacing scale; radius 8/12/16; body 16px; target 44px (kiosk 48px).
+Implement token values from DESIGN-SYSTEM.md: ink `#17202A`, muted `#5B6573`, canvas `#F5F7FA`, surface `#FFF`, primary `#6D28D9`, primary-hover `#5B21B6`, accent `#F59E0B`, success `#15803D`, danger `#B42318`, border `#D0D5DD`, focus `#0B6EBD`; 4px spacing scale; radius 8/12/16; body 16px; target minimum 48px.
 
-## Error copy and recovery
-| Code | Indonesian message | Action |
+## Error copy and recovery [DIUBAH — UI FRIENDLY]
+| Code | Indonesian message (Ramah & Actionable) | Action |
 |---|---|---|
-| `permission-denied` | “Izin kamera ditolak. Izinkan kamera di pengaturan browser, lalu coba lagi.” | Coba lagi / Beranda |
-| `no-camera` | “Kamera tidak ditemukan atau tidak tersedia di perangkat ini.” | Beranda |
-| `camera-init` | “Kamera tidak dapat dimulai. Tutup aplikasi lain yang memakai kamera, lalu coba lagi.” | Coba lagi / Beranda |
+| `permission-denied` | “Kami perlu izin kamera untuk memotret. Izinkan kamera di pengaturan browser, lalu coba lagi.” | Coba lagi / Beranda |
+| `no-camera` | “Kamera tidak ditemukan di perangkat ini.” | Beranda |
+| `camera-init` | “Kamera sedang dipakai aplikasi lain. Tutup aplikasi tersebut, lalu coba lagi.” | Coba lagi / Beranda |
 | `camera-switch` | “Kamera tidak dapat diganti. Kamera sebelumnya tetap digunakan.” | Tutup / Coba lagi |
 | `capture` | “Foto belum berhasil diambil. Coba lagi.” | Retry slot / Restart |
 | `render` | “Pratinjau belum dapat dibuat. Coba lagi.” | Retry / kembali |
 | `export` | “File belum dapat dibuat. Coba lagi atau pilih format lain.” | Retry / format lain |
 | `share` | “Berbagi tidak tersedia atau dibatalkan. Unduh foto sebagai gantinya.” | Unduh |
 | `fullscreen` | “Layar penuh tidak tersedia. Aplikasi tetap dapat digunakan.” | Tutup |
-Unexpected error: “Terjadi masalah. Coba lagi atau kembali ke Beranda.” Jangan tampilkan stack/Blob.
+Unexpected error: “Terjadi masalah. Coba lagi atau kembali ke Beranda.”
 
 ## Responsive and input rules
 - Keyboard order mengikuti visual: header/back, primary content, controls, footer actions.
 - `:focus-visible` outline 3px `--focus`, offset 2px; jangan remove outline.
-- Touch/pointer target ≥44×44, gap ≥8; no hover-only behavior.
+- Touch/pointer target ≥48×48, gap ≥8; no hover-only behavior.
 - Safe-area padding mobile; dialog scrolls internally; no clipped focus.
 - Respect `prefers-reduced-motion`; no flashing beyond brief capture flash.
 

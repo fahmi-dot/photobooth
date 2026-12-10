@@ -138,7 +138,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
             disabled={!complete(s) || rendering}
             onClick={() => nav('result')}
           >
-            Lanjut ke hasil
+            Simpan foto
           </button>
         </div>
       </div>

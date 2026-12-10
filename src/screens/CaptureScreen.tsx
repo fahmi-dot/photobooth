@@ -7,7 +7,7 @@ import type { SessionState } from '../domain/types';
 interface Props {
   s: SessionState;
   d: React.Dispatch<any>;
-  nav: (screen: SessionState['screen']) => void;
+  nav: (screen: SessionState['screen'], routeState?: SessionState) => void;
 }
 
 export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
@@ -22,18 +22,21 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
   const start = async (facing = s.facing) => {
     try {
       setStatus('Menyiapkan kamera…');
-      if (camRef.current) stopCamera(camRef.current);
       const c = await openCamera(facing);
+      if (camRef.current) stopCamera(camRef.current);
       camRef.current = c;
       if (videoRef.current) {
         videoRef.current.srcObject = c.stream;
         await videoRef.current.play();
       }
       setStatus('Kamera siap');
+      d({ type: 'error', value: null });
     } catch (e: any) {
-      const msg = e.name === 'NotAllowedError' 
-        ? 'Izin kamera ditolak. Izinkan kamera di pengaturan browser, lalu coba lagi.' 
-        : 'Kamera tidak ditemukan atau tidak tersedia di perangkat ini.';
+      let msg = 'Terjadi masalah pada kamera. Coba lagi atau kembali ke Beranda.';
+      if (e.name === 'NotAllowedError') msg = 'Kami perlu izin kamera untuk memotret. Izinkan kamera di pengaturan browser, lalu coba lagi.';
+      if (e.name === 'NotFoundError') msg = 'Kamera tidak ditemukan di perangkat ini.';
+      if (e.name === 'NotReadableError') msg = 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi tersebut, lalu coba lagi.';
+      if (e.name === 'OverconstrainedError') msg = 'Kamera tidak dapat digunakan. Coba kamera lain atau kembali ke Beranda.';
       d({ type: 'error', value: msg });
       setStatus('Gagal memuat kamera');
     }
@@ -74,11 +77,13 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
       const targetSlot = s.activeSlot ?? s.slots.findIndex(v => !v);
       const currentSlot = targetSlot < 0 ? 0 : targetSlot;
       
-      d({ type: 'photo', slot: currentSlot, photo: p });
+      const photoAction = { type: 'photo' as const, slot: currentSlot, photo: p };
+      const nextState = reducer(s, photoAction);
+      d(photoAction);
 
       if (s.mode === 'single' || (currentSlot === s.shotCount - 1)) {
         if (camRef.current) stopCamera(camRef.current);
-        nav('preview');
+        nav('preview', nextState);
       } else {
         setStatus(`Foto ${currentSlot + 2} dari ${s.shotCount}`);
         setCountdown('');

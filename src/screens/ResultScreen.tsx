@@ -87,7 +87,7 @@ export const ResultScreen: React.FC<Props> = ({ s, d, nav }) => {
       
       <div className="result-grid">
         <div className="final-preview card">
-          <p className="privacy-note">Foto tetap di perangkat ini dan hilang saat mulai ulang/muat ulang.</p>
+          <p className="privacy-note">Foto tersimpan lokal di perangkat ini.</p>
           {previewUrl ? <img src={previewUrl} className="preview-image" alt="Hasil akhir photobooth" /> : <p role="status">Menyiapkan hasil…</p>}
         </div>
 
