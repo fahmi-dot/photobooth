@@ -63,7 +63,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
       <div className="editor-grid">
         <div className="preview-container card">
           {rendering && <div className="render-overlay">Menyiapkan pratinjau…</div>}
-          {previewUrl && <img src={previewUrl} className="preview-image" alt="Pratinjau hasil photobooth" />}
+          {previewUrl && <img src={previewUrl} className="preview-image" alt="Pratinjau hasil" />}
           
           <div className="slot-thumbnails">
             {s.slots.map((slot, i) => (
@@ -74,7 +74,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
                 aria-label={`Ambil ulang foto ${i + 1}`}
               >
                 {slot ? <img src={URL.createObjectURL(slot.blob)} alt="" /> : <div className="empty-slot">Kosong</div>}
-                <span className="retake-label">Ganti</span>
+                <span className="retake-label">Ambil Ulang</span>
               </button>
             ))}
           </div>
