@@ -1,39 +1,93 @@
 import React from 'react';
-import { reducer } from '../domain/session';
+import type { Action } from '../domain/session';
 import type { SessionState } from '../domain/types';
+import {
+  CameraIcon,
+  FullscreenIcon,
+  LockIcon,
+  SingleFrameIcon,
+  StripFrameIcon,
+} from '../components/Icons';
 
 interface Props {
   s: SessionState;
-  d: React.Dispatch<any>;
-  nav: (screen: SessionState['screen']) => void;
+  d: React.Dispatch<Action>;
+  nav: (screen: SessionState['screen'], routeState?: SessionState) => void;
   fullscreen: () => void;
+  isFullscreen: boolean;
   fullStatus: string;
 }
 
-export const HomeScreen: React.FC<Props> = ({ s, d, nav, fullscreen, fullStatus }) => {
+export const HomeScreen: React.FC<Props> = ({
+  s,
+  d,
+  nav,
+  fullscreen,
+  isFullscreen,
+  fullStatus,
+}) => {
   return (
     <section className="card hero fade-in">
       <div className="hero-header">
-        <h1>Yuk, buat foto seru!</h1>
-        <p className="privacy">Foto tersimpan di perangkat ini; tidak diunggah.</p>
+        <div className="hero-badge" aria-hidden="true">
+          <CameraIcon size={28} />
+        </div>
+        <div>
+          <h1>Yuk, buat foto seru!</h1>
+          <p className="privacy">
+            <LockIcon size={15} />
+            <span>Foto tersimpan di perangkat ini; tidak diunggah.</span>
+          </p>
+        </div>
       </div>
 
       <ol className="steps-hint" aria-label="Panduan langkah">
-        <li><span>1</span> Pilih mode</li>
-        <li><span>2</span> Atur kamera</li>
-        <li><span>3</span> Tekan mulai</li>
+        <li>
+          <span className="hint-num">1</span>
+          <span>Pilih mode</span>
+        </li>
+        <li>
+          <span className="hint-num">2</span>
+          <span>Atur kamera</span>
+        </li>
+        <li>
+          <span className="hint-num">3</span>
+          <span>Tekan mulai</span>
+        </li>
       </ol>
 
       <fieldset className="group">
         <legend>1. Pilih mode foto</legend>
-        <div className="options" role="radiogroup" aria-label="Mode foto">
+        <div className="options mode-options" role="radiogroup" aria-label="Mode foto">
           <label className={s.mode === 'single' ? 'selected tile-label' : 'tile-label'}>
-            <input type="radio" name="mode" checked={s.mode === 'single'} onChange={() => d({ type: 'mode', mode: 'single' })} />
-            <span>Foto tunggal</span>
+            <input
+              type="radio"
+              name="mode"
+              checked={s.mode === 'single'}
+              onChange={() => d({ type: 'mode', mode: 'single' })}
+            />
+            <span className="tile-icon">
+              <SingleFrameIcon size={24} />
+            </span>
+            <span className="tile-copy">
+              <strong>Foto tunggal</strong>
+              <small>1 foto berbingkai</small>
+            </span>
           </label>
           <label className={s.mode === 'strip' ? 'selected tile-label' : 'tile-label'}>
-            <input type="radio" name="mode" checked={s.mode === 'strip'} onChange={() => d({ type: 'mode', mode: 'strip' })} />
-            <span>Strip foto</span>
+            <input
+              type="radio"
+              name="mode"
+              checked={s.mode === 'strip'}
+              onChange={() => d({ type: 'mode', mode: 'strip' })}
+            />
+            <span className="tile-icon">
+              <StripFrameIcon size={24} />
+            </span>
+            <span className="tile-copy">
+              <strong>Strip foto</strong>
+              <small>3 atau 4 pose berurutan</small>
+            </span>
           </label>
         </div>
       </fieldset>
@@ -41,14 +95,30 @@ export const HomeScreen: React.FC<Props> = ({ s, d, nav, fullscreen, fullStatus 
       {s.mode === 'strip' && (
         <fieldset className="group">
           <legend>Jumlah foto</legend>
-          <div className="options" role="radiogroup" aria-label="Jumlah foto">
-            <label className={s.shotCount === 3 ? 'selected tile-label' : 'tile-label'}>
-              <input type="radio" name="shot-count" checked={s.shotCount === 3} onChange={() => d({ type: 'count', count: 3 })} />
-              <span>3 foto</span>
+          <div className="options count-options" role="radiogroup" aria-label="Jumlah foto">
+            <label className={s.shotCount === 3 ? 'selected tile-label compact' : 'tile-label compact'}>
+              <input
+                type="radio"
+                name="shot-count"
+                checked={s.shotCount === 3}
+                onChange={() => d({ type: 'count', count: 3 })}
+              />
+              <span className="tile-copy">
+                <strong>3 foto</strong>
+                <small>Strip ringkas</small>
+              </span>
             </label>
-            <label className={s.shotCount === 4 ? 'selected tile-label' : 'tile-label'}>
-              <input type="radio" name="shot-count" checked={s.shotCount === 4} onChange={() => d({ type: 'count', count: 4 })} />
-              <span>4 foto</span>
+            <label className={s.shotCount === 4 ? 'selected tile-label compact' : 'tile-label compact'}>
+              <input
+                type="radio"
+                name="shot-count"
+                checked={s.shotCount === 4}
+                onChange={() => d({ type: 'count', count: 4 })}
+              />
+              <span className="tile-copy">
+                <strong>4 foto</strong>
+                <small>Strip klasik penuh</small>
+              </span>
             </label>
           </div>
         </fieldset>
@@ -56,23 +126,34 @@ export const HomeScreen: React.FC<Props> = ({ s, d, nav, fullscreen, fullStatus 
 
       <fieldset className="group">
         <legend>2. Atur kamera &amp; layar</legend>
-        <div className="options">
+        <div className="setup-row">
           <label className="select-label">
-            <span>Kamera:</span>
-            <select value={s.facing} onChange={(e) => d({ type: 'facing', value: e.target.value as any })}>
+            <span>Kamera</span>
+            <select
+              value={s.facing}
+              onChange={(e) => d({ type: 'facing', value: e.target.value as 'user' | 'environment' })}
+            >
               <option value="user">Kamera Depan</option>
               <option value="environment">Kamera Belakang</option>
             </select>
           </label>
-          <button className="secondary" onClick={fullscreen}>Layar penuh</button>
+          <button type="button" className="secondary fullscreen-btn" onClick={fullscreen}>
+            <FullscreenIcon size={18} />
+            <span>{isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}</span>
+          </button>
         </div>
-        {fullStatus && <p role="status" className="status-msg">{fullStatus}</p>}
-        <small className="camera-hint">Kamera dipakai saat memotret</small>
+        {fullStatus && (
+          <p role="status" className="status-msg">
+            {fullStatus}
+          </p>
+        )}
+        <small className="camera-hint">Kamera hanya dipakai saat memotret.</small>
       </fieldset>
 
       <div className="action-footer">
-        <button className="primary big" onClick={() => nav('capture')}>
-          Mulai foto
+        <button type="button" className="primary big" onClick={() => nav('capture')}>
+          <CameraIcon size={20} />
+          <span>Mulai foto</span>
         </button>
       </div>
     </section>
