@@ -16,4 +16,4 @@
 
 ## Open issues
 - Hardware camera, browser Share API, fullscreen, screen-reader, and mobile Safari matrix not verified in this environment.
-- `npm install` not rerun; existing dependencies used.
+- `npm install`: PASSED; 75 packages audited, 0 vulnerabilities. Non-blocking `EBADENGINE` warning: Node v22.22.1 vs jsdom requirement v22.22.2+.
