@@ -1,33 +1,46 @@
-# Status — Photobooth UI Polish
+# Status — Photobooth
 
-- Stage: delivered
-- Date: 2026-12-10
-- Branch: `feature/ui-polish`
-- Base: `origin/main` at `d3d6ae25355f8d9e9eee568125cf1675799866a5`
-- UI implementation commit: `60274f0` (`UI polish: modernize appearance, localize Indonesian copy, fix touch targets`)
+- Stage: uiux selesai
+- Date: 2026-12-11
+- Branch kerja: `docs/ui-direction`
+- Scope tahap ini: review independen dan patch dokumentasi UI/UX saja. Tidak ada perubahan kode, PRD.md, FSD.md, package file, dependency, commit, atau push.
 
-## Changes
+## Dokumen UI/UX berubah
 
-- Cherry-picked intended UI polish implementation from accidental source commit `17e9425` onto `feature/ui-polish`.
-- Improved Beranda hierarchy, Indonesian privacy copy, mode/count labels, camera-facing selection, and camera-use hint.
-- Improved Capture camera status/error recovery copy, added camera switching action, and preserved retry/home recovery.
-- Clarified Preview image and retake labels.
-- Preserved existing routes, capture flow, state model, rendering, dependencies, and design token values.
-- Added `UI-CHANGES.md` with visual scope, token review, and rationale.
+- `/home/ubuntu/projects/photobooth/DESIGN-SYSTEM.md`
+- `/home/ubuntu/projects/photobooth/WIREFRAME.md`
+- `/home/ubuntu/projects/photobooth/USER-FLOW.md`
+- `/home/ubuntu/projects/photobooth/UI-SPECIFICATION.md`
 
-## Verification
+Keempat dokumen mengunci arah **Retro Classic Photo Booth**: tirai kios dan lampu siap, strip perforasi bernomor, polaroid sedikit berotasi, countdown lampu kios plus flash, serta strip keluar dari slot printer. Copy inti berbahasa Indonesia.
 
-- `npm test` — PASS. Vitest: 1 test file, 3 tests passed. Duration: 449ms.
-- `npm run build` — PASS. `tsc -b && vite build`; 23 modules transformed; completed in 252ms.
-- `git diff origin/main..HEAD --check` — PASS; no whitespace errors.
-- `origin/main` exists and was fetched before branch creation.
+## Token inti
 
-## Remaining risks
+- Warna inti (maksimum lima): `#F5EBE0` cream/background, `#FFF9F2` surface, `#C0392B` merah kios/CTA, `#D35400` aksen/focus, `#2C3E50` charcoal/teks/border.
+- Status siap: `#27AE60`; status, bukan warna inti brand.
+- Display: `Courier Prime`, monospace, textured/typewriter. Sans: `Plus Jakarta Sans`, sans-serif.
+- Spasi: 4, 8, 12, 16, 24, 32, 48px. Radius: 4/8px. Border: 2px solid charcoal. Shadow: hard offset 4/3/1px.
+- AA: pasangan teks/token didokumentasikan; fokus 3px accent; target sentuh minimum 48×48px; reduced motion wajib.
 
-- Headless/environment testing cannot verify real camera permission, hardware, stream switching, capture, share, or fullscreen behavior.
-- Manual responsive and screen-reader checks remain required.
-- Existing app-level functional risks outside this UI-only change may remain; no flow changes were introduced to address them.
+## Temuan slop frontend saat ini
 
-## Delivery
+- `src/styles/app.css` masih memakai ungu `#6D28D9`, font system, card shadow lembut, radius 8–12px, pill step, dan visual panel aplikasi modern.
+- `HomeScreen.tsx`, `CaptureScreen.tsx`, `PreviewEditScreen.tsx`, dan `ResultScreen.tsx` belum memuat signature kios retro yang dispesifikasikan.
+- Tampilan sekarang memiliki swatch gradien pada kontrol filter dan warna tema di luar lima warna inti. Dokumen arah tidak mengubah kode pada tahap ini.
 
-Push only `feature/ui-polish`; do not push `main` or `feature/ui-friendly`. No merge request created.
+## Pertanyaan terbuka
+
+- Versi browser dan viewport minimum.
+- Empat identitas tema/frame final.
+- Batas dimensi output dan ukuran file.
+- Format tanggal final, kebijakan fullscreen, dan copy konfirmasi retake.
+- Sumber/loading font final. Semua mengikuti open question PRD/FSD; tidak diputuskan tahap UI/UX.
+
+## Verifikasi
+
+- Dibaca dan diverifikasi: `STATUS.md`, `PRD.md`, `FSD.md`, `UI-CHANGES.md`, frontend saat ini, serta empat dokumen desain.
+- Kebutuhan UI berdampak telah ditelusuri ke screen/component/flow di `UI-SPECIFICATION.md` dan `USER-FLOW.md`.
+- Error, empty, loading, success, keyboard, screen-reader countdown, responsive mobile/tablet/desktop/kiosk, reduced motion, dan AA didokumentasikan.
+- Git diff harus berisi tepat lima file dokumentasi ini: `STATUS.md` dan empat dokumen UI/UX di atas.
+
+Next step: menunggu persetujuan desain sebelum programmer

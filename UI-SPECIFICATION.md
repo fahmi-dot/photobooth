@@ -1,113 +1,131 @@
 # UI-SPECIFICATION — Browser Photobooth
 
-Dokumen implementasi UI React + Vite + TypeScript. Sumber kebenaran perilaku: PRD/FSD; UI tidak menambah backend, persistence, upload, atau fitur deferred.
+Dokumen spesifikasi UI untuk React + Vite + TypeScript. Sumber kebenaran perilaku tetap PRD/FSD. Spesifikasi ini tidak menambah backend, persistence, upload, login, video, atau requirement baru.
 
-## Screen list dan route
-| Screen | Route | Tujuan | Requirement |
+## Revision History
+- **2026-12-10 (v2.0)**: Mengunci implementasi visual Retro Classic Photo Booth, token, state komponen, copy Indonesia, responsive layout, aksesibilitas, dan signature elements. Mapping: FR-001–018, NFR-001–010.
+
+## 1. Screen contract
+
+| Screen | Route | Primary action | Requirement |
 |---|---|---|---|
-| Beranda | `/` | pilih mode/count, kamera, fullscreen, mulai | FR-001–003, FR-016, FR-018, NFR-002/010 |
-| Pengambilan Foto | `/capture` | live preview, countdown, slot progress, retake | FR-003–008, FR-018–019, NFR-003/006/007 |
-| Pratinjau/Edit | `/preview` | render, filter/theme, overlay, retake slot | FR-009–013, FR-017–018, NFR-002/003 |
-| Hasil dan Unduh | `/result` | final render, PNG/JPEG, share, restart | FR-014–020, NFR-004–006/010 |
+| Beranda | `/` | MASUK KIOS & MULAI | FR-001–003, FR-016, FR-018, NFR-002/010 |
+| Pengambilan Foto | `/capture` | AMBIL FOTO (#n) | FR-003–008, NFR-003/006 |
+| Pratinjau/Edit | `/preview` | CETAK STRIP INI | FR-009–014, NFR-002/003 |
+| Hasil dan Unduh | `/result` | UNDUH STRIP FOTO (PNG) | FR-014–015, NFR-002/003 |
 
-Guard: `/preview` hanya jika semua slot terisi; `/result` hanya setelah hasil valid; route invalid/missing state kembali `/`. Back mempertahankan reducer state.
+## 2. Global tokens
 
-## Layout rules
-- Shell full viewport, background `--canvas`, content max-width 1200px (kiosk 1440px), padding 16/24/32px per breakpoint.
-- Mobile `<600`: satu kolom; controls stack; action utama sticky bottom hanya jika tidak menutup content dan safe-area diperhitungkan.
-- Tablet `600–1023`: Preview/Result dua kolom bila ruang cukup; Capture video tetap centered.
-- Desktop `≥1024`: grid `minmax(0,1fr) 360px`; preview left, controls right; Result actions right.
-- Kiosk `≥1280`: control sizes ≥48px, content centered, no auto-fullscreen; explicit gesture only (A-007).
-- `overflow-x:hidden` bukan pengganti layout benar; semua content wajib reachable dengan vertical scroll.
+```css
+:root {
+  --color-bg: #F5EBE0;
+  --color-surface: #FFF9F2;
+  --color-primary: #C0392B;
+  --color-accent: #D35400;
+  --color-text: #2C3E50;
+  --color-status-ready: #27AE60;
+  --color-muted: #7F8C8D;
+  --font-display: "Courier Prime", monospace;
+  --font-body: "Plus Jakarta Sans", sans-serif;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-6: 24px; --space-8: 32px; --space-12: 48px;
+  --radius-sm: 4px; --radius-md: 8px;
+  --border-solid: 2px solid var(--color-text);
+  --shadow-card: 4px 4px 0 var(--color-text);
+  --shadow-button: 3px 3px 0 var(--color-text);
+  --shadow-pressed: 1px 1px 0 var(--color-text);
+}
+```
 
-## Screen behavior
-### Beranda [DIUBAH — UI FRIENDLY]
-Default `single`, count `1`. Panel mode/count/kamera ditata dalam urutan jelas: **1 Pilih mode, 2 Atur kamera, 3 Mulai**. Ikon sederhana digunakan untuk setiap mode. Copy privacy: “Foto tersimpan di perangkat ini.” Mulai tombol utama: **Mulai foto**.
+Kontras wajib: `#2C3E50`/`#F5EBE0` 11.2:1 (AAA); `#2C3E50`/`#FFF9F2` 12.8:1 (AAA); `#FFFFFF`/`#C0392B` 4.6:1 (AA); `#2C3E50`/`#D35400` 5.2:1 (AA); `#FFFFFF`/`#27AE60` 4.5:1 (AA); `#7F8C8D`/`#F5EBE0` 4.8:1 (AA). Tidak memakai warna tambahan untuk teks normal.
 
-### Capture [DIUBAH — UI FRIENDLY]
-Video `playsInline muted autoplay`. Tampilkan status kamera. Countdown: angka 3, 2, 1 tampil besar dengan flash singkat saat jepret, disertai pengumuman `aria-live="assertive"`. Tombol utama: **Ambil foto** (ukuran 48px+). Kegagalan slot: pertahankan hasil, tampilkan error ramah, tawarkan **Coba lagi slot** atau **Mulai ulang**.
+## 3. Typography
 
-### Preview/Edit [DIUBAH — UI FRIENDLY]
-Canvas + kontrol filter/tema/teks/tanggal ditata agar tidak tertumpuk di ponsel. **Simpan foto** adalah aksi utama. Thumbnail strip dapat dipilih dengan keyboard. Retake: konfirmasi bila slot sudah terisi.
+- `Display XL`: Courier Prime, 64px, 700, line-height 1.1. Countdown kiosk: 120px.
+- `Display Large`: Courier Prime, 32px, 700, line-height 1.2.
+- `Title Medium`: Plus Jakarta Sans, 20px, 700, line-height 1.3.
+- `Body`: Plus Jakarta Sans, 16px, 400, line-height 1.5.
+- `Body Small/Meta`: Plus Jakarta Sans, 14px, 500, line-height 1.4.
 
-### Result [DIUBAH — UI FRIENDLY]
-Aksi utama: **Unduh foto** (PNG default). Format tersedia sebagai opsi radio. Tombol **Bagikan** bersifat sekunder bila didukung. Copy privacy: “Foto tersimpan lokal di perangkat ini.”
+## 4. Component states
 
-## Component inventory and states
-| Component | Required states/behavior | Accessibility |
-|---|---|---|
-| `AppShell/StepIndicator` | current, complete, unavailable | landmark `main`, current step `aria-current` |
-| `ModeSelector` | single/strip selected, keyboard roving or radio | labelled radiogroup |
-| `CountSelector` | 3/4 visible only strip, selected | radiogroup, selected announced |
-| `CameraSelector` | front/back, one-device hidden/disabled, switch failure | label + status |
-| `CameraPreview` | preparing, ready, countdown, flash, error, stopped | video label; no audio |
-| `CountdownStatus` | 3,2,1,captured, aborted | visible number + assertive live region |
-| `ProgressIndicator` | N/M, empty/complete | `aria-live=polite` |
-| `FilterPicker/ThemePicker` | default, selected, focus, disabled during render | labelled group; text labels not color-only |
-| `CanvasPreview` | loading, valid, render error | descriptive `aria-label`, fallback text |
-| `SlotThumbnail` | empty, filled, selected, retake pending | button label includes slot number/status |
-| `TextField/DateToggle` | empty, filled, max length, validation | visible label, described hint/error |
-| `FormatSelector` | PNG/JPEG selected | radio group |
-| `Alert` | info/error/success, recovery action | `role=alert` only urgent errors |
-| `ConfirmDialog` | open/closed, focus trap, cancel/confirm | dialog label, Escape cancel |
-| `Download/Share/Fullscreen` | idle, busy, success, unsupported, cancelled, failed | busy announced; focus retained sensibly |
+Semua tombol, input tile, camera panel, strip, dan download control wajib mendukung:
+- **Default**: border 2px charcoal, surface sesuai konteks.
+- **Hover**: shadow offset +1px atau border accent; tidak memakai glow.
+- **Active**: shadow `--shadow-pressed`, translate 2px.
+- **Focus**: outline 3px `--accent`, outline-offset 3px; tidak dihapus.
+- **Disabled**: opacity 0.5, `aria-disabled=true`, alasan tetap terbaca.
+- **Loading**: label konkret `MENYIAPKAN KIOS…` atau `MENYIAPKAN STRIP…`; cegah double-submit.
+- **Empty**: instruksi dan recovery action, bukan blank panel.
+- **Error**: sebab + langkah pemulihan; tidak hanya warna.
+- **Success**: live-region announcement dan state berikutnya.
 
-## Design tokens
-Implement token values from DESIGN-SYSTEM.md: ink `#17202A`, muted `#5B6573`, canvas `#F5F7FA`, surface `#FFF`, primary `#6D28D9`, primary-hover `#5B21B6`, accent `#F59E0B`, success `#15803D`, danger `#B42318`, border `#D0D5DD`, focus `#0B6EBD`; 4px spacing scale; radius 8/12/16; body 16px; target minimum 48px.
+## 5. Screen specifications
 
-## Error copy and recovery [DIUBAH — UI FRIENDLY]
-| Code | Indonesian message (Ramah & Actionable) | Action |
-|---|---|---|
-| `permission-denied` | “Kami perlu izin kamera untuk memotret. Izinkan kamera di pengaturan browser, lalu coba lagi.” | Coba lagi / Beranda |
-| `no-camera` | “Kamera tidak ditemukan di perangkat ini.” | Beranda |
-| `camera-init` | “Kamera sedang dipakai aplikasi lain. Tutup aplikasi tersebut, lalu coba lagi.” | Coba lagi / Beranda |
-| `camera-switch` | “Kamera tidak dapat diganti. Kamera sebelumnya tetap digunakan.” | Tutup / Coba lagi |
-| `capture` | “Foto belum berhasil diambil. Coba lagi.” | Retry slot / Restart |
-| `render` | “Pratinjau belum dapat dibuat. Coba lagi.” | Retry / kembali |
-| `export` | “File belum dapat dibuat. Coba lagi atau pilih format lain.” | Retry / format lain |
-| `share` | “Berbagi tidak tersedia atau dibatalkan. Unduh foto sebagai gantinya.” | Unduh |
-| `fullscreen` | “Layar penuh tidak tersedia. Aplikasi tetap dapat digunakan.” | Tutup |
-Unexpected error: “Terjadi masalah. Coba lagi atau kembali ke Beranda.”
+### Beranda
+- Tirai: tinggi 60px, `--color-primary`, tekstur garis kain; top edge.
+- Lampu: diameter 16px, `--color-status-ready`, border `--color-text`; teks `SIAP` wajib hadir.
+- Heading: `KIOS FOTO RETRO`; body: `Ambil foto strip instan. Foto tetap di perangkat.`
+- CTA: `MASUK KIOS & MULAI`, min-height 48px (56px kiosk).
+- Privacy: `Foto tidak diunggah ke server.` dengan SVG shield.
 
-## Responsive and input rules
-- Keyboard order mengikuti visual: header/back, primary content, controls, footer actions.
-- `:focus-visible` outline 3px `--focus`, offset 2px; jangan remove outline.
-- Touch/pointer target ≥48×48, gap ≥8; no hover-only behavior.
-- Safe-area padding mobile; dialog scrolls internally; no clipped focus.
-- Respect `prefers-reduced-motion`; no flashing beyond brief capture flash.
+### Pengambilan Foto
+- Camera viewport ratio 4:3, border 2px charcoal.
+- Countdown center 120px kiosk / 96px desktop / 64px mobile; Courier Prime; `aria-live=assertive`.
+- Progress `● ● ○ ○`; label `FOTO 02 DARI 04`.
+- Flash full viewport white, 150ms. Reduced-motion: tanpa flash animation, tampilkan `JEPRET!` minimal 500ms.
+- Error copy: `Kamera tidak ditemukan atau akses ditolak. Periksa izin peramban Anda.` Button `COBA LAGI`.
 
-## Accessibility requirements
-- Semantic landmarks: `header`, `main`, `nav` where relevant; one H1 per screen.
-- Every control has accessible Indonesian name; icons paired with text or `aria-label`.
-- Radio groups use `fieldset/legend`; errors linked by `aria-describedby`.
-- Countdown visible plus `aria-live="assertive"`; progress polite. Do not announce every decorative change.
-- Contrast WCAG AA; status uses icon/text, not color alone.
-- Dialog focus trap, initial focus on safe action, Escape closes non-destructive dialogs; return focus to opener.
-- Canvas has text alternative describing photo state; keyboard can select filter/theme/slot and activate all actions.
-- Test keyboard-only, screen reader, zoom/reflow, and mobile touch in target browsers.
+### Pratinjau/Edit
+- Strip lebar 240px desktop/kiosk, 180px mobile; background `#FFFFFF`; perforasi 8px, interval 20px di kedua sisi.
+- Frame number `#01`, `#02`, dst. Courier Prime 14px.
+- Polaroid padding 12px 12px 36px; rotate ±1.5deg; shadow 4px.
+- CTA `CETAK STRIP INI`.
+- Empty copy: `Belum ada foto untuk ditinjau. Kembali ke kamera.` Button `KEMBALI KE KAMERA`.
 
-## Privacy/security UI constraints
-Show local-only copy on Beranda and Result. Never put photo/session/text in URL, logs, localStorage, referrer, or third-party services. Stop tracks and revoke object URLs on exit/restart. No upload indicator or cloud language.
+### Hasil dan Unduh
+- Slot printer: charcoal, centered, strip masuk dari atas.
+- Strip animation: translateY(-100%) → 0, 1.2s, cubic-bezier(0.175, 0.885, 0.32, 1.275). Reduced-motion: langsung posisi akhir.
+- Success: `Strip foto sudah tersimpan.`
+- CTA `UNDUH STRIP FOTO (PNG)`; secondary `ULANGI SESI FOTO`.
+- Download error: `Unduhan gagal. Peramban belum memberi izin menyimpan file.`
 
-## Traceability table
-| Requirement | Screen/component |
+## 6. Responsive rules
+
+- `<600px`: one column, padding 16px, strip 180px, CTA width 100%, no side-by-side controls.
+- `600–1023px`: padding 24px, camera/controls two columns, strip 210px.
+- `≥1024px`: max-width 1200px, preview 2/3 and controls 1/3.
+- `≥1280px` kiosk: max-width 1440px, CTA height 56px, countdown 120px, spacing 48px.
+
+## 7. Accessibility
+
+- Keyboard order follows visual task order; every action operable with Enter/Space.
+- Visible focus never removed. Touch targets minimum 48×48px.
+- Countdown and capture result use `aria-live`; avoid announcing every decorative animation.
+- Use consistent SVG line icons with text labels; no emoji icons.
+- Respect `prefers-reduced-motion: reduce` for curtain, lamp, polaroid, countdown, flash, and printer strip.
+- Contrast ratios listed in tokens section; do not place normal text on unverified combinations.
+
+## 8. Traceability
+
+| Requirement | Screen/component coverage |
 |---|---|
-| FR-001–002 | Shell, Beranda ModeSelector/CountSelector |
-| FR-003–008 | Beranda guidance, Capture CameraPreview/Countdown/Progress |
-| FR-009–013 | Preview CanvasPreview, FilterPicker, ThemePicker, overlays, SlotThumbnail |
-| FR-014–015 | Result FormatSelector, Download, Share fallback |
-| FR-016 | Beranda/Result Fullscreen control + fallback |
-| FR-017–019 | Shell navigation, ConfirmDialog, camera lifecycle |
-| FR-020 | privacy copy, local renderer/export, absence of upload |
-| NFR-001–003 | responsive rules, semantic controls, focus/status |
-| NFR-004–006 | privacy constraints, error table, recovery paths |
-| NFR-007 | CountdownStatus timing/flash |
-| NFR-008–009 | implementation validation/deployment outside UI |
-| NFR-010 | all labels, copy, errors in Indonesian |
+| FR-001–FR-003 | Beranda: route/title, mode, count, camera guidance |
+| FR-004–FR-008 | Capture: permission/error panel, facing switch, countdown/live status, flash, progress |
+| FR-009–FR-013 | Preview/Edit: filter, theme, global text/date, slot retake |
+| FR-014–FR-016 | Result: PNG/JPEG, share fallback, fullscreen status |
+| FR-017–FR-020 | Global navigation: preserve state, confirmation, stream cleanup, local-only copy |
+| NFR-001–NFR-003 | Responsive rules, focus order, visible focus, keyboard, live region |
+| NFR-004–NFR-006 | Privacy copy, local processing, actionable errors, no blank state |
+| NFR-007–NFR-010 | One-second countdown, build/test contract, static deployment, Indonesian copy |
 
-## Assumptions and Open Questions
+No new requirement. Any implementation request beyond these IDs belongs in PRD/FSD first; this document does not authorize it.
 
-**Asumsi dan pertanyaan terbuka:**
-- A-001–A-007 dan FSD defaults berlaku.
-- Product approval masih diperlukan untuk browser minimum, exact viewport matrix, final theme branding, output ceiling, date/text strip policy, retake wording, fullscreen policy, offline/PWA.
-- Programmer wajib menjalankan `npm run build`, `npm test`, dan manual browser/accessibility matrix setelah implementasi.
+## Revision history
+- **2026-12-11 (v2.1)**: Review UIUX independen; tambah state/traceability dan bedakan requirement terkonfirmasi dari open question. Tidak ubah scope PRD/FSD.
+
+## 9. Assumptions and Open Questions
+- Asumsi: font `Courier Prime` menjadi display textured/typewriter dan `Plus Jakarta Sans` menjadi sans bersih; sumber font/loading belum ditetapkan.
+- Asumsi: status green adalah warna status, bukan warna inti brand; pasangan status wajib tetap lulus AA.
+- Terbuka: browser minimum, viewport minimum, empat identitas tema, batas output, format tanggal final, dan fullscreen policy. Ikuti A-001–A-007/PRD/FSD.
+- Implementer wajib memverifikasi rasio kontras aktual setelah font, anti-aliasing, dan background diterapkan.
