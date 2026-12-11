@@ -64,11 +64,57 @@ describe('session', () => {
   it('restart clears session', () => {
     let s = reducer(initialState(), { type: 'mode', mode: 'strip' });
     s = reducer(s, { type: 'photo', slot: 0, photo: makeSlot('1') });
+    s = reducer(s, { type: 'addSticker', stickerId: 'sparkle' });
     const reset = reducer(s, { type: 'restart' });
     expect(reset.screen).toBe('home');
     expect(reset.mode).toBe('single');
     expect(reset.slots).toEqual([null]);
+    expect(reset.edits.stickers).toEqual([]);
     expect(reset.finalized).toBe(false);
+  });
+
+  it('adds, updates with clamping, and removes stickers', () => {
+    let s = reducer(initialState(), { type: 'addSticker', stickerId: 'crown' });
+    expect(s.edits.stickers).toHaveLength(1);
+    const uid = s.edits.stickers[0].uid;
+
+    s = reducer(s, { type: 'updateSticker', uid, patch: { x: 2, y: -1, scale: 5, rotation: 25 } });
+    expect(s.edits.stickers[0].x).toBe(0.95);
+    expect(s.edits.stickers[0].y).toBe(0.05);
+    expect(s.edits.stickers[0].scale).toBe(2.2);
+    expect(s.edits.stickers[0].rotation).toBe(25);
+
+    s = reducer(s, { type: 'removeSticker', uid });
+    expect(s.edits.stickers).toHaveLength(0);
+
+    s = reducer(s, { type: 'addSticker', stickerId: 'heart' });
+    s = reducer(s, { type: 'addSticker', stickerId: 'star' });
+    expect(s.edits.stickers).toHaveLength(2);
+    s = reducer(s, { type: 'clearStickers' });
+    expect(s.edits.stickers).toHaveLength(0);
+  });
+
+  it('updates border, pattern, and preset customization', () => {
+    let s = initialState();
+    s = reducer(s, { type: 'borderStyle', value: 'dashed' });
+    s = reducer(s, { type: 'borderColor', value: '#EF476F' });
+    s = reducer(s, { type: 'borderWidth', value: 'thick' });
+    s = reducer(s, { type: 'pattern', value: 'confetti' });
+    s = reducer(s, { type: 'roundedCorners', value: false });
+
+    expect(s.edits.borderStyle).toBe('dashed');
+    expect(s.edits.borderColor).toBe('#EF476F');
+    expect(s.edits.borderWidth).toBe('thick');
+    expect(s.edits.pattern).toBe('confetti');
+    expect(s.edits.roundedCorners).toBe(false);
+
+    s = reducer(s, {
+      type: 'applyPreset',
+      patch: { filter: 'bw', borderStyle: 'solid', pattern: 'plain' },
+    });
+    expect(s.edits.filter).toBe('bw');
+    expect(s.edits.borderStyle).toBe('solid');
+    expect(s.edits.pattern).toBe('plain');
   });
 });
 

@@ -28,16 +28,26 @@ export const HomeScreen: React.FC<Props> = ({
 }) => {
   return (
     <section className="card hero fade-in">
-      <div className="hero-header">
-        <div className="hero-badge" aria-hidden="true">
-          <CameraIcon size={28} />
+      <div className="hero-banner">
+        <div className="hero-header">
+          <div className="hero-badge" aria-hidden="true">
+            <CameraIcon size={30} />
+          </div>
+          <div>
+            <span className="hero-kicker">Studio Foto Instan</span>
+            <h1>Yuk, buat foto seru!</h1>
+            <p className="privacy">
+              <LockIcon size={15} />
+              <span>Foto tersimpan di perangkat ini; tidak diunggah.</span>
+            </p>
+          </div>
         </div>
-        <div>
-          <h1>Yuk, buat foto seru!</h1>
-          <p className="privacy">
-            <LockIcon size={15} />
-            <span>Foto tersimpan di perangkat ini; tidak diunggah.</span>
-          </p>
+        <div className="hero-deco" aria-hidden="true">
+          <div className="deco-strip">
+            <span />
+            <span />
+            <span />
+          </div>
         </div>
       </div>
 
@@ -71,7 +81,7 @@ export const HomeScreen: React.FC<Props> = ({
             </span>
             <span className="tile-copy">
               <strong>Foto tunggal</strong>
-              <small>1 foto berbingkai</small>
+              <small>1 foto berbingkai + stiker</small>
             </span>
           </label>
           <label className={s.mode === 'strip' ? 'selected tile-label' : 'tile-label'}>
@@ -125,7 +135,7 @@ export const HomeScreen: React.FC<Props> = ({
       )}
 
       <fieldset className="group">
-        <legend>2. Atur kamera &amp; layar</legend>
+        <legend>2. Atur kamera, timer &amp; layar</legend>
         <div className="setup-row">
           <label className="select-label">
             <span>Kamera</span>
@@ -135,6 +145,16 @@ export const HomeScreen: React.FC<Props> = ({
             >
               <option value="user">Kamera Depan</option>
               <option value="environment">Kamera Belakang</option>
+            </select>
+          </label>
+          <label className="select-label">
+            <span>Timer</span>
+            <select
+              value={s.countdownSeconds}
+              onChange={(e) => d({ type: 'countdown', seconds: Number(e.target.value) as 3 | 5 })}
+            >
+              <option value={3}>3 detik</option>
+              <option value={5}>5 detik</option>
             </select>
           </label>
           <button type="button" className="secondary fullscreen-btn" onClick={fullscreen}>
@@ -151,7 +171,7 @@ export const HomeScreen: React.FC<Props> = ({
       </fieldset>
 
       <div className="action-footer">
-        <button type="button" className="primary big" onClick={() => nav('capture')}>
+        <button type="button" className="primary big cta-glow" onClick={() => nav('capture')}>
           <CameraIcon size={20} />
           <span>Mulai foto</span>
         </button>

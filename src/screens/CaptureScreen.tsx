@@ -31,6 +31,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
   const [switchError, setSwitchError] = useState<string | null>(null);
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [confirmAction, setConfirmAction] = useState<'leave' | 'restart' | null>(null);
+  const [showGrid, setShowGrid] = useState(false);
 
   const start = useCallback(async (facing: Facing = stateRef.current.facing) => {
     setCameraError(null);
@@ -139,21 +140,26 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
     setSwitchError(null);
     const controller = new AbortController();
     abortRef.current = controller;
-    setCountdown(3);
+    const seconds = stateRef.current.countdownSeconds;
+    setCountdown(seconds);
 
     try {
-      await runCountdown((e) => {
-        if (!mountedRef.current) return;
-        if (e === 'captured') {
-          setCountdown('Cekrek!');
-          setFlash(true);
-          setTimeout(() => {
-            if (mountedRef.current) setFlash(false);
-          }, 180);
-        } else {
-          setCountdown(e);
-        }
-      }, controller.signal);
+      await runCountdown(
+        (e) => {
+          if (!mountedRef.current) return;
+          if (e === 'captured') {
+            setCountdown('Cekrek!');
+            setFlash(true);
+            setTimeout(() => {
+              if (mountedRef.current) setFlash(false);
+            }, 180);
+          } else {
+            setCountdown(e);
+          }
+        },
+        controller.signal,
+        seconds,
+      );
 
       if (controller.signal.aborted || !mountedRef.current || !videoRef.current) {
         return;
@@ -244,6 +250,23 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
         <div className="top-actions">
           <button
             type="button"
+            className={`secondary ${showGrid ? 'active-chip' : ''}`}
+            aria-pressed={showGrid}
+            onClick={() => setShowGrid((g) => !g)}
+          >
+            Grid
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => d({ type: 'countdown', seconds: s.countdownSeconds === 3 ? 5 : 3 })}
+            disabled={!!countdown}
+            title="Ubah durasi hitungan mundur"
+          >
+            Timer {s.countdownSeconds}d
+          </button>
+          <button
+            type="button"
             className="secondary"
             onClick={switchCamera}
             disabled={!hasMultipleCameras || !!countdown || !!cameraError}
@@ -283,12 +306,22 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
         />
 
         {cameraReady && !cameraError && !captureError && (
-          <div className="viewfinder-guides" aria-hidden="true">
-            <span className="corner tl" />
-            <span className="corner tr" />
-            <span className="corner bl" />
-            <span className="corner br" />
-          </div>
+          <>
+            <div className="viewfinder-guides" aria-hidden="true">
+              <span className="corner tl" />
+              <span className="corner tr" />
+              <span className="corner bl" />
+              <span className="corner br" />
+            </div>
+            {showGrid && (
+              <div className="viewfinder-grid" aria-hidden="true">
+                <span className="grid-v1" />
+                <span className="grid-v2" />
+                <span className="grid-h1" />
+                <span className="grid-h2" />
+              </div>
+            )}
+          </>
         )}
 
         {countdown !== '' && (

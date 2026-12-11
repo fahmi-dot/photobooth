@@ -25,6 +25,10 @@
 body {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background-color: var(--canvas);
+  background-image:
+    radial-gradient(circle at 10% 10%, rgba(109, 40, 217, 0.08), transparent 36%),
+    radial-gradient(circle at 90% 15%, rgba(245, 158, 11, 0.09), transparent 34%),
+    radial-gradient(circle at 50% 95%, rgba(239, 71, 111, 0.06), transparent 40%);
   color: var(--ink);
   font-size: 16px;
   line-height: 1.5;
@@ -265,22 +269,125 @@ button:disabled {
   gap: 1.5rem;
 }
 
+.hero-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.125rem;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f3eeff 0%, #fffbeb 100%);
+  border: 1px solid #e4dcfb;
+}
+
 .hero-header {
   display: flex;
   align-items: flex-start;
   gap: 1rem;
 }
 
-.hero-badge {
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
-  background: var(--primary-soft);
+.hero-kicker {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--primary);
+  margin-bottom: 0.15rem;
+}
+
+.hero-badge {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background: var(--primary);
+  color: var(--surface);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  box-shadow: 0 6px 14px rgba(109, 40, 217, 0.24);
+}
+
+.hero-deco {
+  flex-shrink: 0;
+}
+
+.deco-strip {
+  width: 44px;
+  padding: 5px;
+  border-radius: 8px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  box-shadow: 0 6px 14px rgba(23, 32, 42, 0.14);
+  transform: rotate(6deg);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.deco-strip span {
+  display: block;
+  height: 14px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, #c4b5fd, #fbcfe8);
+}
+
+.deco-strip span:nth-child(2) {
+  background: linear-gradient(135deg, #fde68a, #fca5a5);
+}
+
+.deco-strip span:nth-child(3) {
+  background: linear-gradient(135deg, #a7f3d0, #93c5fd);
+}
+
+.cta-glow {
+  box-shadow: 0 8px 20px rgba(109, 40, 217, 0.25);
+}
+
+.active-chip {
+  background: var(--primary-soft) !important;
+  border-color: var(--primary) !important;
+  color: var(--primary) !important;
+}
+
+.viewfinder-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.viewfinder-grid span {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.viewfinder-grid .grid-v1 {
+  top: 0;
+  bottom: 0;
+  left: 33.33%;
+  width: 1px;
+}
+
+.viewfinder-grid .grid-v2 {
+  top: 0;
+  bottom: 0;
+  left: 66.66%;
+  width: 1px;
+}
+
+.viewfinder-grid .grid-h1 {
+  left: 0;
+  right: 0;
+  top: 33.33%;
+  height: 1px;
+}
+
+.viewfinder-grid .grid-h2 {
+  left: 0;
+  right: 0;
+  top: 66.66%;
+  height: 1px;
 }
 
 .privacy,
@@ -754,7 +861,14 @@ video.mirrored {
   position: relative;
   width: 100%;
   min-height: 240px;
-  background: var(--canvas);
+  background:
+    linear-gradient(45deg, #eef2f6 25%, transparent 25%),
+    linear-gradient(-45deg, #eef2f6 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #eef2f6 75%),
+    linear-gradient(-45deg, transparent 75%, #eef2f6 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+  background-color: #f8fafc;
   border-radius: 12px;
   border: 1px solid var(--border);
   padding: 1rem;
@@ -763,12 +877,240 @@ video.mirrored {
   justify-content: center;
 }
 
+.preview-canvas-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  max-height: 560px;
+  line-height: 0;
+  user-select: none;
+  touch-action: none;
+}
+
 .preview-image {
   max-width: 100%;
   max-height: 540px;
+  width: 100%;
+  height: auto;
   border-radius: 8px;
   object-fit: contain;
-  box-shadow: 0 8px 24px rgba(23, 32, 42, 0.12);
+  box-shadow: 0 10px 28px rgba(23, 32, 42, 0.16);
+}
+
+.placed-sticker {
+  position: absolute;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 2px dashed transparent;
+  border-radius: 10px;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.placed-sticker:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(109, 40, 217, 0.6);
+}
+
+.placed-sticker.selected {
+  border-color: var(--primary);
+  background: rgba(109, 40, 217, 0.1);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+.placed-sticker:active {
+  cursor: grabbing;
+}
+
+.placed-sticker svg {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.sticker-tip {
+  font-size: 0.8125rem;
+  color: var(--primary);
+  font-weight: 600;
+  background: var(--primary-soft);
+  padding: 0.4rem 0.75rem;
+  border-radius: 8px;
+}
+
+/* Editor Tabs & Controls */
+.editor-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.375rem;
+  background: var(--canvas);
+  padding: 0.375rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.tab-btn {
+  min-height: 48px;
+  min-width: 0;
+  padding: 0.375rem 0.25rem;
+  font-size: 0.875rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 8px;
+}
+
+.tab-btn.active {
+  background: var(--surface);
+  color: var(--primary);
+  border-color: var(--border);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+}
+
+.preset-tile {
+  background: linear-gradient(135deg, #faf5ff, #fffbeb);
+  border-color: #ddd6fe;
+}
+
+.color-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.color-dot-btn {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.65);
+}
+
+.color-dot-btn.selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-soft), inset 0 0 0 2px #fff;
+}
+
+.color-picker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 48px;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.color-picker-chip input[type="color"] {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.sticker-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.sticker-choice-btn {
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem 0.375rem;
+  min-height: 76px;
+  font-size: 0.78rem;
+  border-radius: 10px;
+}
+
+.sticker-choice-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.active-sticker-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border-radius: 10px;
+  background: var(--canvas);
+  border: 1px solid var(--border);
+}
+
+.active-sticker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.slider-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.slider-field input[type="range"] {
+  width: 100%;
+  accent-color: var(--primary);
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.sticker-quick-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.result-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ready-pill {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--success-bg);
+  color: var(--success);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.meta-pill {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 
 .render-overlay {

@@ -1,47 +1,72 @@
-import type { EditState, PhotoSlot, FilterId, ThemeId, OutputFormat } from './types';
+import type {
+  BorderStyle,
+  BorderWidth,
+  EditState,
+  FilterId,
+  FramePattern,
+  OutputFormat,
+  PhotoSlot,
+  ThemeId,
+} from './types';
+import { drawSticker } from './stickers';
 
 type ThemePalette = {
   bg: string;
-  outerBorder: string;
-  innerBorder: string;
-  accent: string;
+  secondaryAccent: string;
   ink: string;
   mutedInk: string;
+  patternColor: string;
 };
 
 const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
   classic: {
     bg: '#FFFFFF',
-    outerBorder: '#17202A',
-    innerBorder: '#F5B642',
-    accent: '#F5B642',
+    secondaryAccent: '#F5B642',
     ink: '#17202A',
     mutedInk: '#5B6573',
+    patternColor: 'rgba(23, 32, 42, 0.08)',
   },
   colorful: {
-    bg: '#FFF7FA',
-    outerBorder: '#EF476F',
-    innerBorder: '#6D28D9',
-    accent: '#06D6A0',
+    bg: '#FFF5F8',
+    secondaryAccent: '#6D28D9',
     ink: '#17202A',
     mutedInk: '#6D28D9',
+    patternColor: 'rgba(239, 71, 111, 0.14)',
   },
   minimal: {
     bg: '#FFFFFF',
-    outerBorder: '#D0D5DD',
-    innerBorder: '#17202A',
-    accent: '#17202A',
+    secondaryAccent: '#17202A',
     ink: '#17202A',
     mutedInk: '#5B6573',
+    patternColor: 'rgba(23, 32, 42, 0.06)',
   },
   festival: {
     bg: '#FFFBF2',
-    outerBorder: '#FB8500',
-    innerBorder: '#F59E0B',
-    accent: '#E63946',
+    secondaryAccent: '#E63946',
     ink: '#17202A',
     mutedInk: '#9A3412',
+    patternColor: 'rgba(251, 133, 0, 0.15)',
   },
+  pastel: {
+    bg: '#FAF5FF',
+    secondaryAccent: '#EC4899',
+    ink: '#3B0764',
+    mutedInk: '#7E22CE',
+    patternColor: 'rgba(167, 139, 250, 0.18)',
+  },
+  neon: {
+    bg: '#0F172A',
+    secondaryAccent: '#EC4899',
+    ink: '#F8FAFC',
+    mutedInk: '#38BDF8',
+    patternColor: 'rgba(34, 211, 238, 0.16)',
+  },
+};
+
+const BORDER_WIDTH_PX: Record<BorderWidth, number> = {
+  thin: 6,
+  medium: 12,
+  thick: 22,
 };
 
 export function applyFilter(ctx: CanvasRenderingContext2D, f: FilterId, w: number, h: number): void {
@@ -64,8 +89,21 @@ export function applyFilter(ctx: CanvasRenderingContext2D, f: FilterId, w: numbe
       d[i] = Math.min(255, r * 1.16 + 10);
       d[i + 1] = Math.min(255, g * 1.16 + 10);
       d[i + 2] = Math.min(255, b * 1.16 + 10);
+    } else if (f === 'warm') {
+      d[i] = Math.min(255, r * 1.12 + 12);
+      d[i + 1] = Math.min(255, g * 1.03 + 4);
+      d[i + 2] = Math.max(0, b * 0.88);
+    } else if (f === 'cool') {
+      d[i] = Math.max(0, r * 0.9);
+      d[i + 1] = Math.min(255, g * 1.02 + 4);
+      d[i + 2] = Math.min(255, b * 1.14 + 12);
+    } else if (f === 'dramatic') {
+      const c = 1.28;
+      d[i] = Math.min(255, Math.max(0, (r - 128) * c + 128));
+      d[i + 1] = Math.min(255, Math.max(0, (g - 128) * c + 128));
+      d[i + 2] = Math.min(255, Math.max(0, (b - 128) * c + 128));
     } else {
-      // vintage: warm fade with slightly lifted shadows
+      // vintage
       d[i] = Math.min(255, r * 1.08 + 14);
       d[i + 1] = Math.min(255, g * 0.96 + 10);
       d[i + 2] = Math.min(255, b * 0.8 + 14);
@@ -131,71 +169,85 @@ async function renderFilteredFrame(slot: PhotoSlot, w: number, h: number, filter
   return c;
 }
 
-export function drawTheme(ctx: CanvasRenderingContext2D, t: ThemeId, w: number, h: number): void {
+function drawPattern(ctx: CanvasRenderingContext2D, pattern: FramePattern, color: string, w: number, h: number): void {
+  if (pattern === 'plain') return;
+  ctx.save();
+  if (pattern === 'dots') {
+    ctx.fillStyle = color;
+    for (let y = 20; y < h; y += 36) {
+      for (let x = 20; x < w; x += 36) {
+        ctx.beginPath();
+        ctx.arc(x + ((y / 36) % 2 === 0 ? 0 : 18), y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else if (pattern === 'stripes') {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 6;
+    for (let x = -h; x < w + h; x += 36) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + h, h);
+      ctx.stroke();
+    }
+  } else if (pattern === 'confetti') {
+    const confettiColors = ['#EF476F', '#FFD166', '#06D6A0', '#118AB2', '#A78BFA'];
+    let idx = 0;
+    for (let y = 18; y < h; y += 44) {
+      for (let x = 18; x < w; x += 48) {
+        ctx.save();
+        ctx.translate(x + (idx % 3) * 7, y + (idx % 2) * 9);
+        ctx.rotate(((idx * 37) % 180) * (Math.PI / 180));
+        ctx.fillStyle = confettiColors[idx % confettiColors.length];
+        ctx.globalAlpha = 0.35;
+        ctx.fillRect(-6, -3, 12, 6);
+        ctx.restore();
+        idx++;
+      }
+    }
+  }
+  ctx.restore();
+}
+
+export function drawTheme(
+  ctx: CanvasRenderingContext2D,
+  t: ThemeId,
+  w: number,
+  h: number,
+  options?: {
+    borderStyle?: BorderStyle;
+    borderColor?: string;
+    borderWidth?: BorderWidth;
+  },
+): void {
   const p = THEME_PALETTES[t];
+  const style = options?.borderStyle ?? 'double';
+  const strokeColor = options?.borderColor ?? '#17202A';
+  const lineW = BORDER_WIDTH_PX[options?.borderWidth ?? 'medium'];
+
+  if (style === 'none') return;
 
   ctx.save();
-  if (t === 'minimal') {
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = p.outerBorder;
-    ctx.strokeRect(2, 2, w - 4, h - 4);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = p.innerBorder;
-    ctx.strokeRect(18, 18, w - 36, h - 36);
-  } else if (t === 'classic') {
-    ctx.lineWidth = 10;
-    ctx.strokeStyle = p.outerBorder;
-    ctx.strokeRect(5, 5, w - 10, h - 10);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = p.innerBorder;
-    ctx.strokeRect(18, 18, w - 36, h - 36);
-  } else if (t === 'colorful') {
-    ctx.lineWidth = 14;
-    ctx.strokeStyle = p.outerBorder;
-    ctx.strokeRect(7, 7, w - 14, h - 14);
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = p.innerBorder;
-    ctx.strokeRect(20, 20, w - 40, h - 40);
-
-    // Subtle festive dots in the four corners
-    const dots = [
-      { x: 20, y: 20, color: p.accent },
-      { x: w - 20, y: 20, color: '#F59E0B' },
-      { x: 20, y: h - 20, color: '#F59E0B' },
-      { x: w - 20, y: h - 20, color: p.accent },
-    ];
-    dots.forEach((dot) => {
-      ctx.beginPath();
-      ctx.arc(dot.x, dot.y, 7, 0, Math.PI * 2);
-      ctx.fillStyle = dot.color;
-      ctx.fill();
-    });
+  if (style === 'solid' || style === 'polaroid') {
+    ctx.lineWidth = lineW;
+    ctx.strokeStyle = strokeColor;
+    ctx.strokeRect(lineW / 2, lineW / 2, w - lineW, h - lineW);
+  } else if (style === 'dashed') {
+    ctx.lineWidth = Math.max(4, lineW * 0.7);
+    ctx.strokeStyle = strokeColor;
+    ctx.setLineDash([18, 12]);
+    ctx.strokeRect(lineW / 2 + 4, lineW / 2 + 4, w - lineW - 8, h - lineW - 8);
+    ctx.setLineDash([]);
   } else {
-    // festival
-    ctx.lineWidth = 14;
-    ctx.strokeStyle = p.outerBorder;
-    ctx.strokeRect(7, 7, w - 14, h - 14);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = p.innerBorder;
-    ctx.strokeRect(20, 20, w - 40, h - 40);
+    // double
+    ctx.lineWidth = lineW;
+    ctx.strokeStyle = strokeColor;
+    ctx.strokeRect(lineW / 2, lineW / 2, w - lineW, h - lineW);
 
-    // Warm corner diamond accents
-    const corners = [
-      [20, 20],
-      [w - 20, 20],
-      [20, h - 20],
-      [w - 20, h - 20],
-    ];
-    ctx.fillStyle = p.accent;
-    corners.forEach(([cx, cy]) => {
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 8);
-      ctx.lineTo(cx + 8, cy);
-      ctx.lineTo(cx, cy + 8);
-      ctx.lineTo(cx - 8, cy);
-      ctx.closePath();
-      ctx.fill();
-    });
+    const innerOffset = lineW + 10;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = p.secondaryAccent;
+    ctx.strokeRect(innerOffset, innerOffset, w - innerOffset * 2, h - innerOffset * 2);
   }
   ctx.restore();
 }
@@ -211,6 +263,7 @@ export function drawOverlay(
   if (!cleanText && !hasDate) return;
 
   const p = THEME_PALETTES[theme];
+  const mainColor = e.textColor || p.ink;
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -219,7 +272,7 @@ export function drawOverlay(
   const maxTextWidth = Math.max(120, r.width - 48);
 
   if (cleanText && hasDate) {
-    ctx.fillStyle = p.ink;
+    ctx.fillStyle = mainColor;
     ctx.font = '700 26px system-ui, -apple-system, sans-serif';
     ctx.fillText(cleanText, centerX, r.y + r.height / 2 - 14, maxTextWidth);
 
@@ -227,7 +280,7 @@ export function drawOverlay(
     ctx.font = '600 18px system-ui, -apple-system, sans-serif';
     ctx.fillText(e.dateText, centerX, r.y + r.height / 2 + 18, maxTextWidth);
   } else if (cleanText) {
-    ctx.fillStyle = p.ink;
+    ctx.fillStyle = mainColor;
     ctx.font = '700 28px system-ui, -apple-system, sans-serif';
     ctx.fillText(cleanText, centerX, r.y + r.height / 2, maxTextWidth);
   } else if (hasDate) {
@@ -238,12 +291,53 @@ export function drawOverlay(
   ctx.restore();
 }
 
-export async function renderPhoto(slot: PhotoSlot, e: EditState, theme: ThemeId): Promise<HTMLCanvasElement> {
+function drawRoundedFrame(
+  ctx: CanvasRenderingContext2D,
+  frame: HTMLCanvasElement,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  rounded: boolean,
+  borderColor: string,
+) {
+  ctx.save();
+  const radius = rounded ? 18 : 0;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, radius);
+  ctx.clip();
+  ctx.drawImage(frame, x, y);
+  ctx.restore();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, radius);
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function renderPlacedStickers(ctx: CanvasRenderingContext2D, e: EditState, totalW: number, totalH: number) {
+  if (!e.stickers || e.stickers.length === 0) return;
+  const baseSize = Math.min(totalW, totalH) * 0.14;
+  e.stickers.forEach((stk) => {
+    drawSticker(ctx, stk.stickerId, stk.x * totalW, stk.y * totalH, baseSize, stk.scale, stk.rotation);
+  });
+}
+
+export async function renderPhoto(
+  slot: PhotoSlot,
+  e: EditState,
+  theme: ThemeId,
+  options?: { includeStickers?: boolean },
+): Promise<HTMLCanvasElement> {
   const photoW = 720;
   const photoH = 540;
-  const pad = 36;
+  const pad = e.borderWidth === 'thick' ? 46 : e.borderWidth === 'thin' ? 28 : 36;
   const hasCaption = e.text.trim().length > 0 || e.includeDate;
-  const footerH = hasCaption ? 96 : 44;
+  const extraPolaroid = e.borderStyle === 'polaroid' ? 42 : 0;
+  const footerH = (hasCaption ? 96 : 48) + extraPolaroid;
 
   const totalW = photoW + pad * 2;
   const totalH = pad + photoH + footerH;
@@ -258,31 +352,43 @@ export async function renderPhoto(slot: PhotoSlot, e: EditState, theme: ThemeId)
   ctx.fillStyle = palette.bg;
   ctx.fillRect(0, 0, totalW, totalH);
 
+  drawPattern(ctx, e.pattern, palette.patternColor, totalW, totalH);
+
   const frame = await renderFilteredFrame(slot, photoW, photoH, e.filter);
-  ctx.drawImage(frame, pad, pad);
+  drawRoundedFrame(ctx, frame, pad, pad, photoW, photoH, e.roundedCorners, palette.secondaryAccent);
 
-  // Subtle photo border inside frame
-  ctx.strokeStyle = palette.innerBorder;
-  ctx.lineWidth = theme === 'minimal' ? 1 : 2;
-  ctx.strokeRect(pad, pad, photoW, photoH);
+  drawTheme(ctx, theme, totalW, totalH, {
+    borderStyle: e.borderStyle,
+    borderColor: e.borderColor,
+    borderWidth: e.borderWidth,
+  });
 
-  drawTheme(ctx, theme, totalW, totalH);
   drawOverlay(
     ctx,
     e,
     { x: pad, y: pad + photoH + 6, width: photoW, height: footerH - 22 },
     theme,
   );
+
+  if (options?.includeStickers !== false) {
+    renderPlacedStickers(ctx, e, totalW, totalH);
+  }
   return c;
 }
 
-export async function renderStrip(slots: PhotoSlot[], e: EditState, theme: ThemeId): Promise<HTMLCanvasElement> {
+export async function renderStrip(
+  slots: PhotoSlot[],
+  e: EditState,
+  theme: ThemeId,
+  options?: { includeStickers?: boolean },
+): Promise<HTMLCanvasElement> {
   const photoW = 640;
   const photoH = 480;
-  const pad = 40;
+  const pad = e.borderWidth === 'thick' ? 48 : e.borderWidth === 'thin' ? 32 : 40;
   const gap = 24;
   const hasCaption = e.text.trim().length > 0 || e.includeDate;
-  const footerH = hasCaption ? 108 : 52;
+  const extraPolaroid = e.borderStyle === 'polaroid' ? 36 : 0;
+  const footerH = (hasCaption ? 108 : 54) + extraPolaroid;
 
   const totalW = photoW + pad * 2;
   const totalH = pad + slots.length * photoH + Math.max(0, slots.length - 1) * gap + footerH;
@@ -297,22 +403,30 @@ export async function renderStrip(slots: PhotoSlot[], e: EditState, theme: Theme
   ctx.fillStyle = palette.bg;
   ctx.fillRect(0, 0, totalW, totalH);
 
+  drawPattern(ctx, e.pattern, palette.patternColor, totalW, totalH);
+
   for (let i = 0; i < slots.length; i++) {
     const y = pad + i * (photoH + gap);
     const frame = await renderFilteredFrame(slots[i], photoW, photoH, e.filter);
-    ctx.drawImage(frame, pad, y);
-    ctx.strokeStyle = palette.innerBorder;
-    ctx.lineWidth = theme === 'minimal' ? 1 : 2;
-    ctx.strokeRect(pad, y, photoW, photoH);
+    drawRoundedFrame(ctx, frame, pad, y, photoW, photoH, e.roundedCorners, palette.secondaryAccent);
   }
 
-  drawTheme(ctx, theme, totalW, totalH);
+  drawTheme(ctx, theme, totalW, totalH, {
+    borderStyle: e.borderStyle,
+    borderColor: e.borderColor,
+    borderWidth: e.borderWidth,
+  });
+
   drawOverlay(
     ctx,
     e,
     { x: pad, y: totalH - footerH + 4, width: photoW, height: footerH - 22 },
     theme,
   );
+
+  if (options?.includeStickers !== false) {
+    renderPlacedStickers(ctx, e, totalW, totalH);
+  }
   return c;
 }
 

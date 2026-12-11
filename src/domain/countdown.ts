@@ -1,17 +1,21 @@
-export type CountdownEvent = 3 | 2 | 1 | 'captured';
+export type CountdownEvent = number | 'captured';
 
 /**
- * Emits 3, 2, 1 at one-second intervals, then emits 'captured' one second after 1.
+ * Emits N..1 at one-second intervals, then emits 'captured' one second after 1.
  * Resolves immediately when aborted via AbortSignal.
  */
-export function runCountdown(cb: (e: CountdownEvent) => void, signal: AbortSignal): Promise<void> {
+export function runCountdown(
+  cb: (e: CountdownEvent) => void,
+  signal: AbortSignal,
+  seconds: 3 | 5 = 3,
+): Promise<void> {
   return new Promise<void>((resolve) => {
     if (signal.aborted) {
       resolve();
       return;
     }
 
-    let n = 3;
+    let n: number = seconds;
     let timer: ReturnType<typeof setTimeout> | null = null;
 
     const cleanup = () => {
@@ -35,7 +39,7 @@ export function runCountdown(cb: (e: CountdownEvent) => void, signal: AbortSigna
         return;
       }
       if (n >= 1) {
-        cb(n as 3 | 2 | 1);
+        cb(n);
         n -= 1;
         timer = setTimeout(tick, 1000);
       } else {

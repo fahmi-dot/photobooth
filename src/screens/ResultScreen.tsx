@@ -111,6 +111,12 @@ export const ResultScreen: React.FC<Props> = ({ s, d, nav }) => {
 
       <div className="result-grid">
         <div className="final-preview card">
+          <div className="result-summary-bar">
+            <span className="ready-pill">Siap disimpan &amp; dibagikan!</span>
+            {s.edits.stickers.length > 0 && (
+              <span className="meta-pill">{s.edits.stickers.length} stiker terpasang</span>
+            )}
+          </div>
           <p className="privacy-note">
             <LockIcon size={15} />
             <span>Foto tersimpan lokal di perangkat ini.</span>

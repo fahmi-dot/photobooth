@@ -144,4 +144,52 @@ describe('UI screens', () => {
     expect(resEl.textContent).toContain('Foto tersimpan lokal di perangkat ini.');
     expect(resEl.textContent).toContain('Unduh foto (PNG)');
   });
+
+  it('allows switching editor tabs, changing border options, and adding stickers on PreviewEditScreen', async () => {
+    const slot = {
+      id: 's1',
+      blob: new Blob(['fake'], { type: 'image/jpeg' }),
+      capturedAt: Date.now(),
+      width: 640,
+      height: 480,
+    };
+
+    function Wrapper() {
+      const [s, d] = useReducer(reducer, {
+        ...initialState(),
+        screen: 'preview',
+        slots: [slot],
+      });
+      return <PreviewEditScreen s={s} d={d} nav={() => {}} />;
+    }
+
+    const el = mount(<Wrapper />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const tabs = el.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    expect(tabs).toHaveLength(4);
+
+    // Switch to Bingkai tab
+    act(() => {
+      tabs[1].click();
+    });
+    expect(el.textContent).toContain('Gaya border');
+    expect(el.textContent).toContain('Warna border');
+
+    // Switch to Stiker tab and add a sticker
+    act(() => {
+      tabs[2].click();
+    });
+    const sparkleBtn = Array.from(el.querySelectorAll<HTMLButtonElement>('.sticker-choice-btn')).find((b) =>
+      b.textContent?.includes('Kilau'),
+    );
+    expect(sparkleBtn).toBeDefined();
+    act(() => {
+      sparkleBtn!.click();
+    });
+    expect(el.textContent).toContain('Stiker (1)');
+    expect(el.textContent).toContain('Atur stiker: Kilau');
+  });
 });
