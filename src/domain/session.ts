@@ -1,7 +1,10 @@
 import type {
   BorderStyle,
   BorderWidth,
+  CaptionFontStyle,
+  CaptureMode,
   FilterId,
+  FrameOverlayId,
   FramePattern,
   OutputFormat,
   PhotoSlot,
@@ -34,9 +37,11 @@ export const initialState = (): SessionState => ({
   mode: 'single',
   shotCount: 1,
   slots: [null],
+  partnerSlots: [null],
   activeSlot: null,
   facing: 'user',
   countdownSeconds: 3,
+  roomCode: '',
   edits: {
     filter: 'normal',
     theme: 'classic',
@@ -45,9 +50,11 @@ export const initialState = (): SessionState => ({
     borderWidth: 'medium',
     roundedCorners: true,
     pattern: THEME_DEFAULTS.classic.pattern,
+    frameOverlay: 'none',
     stickers: [],
     text: '',
     textColor: THEME_DEFAULTS.classic.textColor,
+    fontStyle: 'modern',
     includeDate: false,
     dateText: today(),
   },
@@ -57,11 +64,13 @@ export const initialState = (): SessionState => ({
 });
 
 export type Action =
-  | { type: 'mode'; mode: 'single' | 'strip' }
-  | { type: 'count'; count: 3 | 4 }
+  | { type: 'mode'; mode: CaptureMode }
+  | { type: 'count'; count: 2 | 3 | 4 }
   | { type: 'countdown'; seconds: 3 | 5 }
+  | { type: 'roomCode'; value: string }
   | { type: 'navigate'; screen: Screen }
   | { type: 'photo'; slot: number; photo: PhotoSlot }
+  | { type: 'ldrComplete'; mine: PhotoSlot[]; theirs: PhotoSlot[] }
   | { type: 'filter'; value: FilterId }
   | { type: 'theme'; value: ThemeId }
   | { type: 'borderStyle'; value: BorderStyle }
@@ -69,22 +78,34 @@ export type Action =
   | { type: 'borderWidth'; value: BorderWidth }
   | { type: 'roundedCorners'; value: boolean }
   | { type: 'pattern'; value: FramePattern }
+  | { type: 'frameOverlay'; value: FrameOverlayId }
   | { type: 'addSticker'; stickerId: StickerId }
   | { type: 'updateSticker'; uid: string; patch: Partial<Omit<StickerPlacement, 'uid' | 'stickerId'>> }
   | { type: 'removeSticker'; uid: string }
   | { type: 'clearStickers' }
   | { type: 'text'; value: string }
   | { type: 'textColor'; value: string }
+  | { type: 'fontStyle'; value: CaptionFontStyle }
   | { type: 'date'; value: boolean }
   | {
       type: 'applyPreset';
       patch: Partial<
         Pick<
           SessionState['edits'],
-          'filter' | 'theme' | 'borderStyle' | 'borderColor' | 'borderWidth' | 'roundedCorners' | 'pattern' | 'textColor'
+          | 'filter'
+          | 'theme'
+          | 'borderStyle'
+          | 'borderColor'
+          | 'borderWidth'
+          | 'roundedCorners'
+          | 'pattern'
+          | 'frameOverlay'
+          | 'textColor'
+          | 'fontStyle'
         >
       >;
     }
+  | { type: 'resetEdits' }
   | { type: 'format'; value: OutputFormat }
   | { type: 'error'; value: string | null }
   | { type: 'active'; slot: number | null }
@@ -97,12 +118,13 @@ const clamp = (val: number, min: number, max: number) => Math.min(max, Math.max(
 export function reducer(s: SessionState, a: Action): SessionState {
   switch (a.type) {
     case 'mode': {
-      const shotCount = a.mode === 'single' ? 1 : 3;
+      const shotCount = a.mode === 'single' ? 1 : a.mode === 'ldr' ? 4 : 3;
       return {
         ...s,
         mode: a.mode,
         shotCount,
         slots: Array(shotCount).fill(null),
+        partnerSlots: Array(shotCount).fill(null),
         activeSlot: null,
         finalized: false,
         screen: 'home',
@@ -114,11 +136,17 @@ export function reducer(s: SessionState, a: Action): SessionState {
         ...s,
         shotCount: a.count,
         slots: Array(a.count).fill(null),
+        partnerSlots: Array(a.count).fill(null),
         activeSlot: null,
         finalized: false,
       };
     case 'countdown':
       return { ...s, countdownSeconds: a.seconds };
+    case 'roomCode':
+      return {
+        ...s,
+        roomCode: a.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6),
+      };
     case 'navigate':
       return {
         ...s,
@@ -134,6 +162,24 @@ export function reducer(s: SessionState, a: Action): SessionState {
         activeSlot: null,
         finalized: false,
         error: null,
+      };
+    }
+    case 'ldrComplete': {
+      const count = a.mine.length as 2 | 3 | 4;
+      return {
+        ...s,
+        mode: 'ldr',
+        shotCount: count,
+        slots: a.mine,
+        partnerSlots: a.theirs,
+        activeSlot: null,
+        finalized: false,
+        error: null,
+        edits: {
+          ...s.edits,
+          text: s.edits.text || 'Kita, walau jauh ♥',
+          includeDate: true,
+        },
       };
     }
     case 'filter':
@@ -162,11 +208,16 @@ export function reducer(s: SessionState, a: Action): SessionState {
       return { ...s, edits: { ...s.edits, roundedCorners: a.value } };
     case 'pattern':
       return { ...s, edits: { ...s.edits, pattern: a.value } };
+    case 'frameOverlay':
+      return { ...s, edits: { ...s.edits, frameOverlay: a.value } };
     case 'addSticker': {
       if (s.edits.stickers.length >= 16) return s;
       const offset = (s.edits.stickers.length % 5) * 0.06 - 0.12;
       const next: StickerPlacement = {
-        uid: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `stk-${Date.now()}-${Math.random()}`,
+        uid:
+          typeof crypto !== 'undefined' && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `stk-${Date.now()}-${Math.random()}`,
         stickerId: a.stickerId,
         x: clamp(0.5 + offset, 0.12, 0.88),
         y: clamp(0.45 + (s.edits.stickers.length % 3) * 0.06 - 0.06, 0.12, 0.88),
@@ -225,6 +276,8 @@ export function reducer(s: SessionState, a: Action): SessionState {
       };
     case 'textColor':
       return { ...s, edits: { ...s.edits, textColor: a.value } };
+    case 'fontStyle':
+      return { ...s, edits: { ...s.edits, fontStyle: a.value } };
     case 'date':
       return { ...s, edits: { ...s.edits, includeDate: a.value } };
     case 'applyPreset':
@@ -234,6 +287,11 @@ export function reducer(s: SessionState, a: Action): SessionState {
           ...s.edits,
           ...a.patch,
         },
+      };
+    case 'resetEdits':
+      return {
+        ...s,
+        edits: initialState().edits,
       };
     case 'format':
       return { ...s, outputFormat: a.value };
@@ -252,12 +310,25 @@ export function reducer(s: SessionState, a: Action): SessionState {
   }
 }
 
-export const complete = (s: SessionState): boolean => s.slots.every(Boolean);
+export const complete = (s: SessionState): boolean => {
+  if (s.mode === 'ldr') {
+    return (
+      s.slots.length > 0 &&
+      s.slots.every(Boolean) &&
+      s.partnerSlots.length === s.slots.length &&
+      s.partnerSlots.every(Boolean)
+    );
+  }
+  return s.slots.every(Boolean);
+};
 
 export const validRoute = (screen: Screen, s: SessionState, allowCaptureStart = false): boolean => {
   if (screen === 'home') return true;
   if (screen === 'capture') {
     return allowCaptureStart || s.screen === 'capture' || s.screen === 'preview';
+  }
+  if (screen === 'ldr') {
+    return allowCaptureStart || s.screen === 'ldr' || (s.mode === 'ldr' && s.screen === 'preview');
   }
   if (screen === 'preview') return complete(s);
   if (screen === 'result') return complete(s) && s.finalized;

@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { initialState, reducer, complete, validRoute } from '../domain/session';
+import { FRAME_OVERLAYS, drawFrameOverlay } from '../domain/frameOverlays';
+import { applyFilter } from '../domain/render';
+import { genRoomCode, mapPeerError, normalizeRoomCode, PEER_PREFIX } from '../domain/ldr';
 import { runCountdown, type CountdownEvent } from '../domain/countdown';
 import { mapCameraError } from '../domain/camera';
 import type { PhotoSlot } from '../domain/types';
@@ -116,6 +119,59 @@ describe('session', () => {
     expect(s.edits.borderStyle).toBe('solid');
     expect(s.edits.pattern).toBe('plain');
   });
+
+  it('handles frameOverlay, fontStyle, and resetEdits without dropping photos', () => {
+    let s = reducer(initialState(), { type: 'photo', slot: 0, photo: makeSlot('p1') });
+    s = reducer(s, { type: 'frameOverlay', value: 'filmstrip' });
+    s = reducer(s, { type: 'fontStyle', value: 'serif' });
+    s = reducer(s, { type: 'filter', value: 'cyber' });
+    s = reducer(s, { type: 'text', value: 'Malam Seru' });
+
+    expect(s.edits.frameOverlay).toBe('filmstrip');
+    expect(s.edits.fontStyle).toBe('serif');
+    expect(s.edits.filter).toBe('cyber');
+
+    s = reducer(s, { type: 'resetEdits' });
+    expect(s.edits.frameOverlay).toBe('none');
+    expect(s.edits.fontStyle).toBe('modern');
+    expect(s.edits.filter).toBe('normal');
+    expect(s.edits.text).toBe('');
+    expect(s.slots[0]?.id).toBe('p1');
+  });
+
+  it('handles LDR mode, roomCode, ldrComplete, and route guards', () => {
+    let s = reducer(initialState(), { type: 'mode', mode: 'ldr' });
+    expect(s.shotCount).toBe(4);
+    expect(s.slots).toHaveLength(4);
+    expect(s.partnerSlots).toHaveLength(4);
+    expect(complete(s)).toBe(false);
+    expect(validRoute('ldr', s, false)).toBe(false);
+    expect(validRoute('ldr', s, true)).toBe(true);
+
+    s = reducer(s, { type: 'roomCode', value: 'ab-12!cd9' });
+    expect(s.roomCode).toBe('AB12CD');
+
+    const mine = [makeSlot('m1'), makeSlot('m2')];
+    const theirs = [makeSlot('t1'), makeSlot('t2')];
+    s = reducer(s, { type: 'ldrComplete', mine, theirs });
+    expect(s.shotCount).toBe(2);
+    expect(complete(s)).toBe(true);
+    expect(s.edits.text).toBe('Kita, walau jauh ♥');
+    expect(s.edits.includeDate).toBe(true);
+    expect(validRoute('preview', s)).toBe(true);
+  });
+});
+
+describe('ldr helpers', () => {
+  it('generates 6-char room codes, normalizes input, and maps PeerJS errors', () => {
+    const code = genRoomCode();
+    expect(code).toMatch(/^[A-Z2-9]{6}$/);
+    expect(PEER_PREFIX).toBe('pbooth-ldr-');
+    expect(normalizeRoomCode(' a1b-2c3d ')).toBe('A1B2C3');
+    expect(mapPeerError('peer-unavailable')).toContain('Room tidak ditemukan');
+    expect(mapPeerError('network')).toContain('PeerJS');
+    expect(mapPeerError('browser-incompatible')).toContain('WebRTC');
+  });
 });
 
 describe('countdown', () => {
@@ -165,19 +221,89 @@ describe('camera error mapping', () => {
   it('maps permission, missing camera, in-use camera, and unexpected errors to Indonesian messages', () => {
     expect(mapCameraError(new DOMException('denied', 'NotAllowedError'))).toEqual({
       kind: 'permission-denied',
+      title: 'Izin kamera diperlukan',
       message: 'Kami perlu izin kamera untuk memotret. Izinkan kamera di pengaturan browser, lalu coba lagi.',
     });
     expect(mapCameraError(new DOMException('missing', 'NotFoundError'))).toEqual({
       kind: 'no-camera',
+      title: 'Kamera tidak ditemukan',
       message: 'Kamera tidak ditemukan di perangkat ini.',
     });
     expect(mapCameraError(new DOMException('busy', 'NotReadableError'))).toEqual({
       kind: 'camera-init',
+      title: 'Kamera sedang digunakan',
       message: 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi tersebut, lalu coba lagi.',
     });
     expect(mapCameraError(new Error('unknown'))).toEqual({
       kind: 'unexpected',
+      title: 'Kamera bermasalah',
       message: 'Terjadi masalah. Coba lagi atau kembali ke Beranda.',
     });
+  });
+});
+
+describe('frameOverlays and unique filters', () => {
+  function createStubCtx() {
+    const grad = { addColorStop: vi.fn() };
+    const imageData = { data: new Uint8ClampedArray([100, 140, 180, 255, 40, 80, 120, 255]) };
+    const ctx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      rotate: vi.fn(),
+      beginPath: vi.fn(),
+      closePath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      quadraticCurveTo: vi.fn(),
+      bezierCurveTo: vi.fn(),
+      arc: vi.fn(),
+      rect: vi.fn(),
+      roundRect: vi.fn(),
+      fill: vi.fn(),
+      stroke: vi.fn(),
+      clip: vi.fn(),
+      fillRect: vi.fn(),
+      strokeRect: vi.fn(),
+      fillText: vi.fn(),
+      createLinearGradient: vi.fn(() => grad),
+      createRadialGradient: vi.fn(() => grad),
+      getImageData: vi.fn(() => imageData),
+      putImageData: vi.fn(),
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      lineCap: 'butt',
+      font: '',
+      textAlign: 'left',
+      textBaseline: 'alphabetic',
+      shadowColor: '',
+      shadowBlur: 0,
+      shadowOffsetY: 0,
+    };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, spy: ctx, imageData };
+  }
+
+  it('draws every registered frame overlay without throwing', () => {
+    expect(FRAME_OVERLAYS.length).toBeGreaterThanOrEqual(9);
+    for (const ov of FRAME_OVERLAYS) {
+      const { ctx, spy } = createStubCtx();
+      expect(() =>
+        drawFrameOverlay(ctx, ov.id, 30, 30, 640, 480, { slotIndex: 1, roundedCorners: true }),
+      ).not.toThrow();
+      if (ov.id !== 'none') {
+        expect(spy.save).toHaveBeenCalled();
+        expect(spy.restore).toHaveBeenCalled();
+      }
+    }
+  });
+
+  it('applies unique filters (dreamy, film, golden, cyber) on image data', () => {
+    for (const f of ['dreamy', 'film', 'golden', 'cyber'] as const) {
+      const { ctx, spy } = createStubCtx();
+      applyFilter(ctx, f, 2, 1);
+      expect(spy.getImageData).toHaveBeenCalledWith(0, 0, 2, 1);
+      expect(spy.putImageData).toHaveBeenCalled();
+    }
   });
 });

@@ -6,6 +6,7 @@ import { initialState, reducer } from '../domain/session';
 import type { SessionState } from '../domain/types';
 import { HomeScreen } from '../screens/HomeScreen';
 import { CaptureScreen } from '../screens/CaptureScreen';
+import { LdrScreen } from '../screens/LdrScreen';
 import { PreviewEditScreen } from '../screens/PreviewEditScreen';
 import { ResultScreen } from '../screens/ResultScreen';
 
@@ -59,7 +60,7 @@ describe('UI screens', () => {
 
     const el = mount(<Wrapper />);
     const radios = el.querySelectorAll<HTMLInputElement>('input[type="radio"][name="mode"]');
-    expect(radios).toHaveLength(2);
+    expect(radios).toHaveLength(3);
     expect(radios[0].checked).toBe(true);
     expect(el.querySelectorAll('input[name="shot-count"]')).toHaveLength(0);
 
@@ -82,6 +83,16 @@ describe('UI screens', () => {
       startBtn!.click();
     });
     expect(lastNav).toBe('capture');
+
+    act(() => {
+      radios[2].click();
+    });
+    const ldrBtn = Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes('Buka Room LDR'));
+    expect(ldrBtn).toBeDefined();
+    act(() => {
+      ldrBtn!.click();
+    });
+    expect(lastNav).toBe('ldr');
   });
 
   it('shows no-camera error recovery without retry button when camera is unavailable', async () => {
@@ -191,5 +202,115 @@ describe('UI screens', () => {
     });
     expect(el.textContent).toContain('Stiker (1)');
     expect(el.textContent).toContain('Atur stiker: Kilau');
+
+    // Keyboard ArrowRight switches from Stiker tab to Teks tab
+    const tablist = el.querySelector<HTMLDivElement>('[role="tablist"]')!;
+    act(() => {
+      tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    });
+    expect(el.querySelector('#tab-text')?.getAttribute('aria-selected')).toBe('true');
+
+    // Quick caption chip updates text input and fontStyle toggles work
+    const captionChip = Array.from(el.querySelectorAll<HTMLButtonElement>('.caption-chip')).find((b) =>
+      b.textContent?.includes('Best Day Ever'),
+    );
+    expect(captionChip).toBeDefined();
+    await act(async () => {
+      captionChip!.click();
+      await Promise.resolve();
+    });
+    expect(el.querySelector<HTMLInputElement>('#edit-text')?.value).toContain('Best Day Ever');
+
+    // Switch back to Bingkai tab and choose a frame overlay
+    act(() => {
+      tabs[1].click();
+    });
+    const filmOverlayBtn = Array.from(el.querySelectorAll<HTMLButtonElement>('.overlay-card-btn')).find((b) =>
+      b.textContent?.includes('Rol Film 35mm'),
+    );
+    expect(filmOverlayBtn).toBeDefined();
+    await act(async () => {
+      filmOverlayBtn!.click();
+      await Promise.resolve();
+    });
+    expect(filmOverlayBtn!.getAttribute('aria-pressed')).toBe('true');
+    expect(el.textContent).toContain('Overlay: Rol Film 35mm');
+  });
+
+  it('shows inline dismissible fullscreen fallback notice on HomeScreen', async () => {
+    let dismissed = false;
+    const el = mount(
+      <HomeScreen
+        s={initialState()}
+        d={() => {}}
+        nav={() => {}}
+        fullscreen={() => {}}
+        isFullscreen={false}
+        fullNotice={{
+          kind: 'error',
+          message: 'Layar penuh tidak tersedia. Aplikasi tetap dapat digunakan.',
+        }}
+        clearFullNotice={() => {
+          dismissed = true;
+        }}
+      />,
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(el.textContent).toContain('Layar penuh tidak tersedia. Aplikasi tetap dapat digunakan.');
+    const closeBtn = Array.from(el.querySelectorAll('button')).find((b) => b.textContent === 'Tutup');
+    expect(closeBtn).toBeDefined();
+    act(() => {
+      closeBtn!.click();
+    });
+    expect(dismissed).toBe(true);
+  });
+
+  it('validates room code on LdrScreen lobby and hides slot retake in LDR preview mode', async () => {
+    function LdrWrapper() {
+      const [s, d] = useReducer(reducer, { ...initialState(), mode: 'ldr', screen: 'ldr' });
+      return <LdrScreen s={s} d={d} nav={() => {}} />;
+    }
+
+    const el = mount(<LdrWrapper />);
+    const input = el.querySelector<HTMLInputElement>('input.ldr-code-input')!;
+    expect(input).toBeDefined();
+
+    const joinForm = el.querySelector<HTMLFormElement>('form.ldr-lobby-box')!;
+    act(() => {
+      joinForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Kode harus 6 karakter.');
+
+    act(() => {
+      root!.unmount();
+    });
+    root = null;
+    container!.remove();
+    container = null;
+
+    const slot = {
+      id: 'ldr1',
+      blob: new Blob(['fake'], { type: 'image/jpeg' }),
+      capturedAt: Date.now(),
+      width: 640,
+      height: 480,
+    };
+    const ldrPreviewState: SessionState = {
+      ...initialState(),
+      mode: 'ldr',
+      shotCount: 2,
+      screen: 'preview',
+      slots: [slot, slot],
+      partnerSlots: [slot, slot],
+    };
+
+    const previewEl = mount(<PreviewEditScreen s={ldrPreviewState} d={() => {}} nav={() => {}} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(previewEl.querySelector('.slot-section')).toBeNull();
+    expect(previewEl.textContent).toContain('Simpan foto');
   });
 });

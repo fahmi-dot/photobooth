@@ -1,6 +1,6 @@
-export type Screen = 'home' | 'capture' | 'preview' | 'result';
-export type CaptureMode = 'single' | 'strip';
-export type ShotCount = 1 | 3 | 4;
+export type Screen = 'home' | 'capture' | 'ldr' | 'preview' | 'result';
+export type CaptureMode = 'single' | 'strip' | 'ldr';
+export type ShotCount = 1 | 2 | 3 | 4;
 export type Facing = 'user' | 'environment';
 export type FilterId =
   | 'normal'
@@ -10,11 +10,27 @@ export type FilterId =
   | 'bright'
   | 'warm'
   | 'cool'
-  | 'dramatic';
+  | 'dramatic'
+  | 'dreamy'
+  | 'film'
+  | 'golden'
+  | 'cyber';
 export type ThemeId = 'classic' | 'colorful' | 'minimal' | 'festival' | 'pastel' | 'neon';
 export type BorderStyle = 'solid' | 'double' | 'dashed' | 'polaroid' | 'none';
 export type BorderWidth = 'thin' | 'medium' | 'thick';
-export type FramePattern = 'plain' | 'dots' | 'confetti' | 'stripes';
+export type FramePattern = 'plain' | 'dots' | 'confetti' | 'stripes' | 'hearts' | 'stars' | 'checker';
+export type FrameOverlayId =
+  | 'none'
+  | 'filmstrip'
+  | 'tape'
+  | 'stamp'
+  | 'magazine'
+  | 'viewfinder'
+  | 'floral'
+  | 'kawaii'
+  | 'arcade'
+  | 'collage';
+export type CaptionFontStyle = 'modern' | 'serif' | 'mono';
 export type OutputFormat = 'png' | 'jpeg';
 
 export type StickerId =
@@ -53,9 +69,11 @@ export type EditState = {
   borderWidth: BorderWidth;
   roundedCorners: boolean;
   pattern: FramePattern;
+  frameOverlay: FrameOverlayId;
   stickers: StickerPlacement[];
   text: string;
   textColor: string;
+  fontStyle: CaptionFontStyle;
   includeDate: boolean;
   dateText: string;
 };
@@ -65,9 +83,11 @@ export type SessionState = {
   mode: CaptureMode;
   shotCount: ShotCount;
   slots: Array<PhotoSlot | null>;
+  partnerSlots: Array<PhotoSlot | null>;
   activeSlot: number | null;
   facing: Facing;
   countdownSeconds: 3 | 5;
+  roomCode: string;
   edits: EditState;
   outputFormat: OutputFormat;
   finalized: boolean;

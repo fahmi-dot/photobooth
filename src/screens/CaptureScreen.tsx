@@ -4,15 +4,41 @@ import type { CameraErrorState } from '../domain/camera';
 import { runCountdown } from '../domain/countdown';
 import { complete, reducer } from '../domain/session';
 import type { Action } from '../domain/session';
-import type { Facing, SessionState } from '../domain/types';
+import type { Facing, PhotoSlot, SessionState } from '../domain/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { CameraIcon, SwitchCameraIcon } from '../components/Icons';
+import { AlertIcon, CameraIcon, CloseIcon, GridIcon, TimerIcon } from '../components/Icons';
 
 interface Props {
   s: SessionState;
   d: React.Dispatch<Action>;
   nav: (screen: SessionState['screen'], routeState?: SessionState) => void;
 }
+
+const MiniCapturedThumb: React.FC<{ slot: PhotoSlot | null; index: number; isCurrent: boolean }> = ({
+  slot,
+  index,
+  isCurrent,
+}) => {
+  const [url, setUrl] = useState('');
+
+  useEffect(() => {
+    if (!slot) {
+      setUrl('');
+      return;
+    }
+    const objUrl = URL.createObjectURL(slot.blob);
+    setUrl(objUrl);
+    return () => {
+      URL.revokeObjectURL(objUrl);
+    };
+  }, [slot]);
+
+  return (
+    <div className={`live-strip-slot ${slot ? 'filled' : ''} ${isCurrent ? 'current' : ''}`}>
+      {url ? <img src={url} alt={`Pose ${index + 1}`} /> : <span>#{index + 1}</span>}
+    </div>
+  );
+};
 
 export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -32,6 +58,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [confirmAction, setConfirmAction] = useState<'leave' | 'restart' | null>(null);
   const [showGrid, setShowGrid] = useState(false);
+  const [shotAnnouncement, setShotAnnouncement] = useState('');
 
   const start = useCallback(async (facing: Facing = stateRef.current.facing) => {
     setCameraError(null);
@@ -74,9 +101,8 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
     }
   }, [d]);
 
-  const switchCamera = async () => {
-    if (countdown || !hasMultipleCameras) return;
-    const nextFacing: Facing = s.facing === 'user' ? 'environment' : 'user';
+  const selectFacing = async (nextFacing: Facing) => {
+    if (countdown || !hasMultipleCameras || nextFacing === s.facing) return;
     setSwitchError(null);
 
     try {
@@ -133,11 +159,19 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
     };
   }, [start]);
 
+  const cancelCountdown = () => {
+    abortRef.current?.abort();
+    setCountdown('');
+    setShotAnnouncement('Pengambilan foto dibatalkan.');
+    setStatus('Kamera siap');
+  };
+
   const take = async () => {
     if (!videoRef.current || countdown || !cameraReady) return;
 
     setCaptureError(null);
     setSwitchError(null);
+    setShotAnnouncement('');
     const controller = new AbortController();
     abortRef.current = controller;
     const seconds = stateRef.current.countdownSeconds;
@@ -175,6 +209,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
       const photoAction = { type: 'photo' as const, slot: currentSlot, photo: p };
       const nextState = reducer(latest, photoAction);
       d(photoAction);
+      setShotAnnouncement('Foto tersimpan');
 
       if (complete(nextState)) {
         if (camRef.current) {
@@ -240,10 +275,16 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
     <section className="capture-view fade-in">
       <div className="top-bar">
         <button type="button" className="secondary" onClick={leaveToHome}>
-          ← Beranda
+          ← Kembali
         </button>
-        <h1 className="sr-only">Pengambilan Foto</h1>
-        <span className={`status-badge ${cameraReady ? 'ready' : cameraError ? 'error' : ''}`} role="status">
+        <h1 className="capture-title">Pengambilan Foto</h1>
+        <button type="button" className="danger-text" onClick={() => setConfirmAction('restart')}>
+          Mulai ulang
+        </button>
+      </div>
+
+      <div className="capture-meta-bar">
+        <span className={`status-badge ${cameraReady ? 'ready' : cameraError || captureError ? 'error' : ''}`} role="status">
           <span className="status-dot" aria-hidden="true" />
           <span>{status}</span>
         </span>
@@ -254,7 +295,8 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
             aria-pressed={showGrid}
             onClick={() => setShowGrid((g) => !g)}
           >
-            Grid
+            <GridIcon size={16} />
+            <span>Grid</span>
           </button>
           <button
             type="button"
@@ -263,29 +305,24 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
             disabled={!!countdown}
             title="Ubah durasi hitungan mundur"
           >
-            Timer {s.countdownSeconds}d
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            onClick={switchCamera}
-            disabled={!hasMultipleCameras || !!countdown || !!cameraError}
-            title={!hasMultipleCameras ? 'Hanya satu kamera terdeteksi' : 'Ganti kamera depan/belakang'}
-          >
-            <SwitchCameraIcon size={18} />
-            <span>Ganti Kamera</span>
-          </button>
-          <button type="button" className="danger-text" onClick={() => setConfirmAction('restart')}>
-            Mulai ulang
+            <TimerIcon size={16} />
+            <span>Timer {s.countdownSeconds}d</span>
           </button>
         </div>
       </div>
 
       {switchError && (
         <div className="inline-alert" role="alert">
-          <span>{switchError}</span>
+          <span className="inline-alert-text">
+            <AlertIcon size={18} />
+            <span>{switchError}</span>
+          </span>
           <div className="inline-alert-actions">
-            <button type="button" className="secondary" onClick={switchCamera}>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => selectFacing(s.facing === 'user' ? 'environment' : 'user')}
+            >
               Coba lagi
             </button>
             <button type="button" className="secondary" onClick={() => setSwitchError(null)}>
@@ -295,7 +332,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
         </div>
       )}
 
-      <div className={`video-container ${flash ? 'flash' : ''}`}>
+      <div className={`video-container studio-viewfinder ${flash ? 'flash' : ''}`}>
         <video
           ref={videoRef}
           className={s.facing === 'user' ? 'mirrored' : undefined}
@@ -305,8 +342,21 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
           aria-label="Pratinjau kamera"
         />
 
+        {!cameraReady && !cameraError && !captureError && (
+          <div className="camera-loading-overlay" role="status">
+            <div className="camera-loading-icon" aria-hidden="true">
+              <CameraIcon size={40} />
+            </div>
+            <p>Menyiapkan kamera…</p>
+          </div>
+        )}
+
         {cameraReady && !cameraError && !captureError && (
           <>
+            <div className="viewfinder-hud" aria-hidden="true">
+              <span className="hud-pill">{s.facing === 'user' ? 'MIRROR ON' : 'REAR CAM'}</span>
+              <span className="hud-pill">{progressLabel}</span>
+            </div>
             <div className="viewfinder-guides" aria-hidden="true">
               <span className="corner tl" />
               <span className="corner tr" />
@@ -326,12 +376,19 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
 
         {countdown !== '' && (
           <div className="countdown-overlay" aria-live="assertive">
-            <span>{countdown}</span>
+            <div className="countdown-ring">
+              <span>{countdown}</span>
+              {typeof countdown === 'number' && (
+                <small className="countdown-cue">{countdown === 1 ? 'Senyum!' : 'Siap pose…'}</small>
+              )}
+            </div>
           </div>
         )}
 
         {cameraError && (
           <div className="error-overlay" role="alert">
+            <AlertIcon size={36} />
+            <h2>{cameraError.title}</h2>
             <p>{cameraError.message}</p>
             <div className="error-actions">
               {cameraError.kind !== 'no-camera' && (
@@ -348,6 +405,8 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
 
         {captureError && !cameraError && (
           <div className="error-overlay" role="alert">
+            <AlertIcon size={36} />
+            <h2>Gagal mengambil foto</h2>
             <p>{captureError}</p>
             <div className="error-actions">
               <button
@@ -368,10 +427,11 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
         )}
       </div>
 
-      <div className="capture-controls">
+      <div className="capture-controls card">
         <div className="progress-row">
           <p className="progress-text" aria-live="polite">
             {progressLabel}
+            {shotAnnouncement ? ` · ${shotAnnouncement}` : ''}
           </p>
           {s.mode === 'strip' && (
             <div className="shot-dots" aria-hidden="true">
@@ -388,20 +448,60 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
           )}
         </div>
 
-        <button
-          type="button"
-          className="primary big capture-btn"
-          onClick={take}
-          disabled={!!countdown || !cameraReady || !!cameraError || !!captureError}
-        >
-          <CameraIcon size={22} />
-          <span>{countdown ? 'Mengambil…' : 'Ambil foto'}</span>
-        </button>
+        {s.mode === 'strip' && (
+          <div className="live-strip-tray" aria-label="Progres strip foto">
+            {s.slots.map((slot, idx) => {
+              const isCurrent = s.activeSlot !== null ? s.activeSlot === idx : !slot && idx === filledCount;
+              return <MiniCapturedThumb key={idx} slot={slot} index={idx} isCurrent={isCurrent} />;
+            })}
+          </div>
+        )}
+
+        {hasMultipleCameras && !cameraError && (
+          <div className="camera-facing-switch" role="group" aria-label="Pilih kamera">
+            <button
+              type="button"
+              className={`secondary ${s.facing === 'user' ? 'active-chip' : ''}`}
+              aria-pressed={s.facing === 'user'}
+              disabled={!!countdown}
+              onClick={() => selectFacing('user')}
+            >
+              Kamera depan
+            </button>
+            <button
+              type="button"
+              className={`secondary ${s.facing === 'environment' ? 'active-chip' : ''}`}
+              aria-pressed={s.facing === 'environment'}
+              disabled={!!countdown}
+              onClick={() => selectFacing('environment')}
+            >
+              Kamera belakang
+            </button>
+          </div>
+        )}
+
+        <div className="shutter-actions">
+          <button
+            type="button"
+            className="primary big capture-btn shutter-pill"
+            onClick={take}
+            disabled={!!countdown || !cameraReady || !!cameraError || !!captureError}
+          >
+            <CameraIcon size={22} />
+            <span>{countdown ? 'Mengambil…' : 'Ambil foto'}</span>
+          </button>
+          {countdown !== '' && (
+            <button type="button" className="secondary cancel-shot-btn" onClick={cancelCountdown}>
+              <CloseIcon size={18} />
+              <span>Batalkan</span>
+            </button>
+          )}
+        </div>
       </div>
 
       <ConfirmDialog
         open={confirmAction !== null}
-        title={confirmAction === 'leave' ? 'Batalkan sesi foto?' : 'Mulai ulang sesi?'}
+        title={confirmAction === 'leave' ? 'Batalkan sesi?' : 'Mulai ulang sesi?'}
         description="Foto yang sudah diambil pada sesi ini akan hilang."
         cancelLabel="Tetap mengambil"
         confirmLabel={confirmAction === 'leave' ? 'Batalkan dan kembali' : 'Mulai ulang'}

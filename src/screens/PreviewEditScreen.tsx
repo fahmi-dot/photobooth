@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { renderPhoto, renderStrip } from '../domain/render';
+import { FRAME_OVERLAYS } from '../domain/frameOverlays';
+import { renderLdrStrip, renderPhoto, renderStrip } from '../domain/render';
 import { complete } from '../domain/session';
 import type { Action } from '../domain/session';
 import { STICKERS } from '../domain/stickers';
 import type {
   BorderStyle,
   BorderWidth,
+  CaptionFontStyle,
   FilterId,
   FramePattern,
   PhotoSlot,
@@ -13,6 +15,8 @@ import type {
   ThemeId,
 } from '../domain/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { FrameOverlayPreview } from '../components/FrameOverlayPreview';
+import { SparklesIcon } from '../components/Icons';
 import { StickerSvg } from '../components/StickerSvg';
 
 interface Props {
@@ -23,14 +27,18 @@ interface Props {
 
 type EditorTab = 'filter' | 'frame' | 'sticker' | 'text';
 
-const FILTERS: { id: FilterId; label: string; swatch: string }[] = [
+const FILTERS: { id: FilterId; label: string; swatch: string; tag?: string }[] = [
   { id: 'normal', label: 'Normal', swatch: 'linear-gradient(135deg, #e2e8f0, #94a3b8)' },
-  { id: 'bw', label: 'Hitam Putih', swatch: 'linear-gradient(135deg, #1e293b, #cbd5e1)' },
-  { id: 'sepia', label: 'Sepia', swatch: 'linear-gradient(135deg, #92400e, #fde68a)' },
-  { id: 'vintage', label: 'Vintage', swatch: 'linear-gradient(135deg, #b45309, #fed7aa)' },
   { id: 'bright', label: 'Cerah', swatch: 'linear-gradient(135deg, #fef08a, #ffffff)' },
   { id: 'warm', label: 'Hangat', swatch: 'linear-gradient(135deg, #fb923c, #fef3c7)' },
   { id: 'cool', label: 'Dingin', swatch: 'linear-gradient(135deg, #38bdf8, #e0f2fe)' },
+  { id: 'dreamy', label: 'Dreamy', swatch: 'linear-gradient(135deg, #f9a8d4, #ddd6fe)', tag: 'Baru' },
+  { id: 'golden', label: 'Golden Hour', swatch: 'linear-gradient(135deg, #f59e0b, #fde68a)', tag: 'Baru' },
+  { id: 'film', label: 'Film Analog', swatch: 'linear-gradient(135deg, #78716c, #d6d3d1)', tag: 'Baru' },
+  { id: 'cyber', label: 'Cyber Duotone', swatch: 'linear-gradient(135deg, #312e81, #ec4899)', tag: 'Baru' },
+  { id: 'vintage', label: 'Vintage', swatch: 'linear-gradient(135deg, #b45309, #fed7aa)' },
+  { id: 'sepia', label: 'Sepia', swatch: 'linear-gradient(135deg, #92400e, #fde68a)' },
+  { id: 'bw', label: 'Hitam Putih', swatch: 'linear-gradient(135deg, #1e293b, #cbd5e1)' },
   { id: 'dramatic', label: 'Dramatis', swatch: 'linear-gradient(135deg, #0f172a, #64748b)' },
 ];
 
@@ -62,7 +70,18 @@ const PATTERNS: { id: FramePattern; label: string }[] = [
   { id: 'dots', label: 'Polkadot' },
   { id: 'confetti', label: 'Konfeti' },
   { id: 'stripes', label: 'Garis' },
+  { id: 'hearts', label: 'Hati' },
+  { id: 'stars', label: 'Bintang' },
+  { id: 'checker', label: 'Catur' },
 ];
+
+const FONT_STYLES: { id: CaptionFontStyle; label: string }[] = [
+  { id: 'modern', label: 'Modern' },
+  { id: 'serif', label: 'Klasik Serif' },
+  { id: 'mono', label: 'Retro Mono' },
+];
+
+const QUICK_CAPTIONS = ['Best Day Ever ✨', 'Memori Manis ♥', 'Cekrek! 2026', 'Kita, selamanya'];
 
 const BORDER_COLORS = [
   { color: '#17202A', label: 'Hitam Elegan' },
@@ -88,11 +107,13 @@ const TEXT_COLORS = [
 const PRESETS: {
   id: string;
   label: string;
+  subtitle: string;
   patch: Extract<Action, { type: 'applyPreset' }>['patch'];
 }[] = [
   {
-    id: 'polaroid',
-    label: 'Polaroid Klasik',
+    id: 'scrapbook',
+    label: 'Polaroid Tape',
+    subtitle: 'Washi tape & hangat',
     patch: {
       filter: 'warm',
       theme: 'classic',
@@ -101,49 +122,94 @@ const PRESETS: {
       borderWidth: 'medium',
       roundedCorners: false,
       pattern: 'plain',
+      frameOverlay: 'tape',
       textColor: '#17202A',
+      fontStyle: 'serif',
     },
   },
   {
-    id: 'party',
-    label: 'Pesta Ceria',
+    id: 'film35',
+    label: 'Rol Film 35mm',
+    subtitle: 'Sproket & grain analog',
     patch: {
-      filter: 'bright',
-      theme: 'festival',
-      borderStyle: 'double',
-      borderColor: '#EF476F',
-      borderWidth: 'thick',
-      roundedCorners: true,
-      pattern: 'confetti',
-      textColor: '#17202A',
+      filter: 'film',
+      theme: 'neon',
+      borderStyle: 'solid',
+      borderColor: '#334155',
+      borderWidth: 'thin',
+      roundedCorners: false,
+      pattern: 'plain',
+      frameOverlay: 'filmstrip',
+      textColor: '#F8FAFC',
+      fontStyle: 'mono',
     },
   },
   {
-    id: 'mono',
-    label: 'Monokrom',
+    id: 'magazine',
+    label: 'Cover Majalah',
+    subtitle: 'Editorial studio',
     patch: {
-      filter: 'bw',
+      filter: 'dramatic',
       theme: 'minimal',
       borderStyle: 'solid',
       borderColor: '#17202A',
       borderWidth: 'thin',
       roundedCorners: false,
       pattern: 'plain',
+      frameOverlay: 'magazine',
       textColor: '#17202A',
+      fontStyle: 'serif',
     },
   },
   {
-    id: 'neon',
-    label: 'Neon Malam',
+    id: 'floral',
+    label: 'Taman Bunga',
+    subtitle: 'Dreamy & garland',
     patch: {
-      filter: 'dramatic',
+      filter: 'dreamy',
+      theme: 'pastel',
+      borderStyle: 'polaroid',
+      borderColor: '#A78BFA',
+      borderWidth: 'medium',
+      roundedCorners: true,
+      pattern: 'hearts',
+      frameOverlay: 'floral',
+      textColor: '#3B0764',
+      fontStyle: 'serif',
+    },
+  },
+  {
+    id: 'kawaii',
+    label: 'Pita Kawaii',
+    subtitle: 'Ceria & menggemaskan',
+    patch: {
+      filter: 'bright',
+      theme: 'colorful',
+      borderStyle: 'dashed',
+      borderColor: '#EF476F',
+      borderWidth: 'medium',
+      roundedCorners: true,
+      pattern: 'dots',
+      frameOverlay: 'kawaii',
+      textColor: '#BE123C',
+      fontStyle: 'modern',
+    },
+  },
+  {
+    id: 'arcade',
+    label: 'Retro Arcade',
+    subtitle: 'Cyber duotone & piksel',
+    patch: {
+      filter: 'cyber',
       theme: 'neon',
       borderStyle: 'double',
       borderColor: '#22D3EE',
       borderWidth: 'medium',
-      roundedCorners: true,
-      pattern: 'stripes',
+      roundedCorners: false,
+      pattern: 'checker',
+      frameOverlay: 'arcade',
       textColor: '#F8FAFC',
+      fontStyle: 'mono',
     },
   },
 ];
@@ -173,7 +239,7 @@ const SlotThumbnail: React.FC<{
       type="button"
       className={`thumb-btn ${active ? 'active' : ''}`}
       onClick={onRetake}
-      aria-label={`Ambil ulang foto ${index + 1}${slot ? '' : ' (belum diambil)'}`}
+      aria-label={`Foto ${index + 1}, ${slot ? 'sudah diambil' : 'belum diambil'}. Tekan untuk ambil ulang.`}
     >
       {thumbUrl ? <img src={thumbUrl} alt={`Foto ${index + 1}`} /> : <span className="empty-slot">Belum diambil</span>}
       <span className="retake-label">Ambil Ulang #{index + 1}</span>
@@ -194,8 +260,30 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
 
   const stageRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ uid: string; offsetX: number; offsetY: number } | null>(null);
+  const tabRefs = useRef<Record<EditorTab, HTMLButtonElement | null>>({
+    filter: null,
+    frame: null,
+    sticker: null,
+    text: null,
+  });
 
-  // Auto-select latest added sticker
+  const TAB_ORDER: EditorTab[] = ['filter', 'frame', 'sticker', 'text'];
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const idx = TAB_ORDER.indexOf(tab);
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const next = TAB_ORDER[(idx + 1) % TAB_ORDER.length];
+      setTab(next);
+      tabRefs.current[next]?.focus();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const prev = TAB_ORDER[(idx - 1 + TAB_ORDER.length) % TAB_ORDER.length];
+      setTab(prev);
+      tabRefs.current[prev]?.focus();
+    }
+  };
+
   const prevStickerCountRef = useRef(s.edits.stickers.length);
   useEffect(() => {
     if (s.edits.stickers.length > prevStickerCountRef.current) {
@@ -214,15 +302,19 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
     let active = true;
     const updatePreview = async () => {
       const slots = s.slots.filter(Boolean) as PhotoSlot[];
+      const partnerSlots = s.partnerSlots.filter(Boolean) as PhotoSlot[];
       if (slots.length === 0) return;
+      if (s.mode === 'ldr' && partnerSlots.length !== slots.length) return;
 
       setRendering(true);
       setRenderError(null);
       try {
         const canvas =
-          s.mode === 'strip'
-            ? await renderStrip(slots, s.edits, s.edits.theme, { includeStickers: false })
-            : await renderPhoto(slots[0], s.edits, s.edits.theme, { includeStickers: false });
+          s.mode === 'ldr'
+            ? await renderLdrStrip(slots, partnerSlots, s.edits, s.edits.theme, { includeStickers: false })
+            : s.mode === 'strip'
+              ? await renderStrip(slots, s.edits, s.edits.theme, { includeStickers: false })
+              : await renderPhoto(slots[0], s.edits, s.edits.theme, { includeStickers: false });
         if (active) {
           setCanvasSize({ w: canvas.width, h: canvas.height });
           setPreviewUrl(canvas.toDataURL());
@@ -244,6 +336,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
     };
   }, [
     s.slots,
+    s.partnerSlots,
     s.mode,
     s.edits.filter,
     s.edits.theme,
@@ -252,8 +345,10 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
     s.edits.borderWidth,
     s.edits.roundedCorners,
     s.edits.pattern,
+    s.edits.frameOverlay,
     s.edits.text,
     s.edits.textColor,
+    s.edits.fontStyle,
     s.edits.includeDate,
     s.edits.dateText,
     renderTick,
@@ -338,6 +433,8 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
   const activeSticker = s.edits.stickers.find((item) => item.uid === selectedStickerUid) ?? null;
   const stickerBaseWidthPercent =
     ((Math.min(canvasSize.w, canvasSize.h) * 0.14) / Math.max(1, canvasSize.w)) * 100;
+  const activeFilterLabel = FILTERS.find((f) => f.id === s.edits.filter)?.label ?? 'Normal';
+  const activeOverlayMeta = FRAME_OVERLAYS.find((o) => o.id === s.edits.frameOverlay) ?? FRAME_OVERLAYS[0];
 
   return (
     <section className="preview-edit fade-in">
@@ -345,11 +442,32 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
         <button type="button" className="secondary" onClick={() => setConfirmRestart(true)}>
           ← Mulai ulang
         </button>
-        <h1>Pratinjau / Edit</h1>
+        <div className="editor-title-group">
+          <h1>Studio Edit</h1>
+          <span className="editor-subtitle">Atur filter, overlay bingkai, stiker &amp; teks</span>
+        </div>
+        <button
+          type="button"
+          className="secondary reset-edits-btn"
+          onClick={() => d({ type: 'resetEdits' })}
+          title="Kembalikan semua edit ke pengaturan awal"
+        >
+          Reset edit
+        </button>
       </div>
 
       <div className="editor-grid">
-        <div className="preview-container card">
+        <div className="preview-container card studio-preview-card">
+          <div className="preview-meta-pills" aria-label="Ringkasan edit aktif">
+            <span className="meta-pill">Filter: {activeFilterLabel}</span>
+            <span className="meta-pill accent-pill">
+              Overlay: {activeOverlayMeta.label}
+            </span>
+            {s.edits.stickers.length > 0 && (
+              <span className="meta-pill">{s.edits.stickers.length} stiker</span>
+            )}
+          </div>
+
           <div className="preview-stage" onClick={() => setSelectedStickerUid(null)}>
             {rendering && (
               <div className="render-overlay" role="status">
@@ -374,7 +492,13 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
                     src={previewUrl}
                     className="preview-image"
                     draggable={false}
-                    alt={`Pratinjau hasil ${s.mode === 'strip' ? `strip ${s.shotCount} foto` : 'foto tunggal'} dengan tema ${s.edits.theme}`}
+                    alt={`Pratinjau hasil ${
+                      s.mode === 'ldr'
+                        ? `LDR ${s.shotCount} pasang foto`
+                        : s.mode === 'strip'
+                          ? `strip ${s.shotCount} foto`
+                          : 'foto tunggal'
+                    } dengan tema ${s.edits.theme}`}
                   />
                   {s.edits.stickers.map((stk) => {
                     const isSelected = stk.uid === selectedStickerUid;
@@ -417,62 +541,85 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
             </p>
           )}
 
-          <div className="slot-section">
-            <p className="slot-hint">Klik foto di bawah jika ingin mengambil ulang slot tertentu:</p>
-            <div className="slot-thumbnails">
-              {s.slots.map((slot, i) => (
-                <SlotThumbnail
-                  key={i}
-                  slot={slot}
-                  index={i}
-                  active={s.activeSlot === i}
-                  onRetake={() => {
-                    if (slot) {
-                      setRetakeIndex(i);
-                    } else {
-                      d({ type: 'active', slot: i });
-                      nav('capture');
-                    }
-                  }}
-                />
-              ))}
+          {s.mode !== 'ldr' && (
+            <div className="slot-section">
+              <p className="slot-hint">Klik foto di bawah jika ingin mengambil ulang slot tertentu:</p>
+              <div className="slot-thumbnails">
+                {s.slots.map((slot, i) => (
+                  <SlotThumbnail
+                    key={i}
+                    slot={slot}
+                    index={i}
+                    active={s.activeSlot === i}
+                    onRetake={() => {
+                      if (slot) {
+                        setRetakeIndex(i);
+                      } else {
+                        d({ type: 'active', slot: i });
+                        nav('capture');
+                      }
+                    }}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
-        <div className="controls-container card">
-          <div className="editor-tabs" role="tablist" aria-label="Kategori edit">
+        <div className="controls-container card studio-controls-card">
+          <div
+            className="editor-tabs"
+            role="tablist"
+            aria-label="Kategori edit"
+            onKeyDown={handleTabKeyDown}
+          >
             <button
+              ref={(el) => { tabRefs.current.filter = el; }}
+              id="tab-filter"
               type="button"
               role="tab"
               aria-selected={tab === 'filter'}
+              aria-controls="panel-filter"
+              tabIndex={tab === 'filter' ? 0 : -1}
               className={`tab-btn ${tab === 'filter' ? 'active' : ''}`}
               onClick={() => setTab('filter')}
             >
               Filter
             </button>
             <button
+              ref={(el) => { tabRefs.current.frame = el; }}
+              id="tab-frame"
               type="button"
               role="tab"
               aria-selected={tab === 'frame'}
+              aria-controls="panel-frame"
+              tabIndex={tab === 'frame' ? 0 : -1}
               className={`tab-btn ${tab === 'frame' ? 'active' : ''}`}
               onClick={() => setTab('frame')}
             >
               Bingkai
             </button>
             <button
+              ref={(el) => { tabRefs.current.sticker = el; }}
+              id="tab-sticker"
               type="button"
               role="tab"
               aria-selected={tab === 'sticker'}
+              aria-controls="panel-sticker"
+              tabIndex={tab === 'sticker' ? 0 : -1}
               className={`tab-btn ${tab === 'sticker' ? 'active' : ''}`}
               onClick={() => setTab('sticker')}
             >
               Stiker {s.edits.stickers.length > 0 ? `(${s.edits.stickers.length})` : ''}
             </button>
             <button
+              ref={(el) => { tabRefs.current.text = el; }}
+              id="tab-text"
               type="button"
               role="tab"
               aria-selected={tab === 'text'}
+              aria-controls="panel-text"
+              tabIndex={tab === 'text' ? 0 : -1}
               className={`tab-btn ${tab === 'text' ? 'active' : ''}`}
               onClick={() => setTab('text')}
             >
@@ -481,38 +628,41 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
           </div>
 
           {tab === 'filter' && (
-            <div role="tabpanel" className="tab-panel">
+            <div id="panel-filter" role="tabpanel" aria-labelledby="tab-filter" className="tab-panel">
               <fieldset className="group">
-                <legend>Gaya cepat</legend>
-                <div className="tile-grid">
+                <legend>Gaya cepat (Filter + Bingkai Overlay)</legend>
+                <div className="preset-grid">
                   {PRESETS.map((preset) => (
                     <button
                       key={preset.id}
                       type="button"
-                      className="tile preset-tile"
-                      disabled={rendering}
+                      className="tile preset-tile preset-card"
                       onClick={() => d({ type: 'applyPreset', patch: preset.patch })}
                     >
-                      ✨ {preset.label}
+                      <span className="preset-title">
+                        <SparklesIcon size={15} />
+                        <span>{preset.label}</span>
+                      </span>
+                      <small>{preset.subtitle}</small>
                     </button>
                   ))}
                 </div>
               </fieldset>
 
               <fieldset className="group">
-                <legend>Efek warna &amp; filter</legend>
+                <legend>Efek warna &amp; filter foto</legend>
                 <div className="tile-grid">
                   {FILTERS.map((f) => (
                     <button
                       key={f.id}
                       type="button"
-                      disabled={rendering}
                       aria-pressed={s.edits.filter === f.id}
                       className={`tile ${s.edits.filter === f.id ? 'selected' : ''}`}
                       onClick={() => d({ type: 'filter', value: f.id })}
                     >
                       <span className="filter-swatch" style={{ background: f.swatch }} aria-hidden="true" />
                       <span>{f.label}</span>
+                      {f.tag && <span className="new-tag">{f.tag}</span>}
                     </button>
                   ))}
                 </div>
@@ -521,7 +671,27 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
           )}
 
           {tab === 'frame' && (
-            <div role="tabpanel" className="tab-panel">
+            <div id="panel-frame" role="tabpanel" aria-labelledby="tab-frame" className="tab-panel">
+              <fieldset className="group">
+                <legend>Bingkai Overlay (Menimpa di Atas Foto)</legend>
+                <p className="field-hint">{activeOverlayMeta.description}</p>
+                <div className="overlay-picker-grid">
+                  {FRAME_OVERLAYS.map((ov) => (
+                    <button
+                      key={ov.id}
+                      type="button"
+                      aria-pressed={s.edits.frameOverlay === ov.id}
+                      className={`overlay-card-btn ${s.edits.frameOverlay === ov.id ? 'selected' : ''}`}
+                      onClick={() => d({ type: 'frameOverlay', value: ov.id })}
+                      title={ov.description}
+                    >
+                      <FrameOverlayPreview id={ov.id} />
+                      <span>{ov.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
               <fieldset className="group">
                 <legend>Tema latar</legend>
                 <div className="tile-grid">
@@ -529,7 +699,6 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
                     <button
                       key={t.id}
                       type="button"
-                      disabled={rendering}
                       aria-pressed={s.edits.theme === t.id}
                       className={`tile ${s.edits.theme === t.id ? 'selected' : ''}`}
                       onClick={() => d({ type: 'theme', value: t.id })}
@@ -552,7 +721,6 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
                     <button
                       key={bs.id}
                       type="button"
-                      disabled={rendering}
                       aria-pressed={s.edits.borderStyle === bs.id}
                       className={`tile ${s.edits.borderStyle === bs.id ? 'selected' : ''}`}
                       onClick={() => d({ type: 'borderStyle', value: bs.id })}
@@ -570,7 +738,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
                     <button
                       key={bw.id}
                       type="button"
-                      disabled={rendering || s.edits.borderStyle === 'none'}
+                      disabled={s.edits.borderStyle === 'none'}
                       aria-pressed={s.edits.borderWidth === bw.id}
                       className={`tile ${s.edits.borderWidth === bw.id ? 'selected' : ''}`}
                       onClick={() => d({ type: 'borderWidth', value: bw.id })}
@@ -610,13 +778,12 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
               </fieldset>
 
               <fieldset className="group">
-                <legend>Motif bingkai</legend>
+                <legend>Motif latar bingkai</legend>
                 <div className="tile-grid">
                   {PATTERNS.map((pt) => (
                     <button
                       key={pt.id}
                       type="button"
-                      disabled={rendering}
                       aria-pressed={s.edits.pattern === pt.id}
                       className={`tile ${s.edits.pattern === pt.id ? 'selected' : ''}`}
                       onClick={() => d({ type: 'pattern', value: pt.id })}
@@ -639,7 +806,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
           )}
 
           {tab === 'sticker' && (
-            <div role="tabpanel" className="tab-panel">
+            <div id="panel-sticker" role="tabpanel" aria-labelledby="tab-sticker" className="tab-panel">
               <fieldset className="group">
                 <legend>Tambah stiker ke foto</legend>
                 <div className="sticker-picker-grid">
@@ -744,7 +911,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
           )}
 
           {tab === 'text' && (
-            <div role="tabpanel" className="tab-panel">
+            <div id="panel-text" role="tabpanel" aria-labelledby="tab-text" className="tab-panel">
               <div className="form-group">
                 <div className="label-row">
                   <label htmlFor="edit-text">Teks tambahan (opsional)</label>
@@ -772,9 +939,41 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
                   )}
                 </div>
                 <small id="text-help" className="field-hint">
-                  Muncul di bagian bawah bingkai.
+                  {Array.from(s.edits.text).length >= 80
+                    ? 'Batas maksimal 80 karakter tercapai.'
+                    : 'Muncul di bagian bawah bingkai.'}
                 </small>
+
+                <div className="quick-captions">
+                  {QUICK_CAPTIONS.map((cap) => (
+                    <button
+                      key={cap}
+                      type="button"
+                      className="caption-chip"
+                      onClick={() => d({ type: 'text', value: cap })}
+                    >
+                      {cap}
+                    </button>
+                  ))}
+                </div>
               </div>
+
+              <fieldset className="group">
+                <legend>Gaya huruf</legend>
+                <div className="tile-grid">
+                  {FONT_STYLES.map((fs) => (
+                    <button
+                      key={fs.id}
+                      type="button"
+                      aria-pressed={s.edits.fontStyle === fs.id}
+                      className={`tile ${s.edits.fontStyle === fs.id ? 'selected' : ''}`}
+                      onClick={() => d({ type: 'fontStyle', value: fs.id })}
+                    >
+                      {fs.label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
 
               <fieldset className="group">
                 <legend>Warna teks</legend>
@@ -790,6 +989,15 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
                       onClick={() => d({ type: 'textColor', value: tc.color })}
                     />
                   ))}
+                  <label className="color-picker-chip" title="Pilih warna teks custom">
+                    <span>Custom</span>
+                    <input
+                      type="color"
+                      aria-label="Warna teks custom"
+                      value={s.edits.textColor}
+                      onChange={(e) => d({ type: 'textColor', value: e.target.value })}
+                    />
+                  </label>
                 </div>
               </fieldset>
 
@@ -804,14 +1012,16 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
             </div>
           )}
 
-          <button
-            type="button"
-            className="primary big finalize-btn"
-            disabled={!complete(s) || rendering || !!renderError}
-            onClick={handleFinalize}
-          >
-            Simpan foto
-          </button>
+          <div className="sticky-mobile-cta preview-cta-bar">
+            <button
+              type="button"
+              className="primary big finalize-btn"
+              disabled={!complete(s) || rendering || !!renderError}
+              onClick={handleFinalize}
+            >
+              Simpan foto
+            </button>
+          </div>
         </div>
       </div>
 

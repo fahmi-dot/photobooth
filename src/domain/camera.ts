@@ -29,6 +29,7 @@ export type CameraErrorKind = 'permission-denied' | 'no-camera' | 'camera-init' 
 
 export type CameraErrorState = {
   kind: CameraErrorKind;
+  title: string;
   message: string;
 };
 
@@ -37,23 +38,27 @@ export function mapCameraError(err: unknown): CameraErrorState {
   if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
     return {
       kind: 'permission-denied',
+      title: 'Izin kamera diperlukan',
       message: 'Kami perlu izin kamera untuk memotret. Izinkan kamera di pengaturan browser, lalu coba lagi.',
     };
   }
   if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
     return {
       kind: 'no-camera',
+      title: 'Kamera tidak ditemukan',
       message: 'Kamera tidak ditemukan di perangkat ini.',
     };
   }
   if (name === 'NotReadableError' || name === 'TrackStartError') {
     return {
       kind: 'camera-init',
+      title: 'Kamera sedang digunakan',
       message: 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi tersebut, lalu coba lagi.',
     };
   }
   return {
     kind: 'unexpected',
+    title: 'Kamera bermasalah',
     message: 'Terjadi masalah. Coba lagi atau kembali ke Beranda.',
   };
 }

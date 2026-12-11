@@ -1,15 +1,22 @@
 import React, { useEffect, useReducer, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initialState, reducer, validRoute } from './domain/session';
+import { normalizeRoomCode } from './domain/ldr';
 import type { SessionState } from './domain/types';
 
 import { HomeScreen } from './screens/HomeScreen';
 import { CaptureScreen } from './screens/CaptureScreen';
+import { LdrScreen } from './screens/LdrScreen';
 import { PreviewEditScreen } from './screens/PreviewEditScreen';
 import { ResultScreen } from './screens/ResultScreen';
 import { CameraIcon, CheckIcon } from './components/Icons';
 
 import './styles/app.css';
+
+export type FullscreenNotice = {
+  kind: 'info' | 'error';
+  message: string;
+} | null;
 
 const STEPS: { id: SessionState['screen']; label: string }[] = [
   { id: 'home', label: 'Beranda' },
@@ -23,13 +30,13 @@ function App() {
   const stateRef = useRef(state);
   stateRef.current = state;
 
-  const [fullStatus, setFullStatus] = useState('');
+  const [fullNotice, setFullNotice] = useState<FullscreenNotice>(null);
   const [isFullscreen, setIsFullscreen] = useState(
     typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false,
   );
 
   const nav = (screen: SessionState['screen'], routeState: SessionState = stateRef.current) => {
-    const target = validRoute(screen, routeState, screen === 'capture') ? screen : 'home';
+    const target = validRoute(screen, routeState, screen === 'capture' || screen === 'ldr') ? screen : 'home';
     const path = target === 'home' ? '/' : `/${target}`;
     if (location.pathname !== path) {
       history.pushState({}, '', path);
@@ -39,9 +46,26 @@ function App() {
 
   useEffect(() => {
     const syncRoute = (isInitial: boolean) => {
+      if (isInitial) {
+        const roomParam = new URLSearchParams(location.search).get('room');
+        const cleanRoom = roomParam ? normalizeRoomCode(roomParam) : '';
+        if (cleanRoom) {
+          dispatch({ type: 'mode', mode: 'ldr' });
+          dispatch({ type: 'roomCode', value: cleanRoom });
+          const nextUrl = `/ldr?room=${cleanRoom}`;
+          if (location.pathname + location.search !== nextUrl) {
+            history.replaceState({}, '', nextUrl);
+          }
+          dispatch({ type: 'navigate', screen: 'ldr' });
+          return;
+        }
+      }
+
       const rawPath = location.pathname.replace(/^\/+|\/+$/g, '') as SessionState['screen'] | '';
       const candidate: SessionState['screen'] =
-        rawPath === 'capture' || rawPath === 'preview' || rawPath === 'result' ? rawPath : 'home';
+        rawPath === 'capture' || rawPath === 'ldr' || rawPath === 'preview' || rawPath === 'result'
+          ? rawPath
+          : 'home';
       const allowCapture = !isInitial && stateRef.current.screen !== 'home';
       const target = validRoute(candidate, stateRef.current, allowCapture) ? candidate : 'home';
       const targetPath = target === 'home' ? '/' : `/${target}`;
@@ -61,7 +85,7 @@ function App() {
     const onFullscreenChange = () => {
       const active = Boolean(document.fullscreenElement);
       setIsFullscreen(active);
-      setFullStatus(active ? 'Layar penuh aktif.' : '');
+      setFullNotice(active ? { kind: 'info', message: 'Layar penuh aktif.' } : null);
     };
     document.addEventListener('fullscreenchange', onFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
@@ -70,48 +94,54 @@ function App() {
   const toggleFullscreen = async () => {
     try {
       if (!document.fullscreenElement) {
+        if (!document.documentElement.requestFullscreen) {
+          throw new Error('unsupported');
+        }
         await document.documentElement.requestFullscreen();
         setIsFullscreen(true);
-        setFullStatus('Layar penuh aktif.');
+        setFullNotice({ kind: 'info', message: 'Layar penuh aktif.' });
       } else {
         await document.exitFullscreen();
         setIsFullscreen(false);
-        setFullStatus('Keluar layar penuh.');
+        setFullNotice({ kind: 'info', message: 'Keluar layar penuh.' });
       }
     } catch {
-      setFullStatus('Layar penuh tidak tersedia. Aplikasi tetap dapat digunakan.');
+      setFullNotice({
+        kind: 'error',
+        message: 'Layar penuh tidak tersedia. Aplikasi tetap dapat digunakan.',
+      });
     }
   };
 
-  const currentIdx = STEPS.findIndex((step) => step.id === state.screen);
+  const steps: { id: SessionState['screen']; label: string }[] = [
+    STEPS[0],
+    state.mode === 'ldr' ? { id: 'ldr', label: 'Room LDR' } : STEPS[1],
+    STEPS[2],
+    STEPS[3],
+  ];
+  const currentIdx = steps.findIndex((step) => step.id === state.screen);
 
   const renderScreen = () => {
     const props = { s: state, d: dispatch, nav };
+    const fullscreenProps = {
+      fullscreen: toggleFullscreen,
+      isFullscreen,
+      fullNotice,
+      clearFullNotice: () => setFullNotice(null),
+    };
     switch (state.screen) {
       case 'home':
-        return (
-          <HomeScreen
-            {...props}
-            fullscreen={toggleFullscreen}
-            isFullscreen={isFullscreen}
-            fullStatus={fullStatus}
-          />
-        );
+        return <HomeScreen {...props} {...fullscreenProps} />;
       case 'capture':
         return <CaptureScreen {...props} />;
+      case 'ldr':
+        return <LdrScreen {...props} />;
       case 'preview':
         return <PreviewEditScreen {...props} />;
       case 'result':
-        return <ResultScreen {...props} />;
+        return <ResultScreen {...props} {...fullscreenProps} />;
       default:
-        return (
-          <HomeScreen
-            {...props}
-            fullscreen={toggleFullscreen}
-            isFullscreen={isFullscreen}
-            fullStatus={fullStatus}
-          />
-        );
+        return <HomeScreen {...props} {...fullscreenProps} />;
     }
   };
 
@@ -126,19 +156,30 @@ function App() {
             <span>Photobooth</span>
           </strong>
           <nav className="steps-nav" aria-label="Langkah-langkah">
-            {STEPS.map((step, idx) => {
+            {steps.map((step, idx) => {
               const isCurrent = state.screen === step.id;
               const isDone = idx < currentIdx;
+              const isUnavailable = idx > currentIdx && !validRoute(step.id, state, false);
+              const srState = isCurrent
+                ? ' (langkah saat ini)'
+                : isDone
+                  ? ' (selesai)'
+                  : isUnavailable
+                    ? ' (belum tersedia)'
+                    : '';
               return (
                 <span
                   key={step.id}
-                  className={`step ${isCurrent ? 'active' : ''} ${isDone ? 'done' : ''}`}
+                  className={`step ${isCurrent ? 'active' : ''} ${isDone ? 'done' : ''} ${isUnavailable ? 'unavailable' : ''}`}
                   aria-current={isCurrent ? 'step' : undefined}
                 >
                   <span className="step-num" aria-hidden="true">
                     {isDone ? <CheckIcon size={12} /> : idx + 1}
                   </span>
-                  <span className="step-label">{step.label}</span>
+                  <span className="step-label">
+                    {step.label}
+                    {srState && <span className="sr-only">{srState}</span>}
+                  </span>
                 </span>
               );
             })}
@@ -146,7 +187,7 @@ function App() {
         </div>
       </header>
       <main className="container">{renderScreen()}</main>
-      {state.error && state.screen !== 'capture' && (
+      {state.error && state.screen !== 'capture' && state.screen !== 'ldr' && (
         <div className="global-error" role="alert">
           <p>{state.error}</p>
           <button type="button" onClick={() => dispatch({ type: 'error', value: null })}>
