@@ -189,6 +189,38 @@ export const HomeScreen: React.FC<Props> = ({
           </fieldset>
         )}
 
+        {s.mode === 'strip' && s.shotCount === 4 && (
+          <fieldset className="group">
+            <legend>Tata letak</legend>
+            <div className="options count-options" role="radiogroup" aria-label="Tata letak">
+              <label className={s.layout === 'strip' ? 'selected tile-label compact' : 'tile-label compact'}>
+                <input
+                  type="radio"
+                  name="layout"
+                  checked={s.layout === 'strip'}
+                  onChange={() => d({ type: 'layout', value: 'strip' })}
+                />
+                <span className="tile-copy">
+                  <strong>Strip vertikal</strong>
+                  <small>4 foto bersusun ke bawah</small>
+                </span>
+              </label>
+              <label className={s.layout === 'grid' ? 'selected tile-label compact' : 'tile-label compact'}>
+                <input
+                  type="radio"
+                  name="layout"
+                  checked={s.layout === 'grid'}
+                  onChange={() => d({ type: 'layout', value: 'grid' })}
+                />
+                <span className="tile-copy">
+                  <strong>Kolase 2x2</strong>
+                  <small>4 foto dalam kotak</small>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+        )}
+
         <fieldset className="group">
           <legend>Pengaturan kamera &amp; timer</legend>
           <div className="studio-setup-grid">

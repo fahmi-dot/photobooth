@@ -50,6 +50,20 @@ describe('UI screens', () => {
     expect(lamp!.getAttribute('aria-label') ?? '').toContain('Siap');
   });
 
+  it('home shows collage choice only for 4 shots', () => {
+    let s = reducer(initialState(), { type: 'mode', mode: 'strip' });
+    const hasCollage = (el: HTMLElement) => el.textContent?.includes('Kolase 2x2') ?? false;
+    let el = mount(<HomeScreen s={s} d={() => {}} nav={() => {}} fullscreen={() => {}} isFullscreen={false} />);
+    expect(hasCollage(el)).toBe(false);
+    act(() => root!.unmount());
+    root = null;
+    container!.remove();
+    s = reducer(s, { type: 'count', count: 4 });
+    el = mount(<HomeScreen s={s} d={() => {}} nav={() => {}} fullscreen={() => {}} isFullscreen={false} />);
+    expect(hasCollage(el)).toBe(true);
+    expect(el.querySelectorAll('input[name="layout"]')).toHaveLength(2);
+  });
+
   it('switches mode and strip shot count cleanly on HomeScreen', () => {
     let lastNav: SessionState['screen'] | null = null;
 

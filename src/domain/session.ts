@@ -12,6 +12,7 @@ import type {
   SessionState,
   StickerId,
   StickerPlacement,
+  StripLayout,
   ThemeId,
 } from './types';
 
@@ -36,6 +37,7 @@ export const initialState = (): SessionState => ({
   screen: 'home',
   mode: 'single',
   shotCount: 1,
+  layout: 'strip',
   slots: [null],
   partnerSlots: [null],
   activeSlot: null,
@@ -66,6 +68,7 @@ export const initialState = (): SessionState => ({
 export type Action =
   | { type: 'mode'; mode: CaptureMode }
   | { type: 'count'; count: 2 | 3 | 4 }
+  | { type: 'layout'; value: StripLayout }
   | { type: 'countdown'; seconds: 3 | 5 }
   | { type: 'roomCode'; value: string }
   | { type: 'navigate'; screen: Screen }
@@ -123,6 +126,7 @@ export function reducer(s: SessionState, a: Action): SessionState {
         ...s,
         mode: a.mode,
         shotCount,
+        layout: 'strip',
         slots: Array(shotCount).fill(null),
         partnerSlots: Array(shotCount).fill(null),
         activeSlot: null,
@@ -135,11 +139,14 @@ export function reducer(s: SessionState, a: Action): SessionState {
       return {
         ...s,
         shotCount: a.count,
+        layout: a.count === 4 ? s.layout : 'strip',
         slots: Array(a.count).fill(null),
         partnerSlots: Array(a.count).fill(null),
         activeSlot: null,
         finalized: false,
       };
+    case 'layout':
+      return s.mode === 'strip' && s.shotCount === 4 ? { ...s, layout: a.value } : s;
     case 'countdown':
       return { ...s, countdownSeconds: a.seconds };
     case 'roomCode':

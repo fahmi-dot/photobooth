@@ -1,6 +1,7 @@
 export type Screen = 'home' | 'capture' | 'ldr' | 'preview' | 'result';
 export type CaptureMode = 'single' | 'strip' | 'ldr';
 export type ShotCount = 1 | 2 | 3 | 4;
+export type StripLayout = 'strip' | 'grid';
 export type Facing = 'user' | 'environment';
 export type FilterId =
   | 'normal'
@@ -82,6 +83,7 @@ export type SessionState = {
   screen: Screen;
   mode: CaptureMode;
   shotCount: ShotCount;
+  layout: StripLayout;
   slots: Array<PhotoSlot | null>;
   partnerSlots: Array<PhotoSlot | null>;
   activeSlot: number | null;

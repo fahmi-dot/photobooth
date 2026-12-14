@@ -323,3 +323,29 @@ describe('retro theme', () => {
     expect(html).not.toContain('Space+Grotesk');
   });
 });
+
+describe('strip layout', () => {
+  const four = () => reducer(reducer(initialState(), { type: 'mode', mode: 'strip' }), { type: 'count', count: 4 });
+
+  it('layout grid requires 4 shots', () => {
+    let s = reducer(four(), { type: 'layout', value: 'grid' });
+    expect(s.layout).toBe('grid');
+    s = reducer(s, { type: 'count', count: 3 });
+    expect(s.layout).toBe('strip');
+  });
+
+  it('layout grid ignored below 4 shots', () => {
+    const s3 = reducer(initialState(), { type: 'mode', mode: 'strip' });
+    expect(reducer(s3, { type: 'layout', value: 'grid' }).layout).toBe('strip');
+  });
+
+  it('mode change resets layout', () => {
+    const g = reducer(four(), { type: 'layout', value: 'grid' });
+    expect(reducer(g, { type: 'mode', mode: 'single' }).layout).toBe('strip');
+  });
+
+  it('count 4 keeps grid layout', () => {
+    const g = reducer(four(), { type: 'layout', value: 'grid' });
+    expect(reducer(g, { type: 'count', count: 4 }).layout).toBe('grid');
+  });
+});
