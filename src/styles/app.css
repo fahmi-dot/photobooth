@@ -2158,3 +2158,39 @@ input[type="text"] {
 @media (prefers-reduced-motion: reduce) {
   button:active:not(:disabled) { transform: none; }
 }
+
+/* Kiosk curtain + ready lamp */
+.kiosk-curtain {
+  height: 60px;
+  margin: 0 0 1rem;
+  border-radius: 8px 8px 0 0;
+  border: 2px solid var(--ink);
+  background:
+    radial-gradient(circle at 20px 0, transparent 14px, var(--canvas) 15px) bottom / 40px 14px repeat-x,
+    repeating-linear-gradient(90deg, var(--primary) 0 18px, var(--primary-hover) 18px 22px);
+}
+
+.ready-lamp {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--status-ready);
+  border: 2px solid var(--ink);
+  animation: lamp-blink 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes lamp-blink {
+  from { opacity: 0.8; }
+  to { opacity: 1; }
+}
+
+.brand span:last-child,
+.hero-kicker {
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ready-lamp { animation: none; }
+}

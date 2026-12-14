@@ -9,7 +9,6 @@ import {
   FullscreenIcon,
   LockIcon,
   SingleFrameIcon,
-  SparklesIcon,
   StripFrameIcon,
   TimerIcon,
   UsersIcon,
@@ -58,6 +57,7 @@ export const HomeScreen: React.FC<Props> = ({
 
   return (
     <section className="home-studio fade-in">
+      <div className="kiosk-curtain" aria-hidden="true" />
       <div className="card hero-studio-card">
         <div className="hero-banner studio-hero-banner">
           <div className="hero-header">
@@ -66,7 +66,7 @@ export const HomeScreen: React.FC<Props> = ({
             </div>
             <div className="hero-copy">
               <span className="hero-kicker">
-                <SparklesIcon size={13} />
+                <span className="ready-lamp" role="img" aria-label="Siap foto" />
                 <span>Studio Foto OUR.SHOOTS</span>
               </span>
               <h1>Yuk, buat foto seru!</h1>

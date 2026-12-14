@@ -149,7 +149,7 @@ function App() {
     <div className="shell">
       <header className="top-header">
         <div className="header-content">
-          <strong className="brand">
+          <strong className="brand" data-testid="brand-logo">
             <span className="brand-icon" aria-hidden="true">
               <CameraIcon size={20} />
             </span>

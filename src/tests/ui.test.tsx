@@ -39,6 +39,17 @@ afterEach(() => {
 });
 
 describe('UI screens', () => {
+  it('home shows curtain and ready lamp', () => {
+    const s = initialState();
+    const el = mount(<HomeScreen s={s} d={() => {}} nav={() => {}} fullscreen={() => {}} isFullscreen={false} />);
+    const curtain = el.querySelector('.kiosk-curtain');
+    expect(curtain).not.toBeNull();
+    expect(curtain!.getAttribute('aria-hidden')).toBe('true');
+    const lamp = el.querySelector('.ready-lamp');
+    expect(lamp).not.toBeNull();
+    expect(lamp!.getAttribute('aria-label') ?? '').toContain('Siap');
+  });
+
   it('switches mode and strip shot count cleanly on HomeScreen', () => {
     let lastNav: SessionState['screen'] | null = null;
 
