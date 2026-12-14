@@ -67,15 +67,15 @@ export const HomeScreen: React.FC<Props> = ({
             <div className="hero-copy">
               <span className="hero-kicker">
                 <SparklesIcon size={13} />
-                <span>Studio Foto Instan</span>
+                <span>Studio Foto OUR.SHOOTS</span>
               </span>
               <h1>Yuk, buat foto seru!</h1>
               <p className="hero-lead">
-                Pose solo, strip ala photobox, atau bareng pasangan jarak jauh — lengkap dengan filter unik &amp; bingkai overlay kreatif.
+                Pose solo, strip ala photobox, atau bareng jarak jauh.
               </p>
               <p className="privacy">
                 <LockIcon size={14} />
-                <span>Foto tersimpan di perangkat ini; tidak diunggah.</span>
+                <span>Foto hanya tersimpan di perangkat ini (tidak diunggah).</span>
               </p>
             </div>
           </div>
@@ -99,12 +99,12 @@ export const HomeScreen: React.FC<Props> = ({
           </div>
         </div>
 
-        <div className="feature-pills" aria-label="Fitur studio">
+        {/* <div className="feature-pills" aria-label="Fitur studio">
           <span className="feature-pill">12 Filter Warna</span>
           <span className="feature-pill">9 Overlay Menimpa Foto</span>
           <span className="feature-pill">Stiker Geser Bebas</span>
           <span className="feature-pill">Mode LDR Real-Time</span>
-        </div>
+        </div> */}
 
         <fieldset className="group">
           <legend>Pilih mode sesi</legend>
@@ -121,7 +121,7 @@ export const HomeScreen: React.FC<Props> = ({
               </span>
               <span className="tile-copy">
                 <strong>Foto tunggal</strong>
-                <small>1 pose berbingkai + overlay &amp; stiker</small>
+                <small>1 pose berbingkai</small>
               </span>
             </label>
             <label className={s.mode === 'strip' ? 'selected tile-label mode-card' : 'tile-label mode-card'}>
@@ -136,7 +136,7 @@ export const HomeScreen: React.FC<Props> = ({
               </span>
               <span className="tile-copy">
                 <strong>Strip foto</strong>
-                <small>3 atau 4 pose berurutan ala photobox</small>
+                <small>3 atau 4 pose berurutan</small>
               </span>
             </label>
             <label className={s.mode === 'ldr' ? 'selected tile-label mode-card' : 'tile-label mode-card'}>
@@ -151,7 +151,7 @@ export const HomeScreen: React.FC<Props> = ({
               </span>
               <span className="tile-copy">
                 <strong>Photobooth LDR</strong>
-                <small>Foto bareng jarak jauh (PeerJS)</small>
+                <small>Foto bareng jarak jauh</small>
               </span>
             </label>
           </div>
@@ -286,7 +286,7 @@ export const HomeScreen: React.FC<Props> = ({
             onClick={() => nav(s.mode === 'ldr' ? 'ldr' : 'capture')}
           >
             {s.mode === 'ldr' ? <UsersIcon size={20} /> : <CameraIcon size={20} />}
-            <span>{s.mode === 'ldr' ? 'Buka Room LDR' : 'Mulai foto'}</span>
+            <span>{s.mode === 'ldr' ? 'Mulai foto LDR' : 'Mulai foto'}</span>
           </button>
         </div>
       </div>

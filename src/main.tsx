@@ -153,7 +153,7 @@ function App() {
             <span className="brand-icon" aria-hidden="true">
               <CameraIcon size={20} />
             </span>
-            <span>Photobooth</span>
+            <span>OUR.SHOOTS</span>
           </strong>
           <nav className="steps-nav" aria-label="Langkah-langkah">
             {steps.map((step, idx) => {
