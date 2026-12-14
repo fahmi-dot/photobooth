@@ -1,9 +1,17 @@
 # Status — Photobooth
 
-- Stage: uiux selesai
-- Date: 2026-12-11
-- Branch kerja: `docs/ui-direction`
-- Scope tahap ini: review independen dan patch dokumentasi UI/UX saja. Tidak ada perubahan kode, PRD.md, FSD.md, package file, dependency, commit, atau push.
+- Stage: retro UI + fitur tahap 2 selesai
+- Date: 2026-12-14
+- Branch kerja: `feature/ui-enhance`
+- Scope tahap ini: arah Retro Classic Photo Booth diterapkan ke semua layar; kolase 2x2; Galeri Operator ber-PIN (IndexedDB); reset otomatis layar Hasil. Desain: `docs/superpowers/specs/2026-12-14-retro-ui-and-features-design.md`. Rencana: `docs/superpowers/plans/2026-12-14-retro-ui-and-features.md`.
+
+## File kode berubah (2026-12-14)
+
+- `index.html`, `src/styles/app.css`, `src/main.tsx`
+- `src/screens/HomeScreen.tsx`, `CaptureScreen.tsx`, `PreviewEditScreen.tsx`, `ResultScreen.tsx`, baru: `GalleryScreen.tsx`
+- `src/domain/types.ts`, `session.ts`, `render.ts`, baru: `gallery.ts`, `useIdleReset.ts`
+- baru: `src/components/PinDialog.tsx`, `OperatorAccess.tsx`
+- tes: `src/tests/core.test.ts`, `ui.test.tsx`, baru: `gallery.test.ts`, `gallery-ui.test.tsx`, `result-autosave.test.tsx`, `idle-reset.test.tsx`
 
 ## Dokumen UI/UX berubah
 
