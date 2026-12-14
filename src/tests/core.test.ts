@@ -370,3 +370,43 @@ describe('stripGeometry', () => {
     expect(g.cells[2]).toEqual({ x: 40, y: 1048 });
   });
 });
+
+describe('review fixes', () => {
+  it('retake keeps sessionId, restart changes it', () => {
+    const slot = (id: string): PhotoSlot => ({ id, blob: new Blob(['x']), capturedAt: 1, width: 1, height: 1 });
+    let s = reducer(initialState(), { type: 'photo', slot: 0, photo: slot('a') });
+    const id = s.sessionId;
+    expect(id).toBeTruthy();
+    s = reducer(s, { type: 'photo', slot: 0, photo: slot('b') });
+    expect(s.sessionId).toBe(id);
+    expect(reducer(s, { type: 'restart' }).sessionId).not.toBe(id);
+  });
+
+  it('idle warning bar meets AA contrast', async () => {
+    const { readFileSync } = (await import('node:fs' as string)) as { readFileSync: (p: string, e: string) => string };
+    const css = readFileSync('src/styles/app.css', 'utf8');
+    const block = css.slice(css.lastIndexOf('.idle-warning {'));
+    const tokens: Record<string, string> = {};
+    for (const m of css.matchAll(/(--[a-z-]+): (#[0-9A-Fa-f]{6});/g)) tokens[m[1]] ??= m[2];
+    const resolve = (v: string) => (v.startsWith('var(') ? tokens[v.slice(4, -1)] : v);
+    const bg = resolve(/\n  background: ([^;]+);/.exec(block)![1]);
+    const fg = resolve(/\n  color: ([^;]+);/.exec(block)![1]);
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [a, b] = [lum(bg), lum(fg)].sort((x, y) => y - x);
+    expect((a + 0.05) / (b + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('session id on new session', () => {
+  it('mode or count change starts a new sessionId', () => {
+    const s = initialState();
+    expect(reducer(s, { type: 'mode', mode: 'strip' }).sessionId).not.toBe(s.sessionId);
+    expect(reducer(s, { type: 'count', count: 4 }).sessionId).not.toBe(s.sessionId);
+  });
+});

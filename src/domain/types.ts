@@ -84,6 +84,7 @@ export type SessionState = {
   mode: CaptureMode;
   shotCount: ShotCount;
   layout: StripLayout;
+  sessionId: string;
   slots: Array<PhotoSlot | null>;
   partnerSlots: Array<PhotoSlot | null>;
   activeSlot: number | null;

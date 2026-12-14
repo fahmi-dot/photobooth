@@ -33,11 +33,15 @@ export const THEME_DEFAULTS: Record<
   neon: { borderColor: '#22D3EE', borderStyle: 'double', pattern: 'stripes', textColor: '#F8FAFC' },
 };
 
+const newId = (prefix: string) =>
+  typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${prefix}-${Date.now()}-${Math.random()}`;
+
 export const initialState = (): SessionState => ({
   screen: 'home',
   mode: 'single',
   shotCount: 1,
   layout: 'strip',
+  sessionId: newId('ses'),
   slots: [null],
   partnerSlots: [null],
   activeSlot: null,
@@ -127,6 +131,7 @@ export function reducer(s: SessionState, a: Action): SessionState {
         mode: a.mode,
         shotCount,
         layout: 'strip',
+        sessionId: newId('ses'),
         slots: Array(shotCount).fill(null),
         partnerSlots: Array(shotCount).fill(null),
         activeSlot: null,
@@ -140,6 +145,7 @@ export function reducer(s: SessionState, a: Action): SessionState {
         ...s,
         shotCount: a.count,
         layout: a.count === 4 ? s.layout : 'strip',
+        sessionId: newId('ses'),
         slots: Array(a.count).fill(null),
         partnerSlots: Array(a.count).fill(null),
         activeSlot: null,
@@ -221,10 +227,7 @@ export function reducer(s: SessionState, a: Action): SessionState {
       if (s.edits.stickers.length >= 16) return s;
       const offset = (s.edits.stickers.length % 5) * 0.06 - 0.12;
       const next: StickerPlacement = {
-        uid:
-          typeof crypto !== 'undefined' && crypto.randomUUID
-            ? crypto.randomUUID()
-            : `stk-${Date.now()}-${Math.random()}`,
+        uid: newId('stk'),
         stickerId: a.stickerId,
         x: clamp(0.5 + offset, 0.12, 0.88),
         y: clamp(0.45 + (s.edits.stickers.length % 3) * 0.06 - 0.06, 0.12, 0.88),

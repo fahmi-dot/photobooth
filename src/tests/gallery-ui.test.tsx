@@ -154,6 +154,17 @@ describe('GalleryScreen', () => {
     expect(deleteResult).toHaveBeenCalledWith('new');
   });
 
+  it('gallery closes after 60s idle', async () => {
+    vi.useFakeTimers();
+    const onClose = vi.fn();
+    await mount(<GalleryScreen onClose={onClose} />);
+    act(() => vi.advanceTimersByTime(59000));
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
   it('shows the security note', async () => {
     const el = await mount(<GalleryScreen onClose={() => {}} />);
     expect(el.textContent).toContain('Foto tersimpan tanpa enkripsi di browser perangkat ini.');

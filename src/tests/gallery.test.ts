@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
-import { hasPin, isValidPin, resultId, setPin, verifyPin } from '../domain/gallery';
-import type { PhotoSlot } from '../domain/types';
+import { hasPin, isValidPin, setPin, verifyPin } from '../domain/gallery';
 
-const slot = (id: string): PhotoSlot => ({ id, blob: new Blob(['x']), capturedAt: 1, width: 1, height: 1 });
 
 describe('gallery PIN', () => {
   beforeEach(() => localStorage.clear());
@@ -31,10 +29,3 @@ describe('gallery PIN', () => {
   });
 });
 
-describe('resultId', () => {
-  it('is stable per session and changes with slots', () => {
-    expect(resultId([slot('a'), slot('b')])).toBe(resultId([slot('a'), slot('b')]));
-    expect(resultId([slot('a'), slot('b')])).not.toBe(resultId([slot('a'), slot('c')]));
-    expect(resultId([slot('a'), null])).toBe('a');
-  });
-});

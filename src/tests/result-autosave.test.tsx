@@ -15,12 +15,12 @@ vi.mock('../domain/render', () => {
   };
 });
 vi.mock('../domain/gallery', () => ({
-  resultId: (slots: Array<{ id: string } | null>) => slots.filter(Boolean).map((s) => s!.id).join('-'),
+  hasPin: vi.fn(() => true),
   saveResult: vi.fn(async () => {}),
 }));
 
 import { ResultScreen } from '../screens/ResultScreen';
-import { saveResult } from '../domain/gallery';
+import { hasPin, saveResult } from '../domain/gallery';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -55,7 +55,7 @@ describe('result auto-save', () => {
     await mountResult();
     expect(saveResult).toHaveBeenCalledTimes(1);
     const item = vi.mocked(saveResult).mock.calls[0][0];
-    expect(item.id).toBe('s1');
+    expect(item.id).toBe(state.sessionId);
     expect(item.mode).toBe('single');
     expect(item.blob.type).toBe('image/png');
   });
@@ -66,7 +66,13 @@ describe('result auto-save', () => {
     container!.remove();
     await mountResult();
     const ids = vi.mocked(saveResult).mock.calls.map((c) => c[0].id);
-    expect(ids).toEqual(['s1', 's1']);
+    expect(ids).toEqual([state.sessionId, state.sessionId]);
+  });
+
+  it('no auto-save before a PIN exists', async () => {
+    vi.mocked(hasPin).mockReturnValueOnce(false);
+    await mountResult();
+    expect(saveResult).not.toHaveBeenCalled();
   });
 
   it('auto-save failure is swallowed', async () => {

@@ -3,6 +3,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PinDialog } from '../components/PinDialog';
 import { DownloadIcon, LockIcon } from '../components/Icons';
 import { clearResults, deleteResult, listResults, type GalleryItem } from '../domain/gallery';
+import { useIdleReset } from '../domain/useIdleReset';
 
 type Entry = GalleryItem & { url: string };
 type Confirm = { kind: 'one'; id: string } | { kind: 'all' } | null;
@@ -14,6 +15,8 @@ export const GalleryScreen: React.FC<{ onClose: () => void }> = ({ onClose }) =>
   const [pinStep, setPinStep] = useState<'enter' | 'set' | null>(null);
   const [notice, setNotice] = useState('');
   const [tick, setTick] = useState(0);
+  // Operator walked away: close so the next visitor never sees stored photos.
+  useIdleReset({ timeoutMs: 60000, warnMs: 10000, paused: confirm !== null, onReset: onClose });
 
   useEffect(() => {
     let active = true;

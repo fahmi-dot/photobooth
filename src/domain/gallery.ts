@@ -1,14 +1,10 @@
-import type { CaptureMode, PhotoSlot } from './types';
+import type { CaptureMode } from './types';
 
 export type GalleryItem = { id: string; createdAt: number; mode: CaptureMode; blob: Blob };
 
 const DB_NAME = 'ourshoots';
 const STORE = 'results';
 const PIN_KEY = 'ourshoots.pinHash';
-
-export function resultId(slots: Array<PhotoSlot | null>): string {
-  return slots.filter((s): s is PhotoSlot => s !== null).map((s) => s.id).join('-');
-}
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

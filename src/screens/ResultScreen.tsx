@@ -5,7 +5,7 @@ import type { Action } from '../domain/session';
 import type { PhotoSlot, SessionState } from '../domain/types';
 import type { FullscreenNotice } from '../main';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { resultId, saveResult } from '../domain/gallery';
+import { hasPin, saveResult } from '../domain/gallery';
 import { useIdleReset } from '../domain/useIdleReset';
 import {
   AlertIcon,
@@ -54,7 +54,7 @@ export const ResultScreen: React.FC<Props> = ({
     return s.mode === 'strip'
       ? await renderStrip(slots, s.edits, s.edits.theme, { layout: s.layout })
       : await renderPhoto(slots[0], s.edits, s.edits.theme);
-  }, [s.slots, s.partnerSlots, s.edits, s.mode, s.layout]);
+  }, [s.slots, s.partnerSlots, s.edits, s.mode, s.layout, s.sessionId]);
 
   useEffect(() => {
     let active = true;
@@ -63,9 +63,11 @@ export const ResultScreen: React.FC<Props> = ({
       .then((canvas) => {
         if (!active) return;
         setPreviewUrl(canvas.toDataURL());
-        // Same id per session: re-renders overwrite the record instead of duplicating it.
+        // No PIN yet = no operator: saving would let the first visitor to set a PIN see everything.
+        if (!hasPin()) return;
+        // Same id per session (incl. retakes): re-renders overwrite the record instead of duplicating it.
         canvasToBlob(canvas, 'png')
-          .then((blob) => saveResult({ id: resultId(s.slots), createdAt: Date.now(), mode: s.mode, blob }))
+          .then((blob) => saveResult({ id: s.sessionId, createdAt: Date.now(), mode: s.mode, blob }))
           .catch((err) => console.warn('gallery save failed', err));
       })
       .catch(() => {
