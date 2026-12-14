@@ -2330,3 +2330,101 @@ input[type="text"] {
 @media (prefers-reduced-motion: reduce) {
   .printer-output > img { animation: none; }
 }
+
+/* Operator gallery */
+.operator-access {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.pin-dialog form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.pin-dialog label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.pin-dialog input {
+  min-height: 48px;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  letter-spacing: 0.4em;
+  text-align: center;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: #FFFFFF;
+}
+
+.pin-error {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.gallery-screen {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.gallery-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.gallery-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.gallery-count {
+  font-family: var(--font-display);
+  color: var(--muted);
+}
+
+.gallery-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.gallery-item {
+  background: #FFFFFF;
+  border: 2px solid var(--ink);
+  box-shadow: var(--shadow-button);
+  padding: 8px 8px 12px;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.gallery-item img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  background: var(--canvas);
+}
+
+.gallery-item-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.gallery-item-actions button {
+  flex: 1;
+  padding: 0.5rem;
+}
+
+.gallery-empty {
+  margin-top: 1rem;
+  font-family: var(--font-display);
+}

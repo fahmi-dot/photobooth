@@ -1,4 +1,4 @@
-export type Screen = 'home' | 'capture' | 'ldr' | 'preview' | 'result';
+export type Screen = 'home' | 'capture' | 'ldr' | 'preview' | 'result' | 'gallery';
 export type CaptureMode = 'single' | 'strip' | 'ldr';
 export type ShotCount = 1 | 2 | 3 | 4;
 export type StripLayout = 'strip' | 'grid';

@@ -9,6 +9,8 @@ import { CaptureScreen } from './screens/CaptureScreen';
 import { LdrScreen } from './screens/LdrScreen';
 import { PreviewEditScreen } from './screens/PreviewEditScreen';
 import { ResultScreen } from './screens/ResultScreen';
+import { GalleryScreen } from './screens/GalleryScreen';
+import { OperatorAccess } from './components/OperatorAccess';
 import { CameraIcon, CheckIcon } from './components/Icons';
 
 import './styles/app.css';
@@ -140,6 +142,8 @@ function App() {
         return <PreviewEditScreen {...props} />;
       case 'result':
         return <ResultScreen {...props} {...fullscreenProps} />;
+      case 'gallery':
+        return <GalleryScreen onClose={() => nav('home')} />;
       default:
         return <HomeScreen {...props} {...fullscreenProps} />;
     }
@@ -149,12 +153,15 @@ function App() {
     <div className="shell">
       <header className="top-header">
         <div className="header-content">
-          <strong className="brand" data-testid="brand-logo">
-            <span className="brand-icon" aria-hidden="true">
-              <CameraIcon size={20} />
-            </span>
-            <span>OUR.SHOOTS</span>
-          </strong>
+          {/* Gallery is opened by in-app dispatch only, never via URL/history. */}
+          <OperatorAccess onUnlock={() => dispatch({ type: 'navigate', screen: 'gallery' })}>
+            <strong className="brand">
+              <span className="brand-icon" aria-hidden="true">
+                <CameraIcon size={20} />
+              </span>
+              <span>OUR.SHOOTS</span>
+            </strong>
+          </OperatorAccess>
           <nav className="steps-nav" aria-label="Langkah-langkah">
             {steps.map((step, idx) => {
               const isCurrent = state.screen === step.id;
