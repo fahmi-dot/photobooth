@@ -6,6 +6,7 @@ import type { PhotoSlot, SessionState } from '../domain/types';
 import type { FullscreenNotice } from '../main';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { resultId, saveResult } from '../domain/gallery';
+import { useIdleReset } from '../domain/useIdleReset';
 import {
   AlertIcon,
   CheckIcon,
@@ -157,8 +158,27 @@ export const ResultScreen: React.FC<Props> = ({
 
   const overlayLabel = FRAME_OVERLAYS.find((o) => o.id === s.edits.frameOverlay)?.label;
 
+  // Kiosk: idle Result screen returns to Beranda so the next visitor never sees this photo.
+  const idle = useIdleReset({
+    timeoutMs: 60000,
+    warnMs: 10000,
+    paused: confirmRestart || busy,
+    onReset: () => {
+      d({ type: 'restart' });
+      nav('home');
+    },
+  });
+
   return (
     <section className="result-view fade-in">
+      {idle.secondsLeft !== null && (
+        <div className="idle-warning" role="status" aria-live="polite">
+          <span>Kembali ke beranda dalam {idle.secondsLeft}…</span>
+          <button type="button" className="secondary" onClick={idle.stay}>
+            Tetap di sini
+          </button>
+        </div>
+      )}
       <div className="top-bar">
         <button type="button" className="secondary" onClick={() => nav('preview')}>
           ← Kembali
