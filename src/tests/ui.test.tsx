@@ -87,7 +87,7 @@ describe('UI screens', () => {
     act(() => {
       radios[2].click();
     });
-    const ldrBtn = Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes('Buka Room LDR'));
+    const ldrBtn = Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes('Mulai foto LDR'));
     expect(ldrBtn).toBeDefined();
     act(() => {
       ldrBtn!.click();
