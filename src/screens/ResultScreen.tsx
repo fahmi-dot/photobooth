@@ -209,6 +209,8 @@ export const ResultScreen: React.FC<Props> = ({
             <span>Foto tersimpan lokal di perangkat ini.</span>
           </p>
           <div className="result-stage">
+            <div className="printer-slot" aria-hidden="true" />
+            <div className="printer-output">
             {renderFailed ? (
               <div className="render-error" role="alert">
                 <p>Pratinjau belum dapat dibuat. Coba lagi.</p>
@@ -223,6 +225,7 @@ export const ResultScreen: React.FC<Props> = ({
                 Menyiapkan hasil…
               </p>
             )}
+            </div>
           </div>
         </div>
 

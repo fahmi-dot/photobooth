@@ -468,7 +468,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
             )}
           </div>
 
-          <div className="preview-stage" onClick={() => setSelectedStickerUid(null)}>
+          <div className={`preview-stage ${s.mode === 'single' ? 'polaroid' : 'film-strip'}`} onClick={() => setSelectedStickerUid(null)}>
             {rendering && (
               <div className="render-overlay" role="status">
                 Menyiapkan pratinjau…

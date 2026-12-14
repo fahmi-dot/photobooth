@@ -138,6 +138,28 @@ describe('UI screens', () => {
     expect(alert?.textContent).not.toContain('Coba lagi');
   });
 
+  it('result slides out of printer slot', async () => {
+    const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
+    const s: SessionState = { ...initialState(), screen: 'result', slots: [slot] };
+    const el = mount(<ResultScreen s={s} d={() => {}} nav={() => {}} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const stage = el.querySelector('.result-stage');
+    expect(stage?.querySelector('.printer-slot')).not.toBeNull();
+    expect(stage?.querySelector('.printer-output')).not.toBeNull();
+  });
+
+  it('single preview sits in a polaroid', async () => {
+    const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
+    const single: SessionState = { ...initialState(), screen: 'preview', slots: [slot] };
+    const el = mount(<PreviewEditScreen s={single} d={() => {}} nav={() => {}} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(el.querySelector('.preview-stage')?.classList.contains('polaroid')).toBe(true);
+  });
+
   it('renders PreviewEditScreen and ResultScreen required copy and ConfirmDialog', async () => {
     const slot = {
       id: 's1',
