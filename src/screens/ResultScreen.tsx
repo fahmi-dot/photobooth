@@ -50,9 +50,9 @@ export const ResultScreen: React.FC<Props> = ({
       return await renderLdrStrip(slots, partnerSlots, s.edits, s.edits.theme);
     }
     return s.mode === 'strip'
-      ? await renderStrip(slots, s.edits, s.edits.theme)
+      ? await renderStrip(slots, s.edits, s.edits.theme, { layout: s.layout })
       : await renderPhoto(slots[0], s.edits, s.edits.theme);
-  }, [s.slots, s.partnerSlots, s.edits, s.mode]);
+  }, [s.slots, s.partnerSlots, s.edits, s.mode, s.layout]);
 
   useEffect(() => {
     let active = true;

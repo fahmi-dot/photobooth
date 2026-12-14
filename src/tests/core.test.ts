@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { initialState, reducer, complete, validRoute } from '../domain/session';
 import { FRAME_OVERLAYS, drawFrameOverlay } from '../domain/frameOverlays';
-import { applyFilter } from '../domain/render';
+import { applyFilter, stripGeometry } from '../domain/render';
 import { genRoomCode, mapPeerError, normalizeRoomCode, PEER_PREFIX } from '../domain/ldr';
 import { runCountdown, type CountdownEvent } from '../domain/countdown';
 import { mapCameraError } from '../domain/camera';
@@ -347,5 +347,26 @@ describe('strip layout', () => {
   it('count 4 keeps grid layout', () => {
     const g = reducer(four(), { type: 'layout', value: 'grid' });
     expect(reducer(g, { type: 'count', count: 4 }).layout).toBe('grid');
+  });
+});
+
+describe('stripGeometry', () => {
+  it('lays out a 2x2 grid', () => {
+    const g = stripGeometry(4, 'grid', 40, 24, 54);
+    expect(g.totalW).toBe(1384);
+    expect(g.totalH).toBe(1078);
+    expect(g.cells).toEqual([
+      { x: 40, y: 40 },
+      { x: 704, y: 40 },
+      { x: 40, y: 544 },
+      { x: 704, y: 544 },
+    ]);
+  });
+
+  it('keeps vertical strip math', () => {
+    const g = stripGeometry(3, 'strip', 40, 24, 54);
+    expect(g.totalW).toBe(720);
+    expect(g.totalH).toBe(1582);
+    expect(g.cells[2]).toEqual({ x: 40, y: 1048 });
   });
 });

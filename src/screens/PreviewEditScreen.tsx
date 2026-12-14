@@ -313,7 +313,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
           s.mode === 'ldr'
             ? await renderLdrStrip(slots, partnerSlots, s.edits, s.edits.theme, { includeStickers: false })
             : s.mode === 'strip'
-              ? await renderStrip(slots, s.edits, s.edits.theme, { includeStickers: false })
+              ? await renderStrip(slots, s.edits, s.edits.theme, { includeStickers: false, layout: s.layout })
               : await renderPhoto(slots[0], s.edits, s.edits.theme, { includeStickers: false });
         if (active) {
           setCanvasSize({ w: canvas.width, h: canvas.height });
@@ -338,6 +338,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
     s.slots,
     s.partnerSlots,
     s.mode,
+    s.layout,
     s.edits.filter,
     s.edits.theme,
     s.edits.borderStyle,

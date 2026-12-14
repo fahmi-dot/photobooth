@@ -7,6 +7,7 @@ import type {
   FramePattern,
   OutputFormat,
   PhotoSlot,
+  StripLayout,
   ThemeId,
 } from './types';
 import { drawFrameOverlay } from './frameOverlays';
@@ -482,22 +483,44 @@ export async function renderPhoto(
   return c;
 }
 
+const STRIP_PHOTO_W = 640;
+const STRIP_PHOTO_H = 480;
+
+export function stripGeometry(
+  count: number,
+  layout: StripLayout,
+  pad: number,
+  gap: number,
+  footerH: number,
+): { totalW: number; totalH: number; cells: Array<{ x: number; y: number }> } {
+  const cols = layout === 'grid' ? 2 : 1;
+  const rows = Math.ceil(count / cols);
+  const cells = Array.from({ length: count }, (_, i) => ({
+    x: pad + (i % cols) * (STRIP_PHOTO_W + gap),
+    y: pad + Math.floor(i / cols) * (STRIP_PHOTO_H + gap),
+  }));
+  return {
+    totalW: pad * 2 + cols * STRIP_PHOTO_W + (cols - 1) * gap,
+    totalH: pad + rows * STRIP_PHOTO_H + Math.max(0, rows - 1) * gap + footerH,
+    cells,
+  };
+}
+
 export async function renderStrip(
   slots: PhotoSlot[],
   e: EditState,
   theme: ThemeId,
-  options?: { includeStickers?: boolean },
+  options?: { includeStickers?: boolean; layout?: StripLayout },
 ): Promise<HTMLCanvasElement> {
-  const photoW = 640;
-  const photoH = 480;
+  const photoW = STRIP_PHOTO_W;
+  const photoH = STRIP_PHOTO_H;
   const pad = e.borderWidth === 'thick' ? 48 : e.borderWidth === 'thin' ? 32 : 40;
   const gap = 24;
   const hasCaption = e.text.trim().length > 0 || e.includeDate;
   const extraPolaroid = e.borderStyle === 'polaroid' ? 36 : 0;
   const footerH = (hasCaption ? 108 : 54) + extraPolaroid;
 
-  const totalW = photoW + pad * 2;
-  const totalH = pad + slots.length * photoH + Math.max(0, slots.length - 1) * gap + footerH;
+  const { totalW, totalH, cells } = stripGeometry(slots.length, options?.layout ?? 'strip', pad, gap, footerH);
 
   const c = document.createElement('canvas');
   c.width = totalW;
@@ -512,10 +535,10 @@ export async function renderStrip(
   drawPattern(ctx, e.pattern, palette.patternColor, totalW, totalH);
 
   for (let i = 0; i < slots.length; i++) {
-    const y = pad + i * (photoH + gap);
+    const { x, y } = cells[i];
     const frame = await renderFilteredFrame(slots[i], photoW, photoH, e.filter);
-    drawRoundedFrame(ctx, frame, pad, y, photoW, photoH, e.roundedCorners, palette.secondaryAccent);
-    drawFrameOverlay(ctx, e.frameOverlay ?? 'none', pad, y, photoW, photoH, {
+    drawRoundedFrame(ctx, frame, x, y, photoW, photoH, e.roundedCorners, palette.secondaryAccent);
+    drawFrameOverlay(ctx, e.frameOverlay ?? 'none', x, y, photoW, photoH, {
       slotIndex: i,
       roundedCorners: e.roundedCorners,
       accentColor: palette.secondaryAccent,
@@ -531,7 +554,7 @@ export async function renderStrip(
   drawOverlay(
     ctx,
     e,
-    { x: pad, y: totalH - footerH + 4, width: photoW, height: footerH - 22 },
+    { x: pad, y: totalH - footerH + 4, width: totalW - pad * 2, height: footerH - 22 },
     theme,
   );
 
