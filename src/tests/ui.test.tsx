@@ -106,6 +106,21 @@ describe('UI screens', () => {
     expect(lastNav).toBe('ldr');
   });
 
+  it('capture strip frames are numbered', async () => {
+    const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
+    let s = reducer(initialState(), { type: 'mode', mode: 'strip' });
+    s = reducer(s, { type: 'photo', slot: 0, photo: slot });
+    s = { ...s, screen: 'capture' };
+    const el = mount(<CaptureScreen s={s} d={() => {}} nav={() => {}} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const tray = el.querySelector('.live-strip-tray');
+    expect(tray?.classList.contains('film-strip')).toBe(true);
+    const labels = Array.from(el.querySelectorAll('.frame-no')).map((n) => n.textContent);
+    expect(labels).toEqual(['#01', '#02', '#03']);
+  });
+
   it('shows no-camera error recovery without retry button when camera is unavailable', async () => {
     function Wrapper() {
       const [s, d] = useReducer(reducer, { ...initialState(), screen: 'capture' });

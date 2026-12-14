@@ -35,7 +35,8 @@ const MiniCapturedThumb: React.FC<{ slot: PhotoSlot | null; index: number; isCur
 
   return (
     <div className={`live-strip-slot ${slot ? 'filled' : ''} ${isCurrent ? 'current' : ''}`}>
-      {url ? <img src={url} alt={`Pose ${index + 1}`} /> : <span>#{index + 1}</span>}
+      {url && <img src={url} alt={`Pose ${index + 1}`} />}
+      <span className="frame-no">#{String(index + 1).padStart(2, '0')}</span>
     </div>
   );
 };
@@ -374,10 +375,12 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
           </>
         )}
 
+        {flash && <div className="flash-overlay" aria-hidden="true" />}
+
         {countdown !== '' && (
           <div className="countdown-overlay" aria-live="assertive">
             <div className="countdown-ring">
-              <span>{countdown}</span>
+              <span key={countdown}>{countdown}</span>
               {typeof countdown === 'number' && (
                 <small className="countdown-cue">{countdown === 1 ? 'Senyum!' : 'Siap pose…'}</small>
               )}
@@ -449,7 +452,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
         </div>
 
         {s.mode === 'strip' && (
-          <div className="live-strip-tray" aria-label="Progres strip foto">
+          <div className="live-strip-tray film-strip" aria-label="Progres strip foto">
             {s.slots.map((slot, idx) => {
               const isCurrent = s.activeSlot !== null ? s.activeSlot === idx : !slot && idx === filledCount;
               return <MiniCapturedThumb key={idx} slot={slot} index={idx} isCurrent={isCurrent} />;
