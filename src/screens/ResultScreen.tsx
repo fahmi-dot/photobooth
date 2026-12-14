@@ -5,6 +5,7 @@ import type { Action } from '../domain/session';
 import type { PhotoSlot, SessionState } from '../domain/types';
 import type { FullscreenNotice } from '../main';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { resultId, saveResult } from '../domain/gallery';
 import {
   AlertIcon,
   CheckIcon,
@@ -59,7 +60,12 @@ export const ResultScreen: React.FC<Props> = ({
     setRenderFailed(false);
     getCanvas()
       .then((canvas) => {
-        if (active) setPreviewUrl(canvas.toDataURL());
+        if (!active) return;
+        setPreviewUrl(canvas.toDataURL());
+        // Same id per session: re-renders overwrite the record instead of duplicating it.
+        canvasToBlob(canvas, 'png')
+          .then((blob) => saveResult({ id: resultId(s.slots), createdAt: Date.now(), mode: s.mode, blob }))
+          .catch((err) => console.warn('gallery save failed', err));
       })
       .catch(() => {
         if (active) {
