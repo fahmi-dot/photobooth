@@ -307,3 +307,19 @@ describe('frameOverlays and unique filters', () => {
     }
   });
 });
+
+describe('retro theme', () => {
+  it('retro tokens are applied', async () => {
+    const { readFileSync } = (await import('node:fs' as string)) as { readFileSync: (p: string, e: string) => string };
+    const css = readFileSync('src/styles/app.css', 'utf8');
+    for (const s of ['--primary: #C0392B', '--canvas: #F5EBE0', '--surface: #FFF9F2', '--ink: #2C3E50', 'Courier Prime']) {
+      expect(css).toContain(s);
+    }
+    for (const s of ['#6D28D9', '#5B21B6', 'backdrop-filter']) {
+      expect(css).not.toContain(s);
+    }
+    const html = readFileSync('index.html', 'utf8');
+    expect(html).toContain('Courier+Prime');
+    expect(html).not.toContain('Space+Grotesk');
+  });
+});
