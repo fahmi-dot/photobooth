@@ -57,7 +57,6 @@ export const HomeScreen: React.FC<Props> = ({
 
   return (
     <section className="home-studio fade-in">
-      <div className="kiosk-curtain" aria-hidden="true" />
       <div className="card hero-studio-card">
         <div className="hero-banner studio-hero-banner">
           <div className="hero-header">

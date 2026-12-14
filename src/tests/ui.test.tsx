@@ -39,12 +39,10 @@ afterEach(() => {
 });
 
 describe('UI screens', () => {
-  it('home shows curtain and ready lamp', () => {
+  it('home shows ready dot without curtain', () => {
     const s = initialState();
     const el = mount(<HomeScreen s={s} d={() => {}} nav={() => {}} fullscreen={() => {}} isFullscreen={false} />);
-    const curtain = el.querySelector('.kiosk-curtain');
-    expect(curtain).not.toBeNull();
-    expect(curtain!.getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelector('.kiosk-curtain')).toBeNull();
     const lamp = el.querySelector('.ready-lamp');
     expect(lamp).not.toBeNull();
     expect(lamp!.getAttribute('aria-label') ?? '').toContain('Siap');
@@ -130,7 +128,7 @@ describe('UI screens', () => {
       await Promise.resolve();
     });
     const tray = el.querySelector('.live-strip-tray');
-    expect(tray?.classList.contains('film-strip')).toBe(true);
+    expect(tray).not.toBeNull();
     const labels = Array.from(el.querySelectorAll('.frame-no')).map((n) => n.textContent);
     expect(labels).toEqual(['#01', '#02', '#03']);
   });
@@ -152,7 +150,7 @@ describe('UI screens', () => {
     expect(alert?.textContent).not.toContain('Coba lagi');
   });
 
-  it('result slides out of printer slot', async () => {
+  it('result shows preview stage without printer slot', async () => {
     const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
     const s: SessionState = { ...initialState(), screen: 'result', slots: [slot] };
     const el = mount(<ResultScreen s={s} d={() => {}} nav={() => {}} />);
@@ -160,18 +158,38 @@ describe('UI screens', () => {
       await Promise.resolve();
     });
     const stage = el.querySelector('.result-stage');
-    expect(stage?.querySelector('.printer-slot')).not.toBeNull();
-    expect(stage?.querySelector('.printer-output')).not.toBeNull();
+    expect(stage).not.toBeNull();
+    expect(stage?.querySelector('.printer-slot')).toBeNull();
   });
 
-  it('single preview sits in a polaroid', async () => {
+  it('editor has 4 tabs, gaya shows 9 styles and no border controls', async () => {
     const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
-    const single: SessionState = { ...initialState(), screen: 'preview', slots: [slot] };
-    const el = mount(<PreviewEditScreen s={single} d={() => {}} nav={() => {}} />);
+    const s: SessionState = { ...initialState(), screen: 'preview', slots: [slot] };
+    const el = mount(<PreviewEditScreen s={s} d={() => {}} nav={() => {}} />);
     await act(async () => {
       await Promise.resolve();
     });
-    expect(el.querySelector('.preview-stage')?.classList.contains('polaroid')).toBe(true);
+    const tabs = Array.from(el.querySelectorAll('[role="tab"]')).map((t) => t.textContent?.trim());
+    expect(tabs).toEqual(['Gaya', 'Coret', 'Stiker', 'Teks']);
+    const panel = el.querySelector('[role="tabpanel"]')!;
+    expect(panel.querySelectorAll('button[aria-pressed]')).toHaveLength(9);
+    expect(el.textContent).not.toContain('Ketebalan border');
+    expect(el.textContent).not.toContain('Motif latar');
+  });
+
+  it('arrow right moves from Gaya to Coret tab, which has a board and a disabled make-sticker button', async () => {
+    const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
+    const s: SessionState = { ...initialState(), screen: 'preview', slots: [slot] };
+    const el = mount(<PreviewEditScreen s={s} d={() => {}} nav={() => {}} />);
+    const tablist = el.querySelector('[role="tablist"]')!;
+    act(() => {
+      tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    });
+    const selected = el.querySelector('[role="tab"][aria-selected="true"]');
+    expect(selected?.textContent?.trim()).toBe('Coret');
+    expect(el.querySelector('.draw-board svg')).not.toBeNull();
+    const make = Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.includes('Jadikan stiker'));
+    expect(make?.disabled).toBe(true);
   });
 
   it('renders PreviewEditScreen and ResultScreen required copy and ConfirmDialog', async () => {
@@ -218,85 +236,72 @@ describe('UI screens', () => {
     expect(resEl.textContent).toContain('Unduh foto (PNG)');
   });
 
-  it('allows switching editor tabs, changing border options, and adding stickers on PreviewEditScreen', async () => {
-    const slot = {
-      id: 's1',
-      blob: new Blob(['fake'], { type: 'image/jpeg' }),
-      capturedAt: Date.now(),
-      width: 640,
-      height: 480,
-    };
-
+  it('adds a sticker, writes a caption and picks a caption style on PreviewEditScreen', async () => {
+    const slot = { id: 's1', blob: new Blob(['fake'], { type: 'image/jpeg' }), capturedAt: Date.now(), width: 640, height: 480 };
     function Wrapper() {
-      const [s, d] = useReducer(reducer, {
-        ...initialState(),
-        screen: 'preview',
-        slots: [slot],
-      });
+      const [s, d] = useReducer(reducer, { ...initialState(), screen: 'preview', slots: [slot] });
       return <PreviewEditScreen s={s} d={d} nav={() => {}} />;
     }
-
     const el = mount(<Wrapper />);
     await act(async () => {
       await Promise.resolve();
     });
-
     const tabs = el.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-    expect(tabs).toHaveLength(4);
+    act(() => tabs[2].click());
+    const kilau = el.querySelector<HTMLButtonElement>('[aria-label="Tambah stiker Kilau"]');
+    expect(kilau).not.toBeNull();
+    act(() => kilau!.click());
+    expect(el.textContent).toContain('Hapus stiker');
+    const colorBtns = Array.from(el.querySelectorAll<HTMLButtonElement>('.sticker-color-btn'));
+    expect(colorBtns.map((b) => b.textContent?.trim())).toEqual(['Hitam', 'Putih', 'Lime']);
+    expect(colorBtns[2].getAttribute('aria-pressed')).toBe('true');
+    act(() => colorBtns[1].click());
+    expect(el.querySelector('.sticker-color-btn[aria-pressed="true"]')?.textContent?.trim()).toBe('Putih');
 
-    // Switch to Bingkai tab
-    act(() => {
-      tabs[1].click();
-    });
-    expect(el.textContent).toContain('Gaya border');
-    expect(el.textContent).toContain('Warna border');
-
-    // Switch to Stiker tab and add a sticker
-    act(() => {
-      tabs[2].click();
-    });
-    const sparkleBtn = Array.from(el.querySelectorAll<HTMLButtonElement>('.sticker-choice-btn')).find((b) =>
-      b.textContent?.includes('Kilau'),
-    );
-    expect(sparkleBtn).toBeDefined();
-    act(() => {
-      sparkleBtn!.click();
-    });
-    expect(el.textContent).toContain('Stiker (1)');
-    expect(el.textContent).toContain('Atur stiker: Kilau');
-
-    // Keyboard ArrowRight switches from Stiker tab to Teks tab
     const tablist = el.querySelector<HTMLDivElement>('[role="tablist"]')!;
     act(() => {
       tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     });
     expect(el.querySelector('#tab-text')?.getAttribute('aria-selected')).toBe('true');
 
-    // Quick caption chip updates text input and fontStyle toggles work
-    const captionChip = Array.from(el.querySelectorAll<HTMLButtonElement>('.caption-chip')).find((b) =>
-      b.textContent?.includes('Best Day Ever'),
-    );
-    expect(captionChip).toBeDefined();
-    await act(async () => {
-      captionChip!.click();
-      await Promise.resolve();
-    });
-    expect(el.querySelector<HTMLInputElement>('#edit-text')?.value).toContain('Best Day Ever');
+    const chip = Array.from(el.querySelectorAll<HTMLButtonElement>('.caption-chip')).find((b) => b.textContent === 'Best day ever')!;
+    await act(async () => chip.click());
+    expect(el.querySelector<HTMLInputElement>('#edit-text')?.value).toBe('Best day ever');
 
-    // Switch back to Bingkai tab and choose a frame overlay
-    act(() => {
-      tabs[1].click();
-    });
-    const filmOverlayBtn = Array.from(el.querySelectorAll<HTMLButtonElement>('.overlay-card-btn')).find((b) =>
-      b.textContent?.includes('Rol Film 35mm'),
+    const hand = Array.from(el.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')).find((b) => b.textContent?.includes('Tulisan tangan'))!;
+    act(() => hand.click());
+    expect(hand.getAttribute('aria-pressed')).toBe('true');
+  });
+  it('drawing on the Coret board and making a sticker places it on the photo', async () => {
+    const slot = { id: 's1', blob: new Blob(['fake'], { type: 'image/jpeg' }), capturedAt: Date.now(), width: 640, height: 480 };
+    function Wrapper() {
+      const [s, d] = useReducer(reducer, { ...initialState(), screen: 'preview', slots: [slot] });
+      return <PreviewEditScreen s={s} d={d} nav={() => {}} />;
+    }
+    // StrictMode like main.tsx: it re-runs state updaters during render, after the event is gone
+    const el = mount(
+      <React.StrictMode>
+        <Wrapper />
+      </React.StrictMode>,
     );
-    expect(filmOverlayBtn).toBeDefined();
     await act(async () => {
-      filmOverlayBtn!.click();
       await Promise.resolve();
     });
-    expect(filmOverlayBtn!.getAttribute('aria-pressed')).toBe('true');
-    expect(el.textContent).toContain('Overlay: Rol Film 35mm');
+    act(() => el.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1].click());
+    const board = el.querySelector<HTMLDivElement>('.draw-board')!;
+    const fire = (type: string, x: number, y: number) =>
+      act(() => {
+        board.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }));
+      });
+    fire('pointerdown', 10, 10);
+    fire('pointermove', 40, 30);
+    fire('pointerup', 40, 30);
+    expect(board.querySelector('path')?.getAttribute('d')).toBe('M10 10 L40 30');
+    const make = Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.includes('Jadikan stiker'))!;
+    expect(make.disabled).toBe(false);
+    act(() => make.click());
+    expect(el.querySelector('.sticker-tip')?.textContent).toContain('1 terpasang');
+    expect(board.querySelector('path')).toBeNull();
   });
 
   it('shows inline dismissible fullscreen fallback notice on HomeScreen', async () => {

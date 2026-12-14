@@ -1,328 +1,91 @@
-import type { StickerId } from './types';
+import type { StickerColor, StickerId } from './types';
 
-export type StickerMeta = {
-  id: StickerId;
-  label: string;
+export type StickerMeta = { id: StickerId; label: string; color: StickerColor; shapes: string };
+
+const INK = 'black' as const;
+const LIME = 'lime' as const;
+
+// line color + halo color: a white line needs a dark halo to show on light photos.
+const PALETTE: Record<StickerColor, [string, string]> = {
+  black: ['#161614', '#ECE7DC'],
+  white: ['#FFFFFF', '#161614'],
+  lime: ['#A3E635', '#161614'],
 };
 
+export type InkLayer = { shapes: string; color: StickerColor; width: number };
+
+const n1 = (n: number) => +n.toFixed(1);
+
+// Hand-drawn look: turbulence wobbles every line differently (seed per sticker), and a thin,
+// slightly rotated second pass imitates a pen going over the line twice. Outline (halo) sits under
+// every line. Wobble and widths scale with the box so a 480px drawing looks like a 100px sticker.
+export function doodleSvg(layers: InkLayer[], seed: number, box = { x: 0, y: 0, size: 100 }): string {
+  const k = box.size / 100;
+  const tilt = ((seed % 5) - 2) * 1.5 || 2;
+  const cx = n1(box.x + box.size / 2);
+  const cy = n1(box.y + box.size / 2);
+  const pass = (pick: (l: InkLayer) => [string, number], extra = '') =>
+    layers.map((l) => {
+      const [stroke, width] = pick(l);
+      return `<g stroke="${stroke}" stroke-width="${n1(width)}"${extra}>${l.shapes}</g>`;
+    }).join('');
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="${n1(box.x)} ${n1(box.y)} ${n1(box.size)} ${n1(box.size)}">` +
+    `<filter id="w" x="-10%" y="-10%" width="120%" height="120%">` +
+    `<feTurbulence type="fractalNoise" baseFrequency="${+(0.04 / k).toFixed(4)}" numOctaves="2" seed="${seed}" result="n"/>` +
+    `<feDisplacementMap in="SourceGraphic" in2="n" scale="${n1(6 * k)}" xChannelSelector="R" yChannelSelector="G"/>` +
+    `</filter>` +
+    `<g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#w)">` +
+    pass((l) => [PALETTE[l.color][1], l.width * 2.2]) +
+    pass((l) => [PALETTE[l.color][0], l.width]) +
+    pass((l) => [PALETTE[l.color][0], l.width * 0.4], ` opacity="0.85" transform="rotate(${tilt} ${cx} ${cy}) translate(${n1(1.5 * k)} ${n1(-k)})"`) +
+    `</g></svg>`
+  );
+}
+
+const p = (...d: string[]) => d.map((x) => `<path d="${x}"/>`).join('');
+const dot = (cx: number, cy: number, r: number) => `<circle cx="${cx}" cy="${cy}" r="${r}"/>`;
+
+const burstRays = Array.from({ length: 12 }, (_, i) => {
+  const a = (i * Math.PI) / 6;
+  const [r1, r2] = i % 2 ? [20, 34] : [18, 44];
+  const f = (n: number) => n.toFixed(1);
+  return `M${f(50 + r1 * Math.cos(a))} ${f(50 + r1 * Math.sin(a))} L${f(50 + r2 * Math.cos(a))} ${f(50 + r2 * Math.sin(a))}`;
+});
+
+const petals = Array.from({ length: 6 }, (_, i) => {
+  const a = (i * Math.PI) / 3;
+  return dot(+(50 + 23 * Math.cos(a)).toFixed(1), +(50 + 23 * Math.sin(a)).toFixed(1), 13);
+}).join('');
+
 export const STICKERS: StickerMeta[] = [
-  { id: 'sparkle', label: 'Kilau' },
-  { id: 'heart', label: 'Hati' },
-  { id: 'crown', label: 'Mahkota' },
-  { id: 'glasses', label: 'Kacamata' },
-  { id: 'party', label: 'Pesta' },
-  { id: 'star', label: 'Bintang' },
-  { id: 'ribbon', label: 'Pita' },
-  { id: 'flower', label: 'Bunga' },
-  { id: 'cekrek', label: 'Cekrek!' },
+  { id: 'circle', label: 'Lingkaran', color: LIME, shapes: p('M50 14 C78 12 90 34 86 56 C82 80 56 90 34 82 C14 74 10 46 24 28 C34 16 52 12 64 18') },
+  { id: 'arrow', label: 'Panah', color: INK, shapes: p('M14 78 C30 40 56 30 82 30', 'M68 18 L84 30 L70 44') },
+  { id: 'star', label: 'Bintang', color: INK, shapes: p('M50 12 L60 38 L88 39 L66 56 L74 84 L50 68 L26 84 L34 56 L12 39 L40 38 Z') },
+  { id: 'heart', label: 'Hati', color: LIME, shapes: p('M50 84 C20 64 10 44 18 30 C26 16 44 18 50 34 C56 18 74 16 82 30 C90 44 80 64 50 84 Z') },
+  { id: 'sparkle', label: 'Kilau', color: LIME, shapes: p('M50 10 C53 40 60 47 90 50 C60 53 53 60 50 90 C47 60 40 53 10 50 C40 47 47 40 50 10 Z') },
+  { id: 'underline', label: 'Garis Bawah', color: LIME, shapes: p('M10 50 C25 38 35 60 50 48 C65 36 75 58 90 46', 'M16 66 C40 58 62 62 86 58') },
+  { id: 'burst', label: 'Ledakan', color: INK, shapes: p(...burstRays) },
+  { id: 'smile', label: 'Senyum', color: INK, shapes: dot(50, 50, 36) + p('M38 40 L38 46', 'M62 40 L62 46', 'M34 60 C42 72 58 72 66 60') },
+  { id: 'crown', label: 'Mahkota', color: LIME, shapes: p('M16 70 L20 30 L36 50 L50 22 L64 50 L80 30 L84 70 Z', 'M16 82 L84 82') },
+  { id: 'bolt', label: 'Petir', color: INK, shapes: p('M56 10 L24 56 L48 56 L42 90 L76 42 L52 42 Z') },
+  { id: 'flower', label: 'Bunga', color: INK, shapes: petals + dot(50, 50, 9) },
+  { id: 'cloud', label: 'Awan', color: INK, shapes: p('M28 72 C14 72 12 54 26 50 C24 34 44 28 52 40 C58 26 80 30 78 48 C92 50 90 72 74 72 Z') },
+  { id: 'swirl', label: 'Spiral', color: LIME, shapes: p('M50 50 C50 44 58 44 58 50 C58 60 42 60 42 50 C42 36 66 36 66 50 C66 68 34 68 34 50 C34 26 78 26 76 52') },
+  { id: 'exclaim', label: 'Seru', color: INK, shapes: p('M38 16 L36 62', 'M62 16 L60 62') + dot(35, 80, 3) + dot(59, 80, 3) },
+  { id: 'corners', label: 'Sudut', color: LIME, shapes: p('M14 34 L14 14 L34 14', 'M66 14 L86 14 L86 34', 'M86 66 L86 86 L66 86', 'M34 86 L14 86 L14 66') },
+  { id: 'zigzag', label: 'Zigzag', color: LIME, shapes: p('M8 50 L20 34 L32 66 L44 34 L56 66 L68 34 L80 66 L92 50') },
+  { id: 'eyes', label: 'Mata', color: INK, shapes: p('M10 50 C20 34 40 34 48 50 C40 66 20 66 10 50 Z', 'M52 50 C60 34 80 34 90 50 C80 66 60 66 52 50 Z') + dot(29, 50, 5) + dot(71, 50, 5) },
+  { id: 'camera', label: 'Kamera', color: INK, shapes: p('M14 34 L32 34 L38 24 L62 24 L68 34 L86 34 L86 78 L14 78 Z') + dot(50, 55, 14) },
 ];
 
-function drawStarPolygon(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  spikes: number,
-  outerR: number,
-  innerR: number,
-) {
-  let rot = (Math.PI / 2) * 3;
-  const step = Math.PI / spikes;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - outerR);
-  for (let i = 0; i < spikes; i++) {
-    ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
-    rot += step;
-    ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
-    rot += step;
-  }
-  ctx.closePath();
+// The editor shows it as <img>, the canvas loads the same data URL.
+export function stickerUrl(id: StickerId, color: StickerColor): string {
+  const i = STICKERS.findIndex((m) => m.id === id);
+  const svg = i < 0 ? '' : doodleSvg([{ shapes: STICKERS[i].shapes, color, width: 5 }], 3 + i * 7);
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-function drawFourPointSparkle(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - r);
-  ctx.quadraticCurveTo(cx + r * 0.15, cy - r * 0.15, cx + r, cy);
-  ctx.quadraticCurveTo(cx + r * 0.15, cy + r * 0.15, cx, cy + r);
-  ctx.quadraticCurveTo(cx - r * 0.15, cy + r * 0.15, cx - r, cy);
-  ctx.quadraticCurveTo(cx - r * 0.15, cy - r * 0.15, cx, cy - r);
-  ctx.closePath();
-}
-
-/**
- * Draws a crisp vector sticker centered at (cx, cy) on a 2D canvas.
- */
-export function drawSticker(
-  ctx: CanvasRenderingContext2D,
-  stickerId: StickerId,
-  cx: number,
-  cy: number,
-  baseSize: number,
-  scale = 1,
-  rotationDeg = 0,
-): void {
-  const s = baseSize * scale;
-  const u = s / 100; // maps 0..100 coordinates centered at (0,0) -> (-50..50)
-
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate((rotationDeg * Math.PI) / 180);
-  ctx.scale(u, u);
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
-  switch (stickerId) {
-    case 'sparkle': {
-      ctx.fillStyle = '#FACC15';
-      ctx.strokeStyle = '#B45309';
-      ctx.lineWidth = 3;
-      drawFourPointSparkle(ctx, -6, -4, 34);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#FDE047';
-      drawFourPointSparkle(ctx, 26, -24, 16);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#FEF08A';
-      drawFourPointSparkle(ctx, 24, 24, 13);
-      ctx.fill();
-      break;
-    }
-
-    case 'heart': {
-      ctx.fillStyle = '#F43F5E';
-      ctx.strokeStyle = '#9F1239';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(0, 34);
-      ctx.bezierCurveTo(-44, 6, -46, -32, -18, -32);
-      ctx.bezierCurveTo(-6, -32, 0, -20, 0, -16);
-      ctx.bezierCurveTo(0, -20, 6, -32, 18, -32);
-      ctx.bezierCurveTo(46, -32, 44, 6, 0, 34);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = 'rgba(255,255,255,0.45)';
-      ctx.beginPath();
-      ctx.ellipse(-18, -14, 7, 11, -0.5, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-
-    case 'crown': {
-      ctx.fillStyle = '#FBBF24';
-      ctx.strokeStyle = '#92400E';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(-36, 22);
-      ctx.lineTo(-40, -16);
-      ctx.lineTo(-18, 4);
-      ctx.lineTo(0, -28);
-      ctx.lineTo(18, 4);
-      ctx.lineTo(40, -16);
-      ctx.lineTo(36, 22);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#F59E0B';
-      ctx.fillRect(-34, 22, 68, 10);
-      ctx.strokeRect(-34, 22, 68, 10);
-
-      // Gems
-      const gems: [number, number, string][] = [
-        [-40, -18, '#EF4444'],
-        [0, -30, '#3B82F6'],
-        [40, -18, '#10B981'],
-      ];
-      gems.forEach(([gx, gy, color]) => {
-        ctx.beginPath();
-        ctx.arc(gx, gy, 5.5, 0, Math.PI * 2);
-        ctx.fillStyle = color;
-        ctx.fill();
-        ctx.stroke();
-      });
-      break;
-    }
-
-    case 'glasses': {
-      ctx.fillStyle = '#17202A';
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 3.5;
-
-      // Left lens
-      ctx.beginPath();
-      ctx.roundRect(-44, -14, 38, 26, 7);
-      ctx.fill();
-      ctx.stroke();
-
-      // Right lens
-      ctx.beginPath();
-      ctx.roundRect(6, -14, 38, 26, 7);
-      ctx.fill();
-      ctx.stroke();
-
-      // Bridge
-      ctx.strokeStyle = '#17202A';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(-6, -4);
-      ctx.lineTo(6, -4);
-      ctx.stroke();
-
-      // Glint
-      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-36, -6);
-      ctx.lineTo(-26, 4);
-      ctx.moveTo(14, -6);
-      ctx.lineTo(24, 4);
-      ctx.stroke();
-      break;
-    }
-
-    case 'party': {
-      // Cone hat
-      ctx.fillStyle = '#8B5CF6';
-      ctx.strokeStyle = '#4C1D95';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(0, -38);
-      ctx.lineTo(30, 26);
-      ctx.lineTo(-30, 26);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Stripes
-      ctx.strokeStyle = '#FDE047';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(-14, -6);
-      ctx.lineTo(14, -6);
-      ctx.moveTo(-22, 12);
-      ctx.lineTo(22, 12);
-      ctx.stroke();
-
-      // Pompom
-      ctx.fillStyle = '#EC4899';
-      ctx.strokeStyle = '#831843';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, -38, 9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      break;
-    }
-
-    case 'star': {
-      ctx.fillStyle = '#F59E0B';
-      ctx.strokeStyle = '#78350F';
-      ctx.lineWidth = 4;
-      drawStarPolygon(ctx, 0, 0, 5, 38, 17);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#FDE047';
-      drawStarPolygon(ctx, 0, 0, 5, 22, 10);
-      ctx.fill();
-      break;
-    }
-
-    case 'ribbon': {
-      ctx.fillStyle = '#EC4899';
-      ctx.strokeStyle = '#831843';
-      ctx.lineWidth = 3.5;
-
-      // Left loop
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.bezierCurveTo(-36, -32, -44, 18, 0, 6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Right loop
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.bezierCurveTo(36, -32, 44, 18, 0, 6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Tails
-      ctx.beginPath();
-      ctx.moveTo(-4, 6);
-      ctx.lineTo(-22, 34);
-      ctx.lineTo(-8, 28);
-      ctx.lineTo(0, 8);
-      ctx.lineTo(8, 28);
-      ctx.lineTo(22, 34);
-      ctx.lineTo(4, 6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Knot
-      ctx.fillStyle = '#F472B6';
-      ctx.beginPath();
-      ctx.arc(0, 3, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      break;
-    }
-
-    case 'flower': {
-      ctx.fillStyle = '#FB7185';
-      ctx.strokeStyle = '#9F1239';
-      ctx.lineWidth = 3;
-      for (let i = 0; i < 6; i++) {
-        const angle = (i * Math.PI) / 3;
-        const px = Math.cos(angle) * 20;
-        const py = Math.sin(angle) * 20;
-        ctx.beginPath();
-        ctx.arc(px, py, 14, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-      ctx.fillStyle = '#FACC15';
-      ctx.strokeStyle = '#B45309';
-      ctx.beginPath();
-      ctx.arc(0, 0, 14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      break;
-    }
-
-    case 'cekrek': {
-      ctx.fillStyle = '#6D28D9';
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.roundRect(-46, -24, 92, 42, 16);
-      ctx.fill();
-      ctx.stroke();
-
-      // Speech tail
-      ctx.beginPath();
-      ctx.moveTo(-16, 18);
-      ctx.lineTo(-26, 32);
-      ctx.lineTo(-4, 18);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '800 18px system-ui, -apple-system, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('CEKREK!', 0, -2);
-      break;
-    }
-  }
-
-  ctx.restore();
+export function stickerDefaultColor(id: StickerId): StickerColor {
+  return STICKERS.find((m) => m.id === id)?.color ?? 'black';
 }

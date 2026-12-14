@@ -452,7 +452,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
         </div>
 
         {s.mode === 'strip' && (
-          <div className="live-strip-tray film-strip" aria-label="Progres strip foto">
+          <div className="live-strip-tray" aria-label="Progres strip foto">
             {s.slots.map((slot, idx) => {
               const isCurrent = s.activeSlot !== null ? s.activeSlot === idx : !slot && idx === filledCount;
               return <MiniCapturedThumb key={idx} slot={slot} index={idx} isCurrent={isCurrent} />;

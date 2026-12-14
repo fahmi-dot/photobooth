@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { initialState, reducer, complete, validRoute } from '../domain/session';
-import { FRAME_OVERLAYS, drawFrameOverlay } from '../domain/frameOverlays';
-import { applyFilter, stripGeometry } from '../domain/render';
+import { applyFilter, drawBackground, drawStickers, drawTheme, STYLE_META, stripGeometry } from '../domain/render';
+import { STICKERS, stickerUrl } from '../domain/stickers';
+import { drawingSvg } from '../domain/drawing';
+import type { ThemeId } from '../domain/types';
 import { genRoomCode, mapPeerError, normalizeRoomCode, PEER_PREFIX } from '../domain/ldr';
 import { runCountdown, type CountdownEvent } from '../domain/countdown';
 import { mapCameraError } from '../domain/camera';
@@ -76,8 +78,50 @@ describe('session', () => {
     expect(reset.finalized).toBe(false);
   });
 
+  it('sticker gets its design color and can switch to white or black', () => {
+    let s = reducer(initialState(), { type: 'addSticker', stickerId: 'circle' });
+    expect(s.edits.stickers[0].color).toBe('lime');
+    s = reducer(s, { type: 'addSticker', stickerId: 'arrow' });
+    expect(s.edits.stickers[1].color).toBe('black');
+    const uid = s.edits.stickers[0].uid;
+    s = reducer(s, { type: 'updateSticker', uid, patch: { color: 'white' } });
+    expect(s.edits.stickers[0].color).toBe('white');
+  });
+
+  it('a drawing becomes a movable sticker carrying its own image', () => {
+    const s = reducer(initialState(), { type: 'addDrawing', src: 'data:image/png;base64,AAA' });
+    expect(s.edits.stickers).toHaveLength(1);
+    expect(s.edits.stickers[0].stickerId).toBe('drawing');
+    expect(s.edits.stickers[0].src).toBe('data:image/png;base64,AAA');
+    expect(s.edits.stickers[0].scale).toBe(1);
+  });
+
+  it('drawingSvg is null for an empty board', () => {
+    expect(drawingSvg([], 1)).toBeNull();
+  });
+
+  it('drawingSvg crops strokes to a square and draws them like the doodle stickers, with outline', () => {
+    const svg = drawingSvg(
+      [
+        { color: 'black', width: 12, points: [[100, 100], [200, 150]] },
+        { color: 'white', width: 6, points: [[120, 160], [130, 170]] },
+      ],
+      4,
+    )!;
+    const [, , vw, vh] = /viewBox="([\d.-]+) ([\d.-]+) ([\d.]+) ([\d.]+)"/.exec(svg)!.slice(1).map(Number).map((n, i, a) => (i < 2 ? n : a[i]));
+    expect(vw).toBe(vh);
+    expect(vw).toBeGreaterThan(100);
+    expect(svg).toContain('d="M100 100 L200 150"');
+    expect(svg).toContain('feDisplacementMap');
+    expect(svg).toContain('stroke="#161614" stroke-width="12"');
+    expect(svg).toContain('stroke="#FFFFFF" stroke-width="6"');
+    // outline under each line: paper under black, ink under white
+    expect(svg).toMatch(/stroke="#ECE7DC" stroke-width="26.4"/);
+    expect(svg).toMatch(/stroke="#161614" stroke-width="13.2"/);
+  });
+
   it('adds, updates with clamping, and removes stickers', () => {
-    let s = reducer(initialState(), { type: 'addSticker', stickerId: 'crown' });
+    let s = reducer(initialState(), { type: 'addSticker', stickerId: 'heart' });
     expect(s.edits.stickers).toHaveLength(1);
     const uid = s.edits.stickers[0].uid;
 
@@ -90,50 +134,29 @@ describe('session', () => {
     s = reducer(s, { type: 'removeSticker', uid });
     expect(s.edits.stickers).toHaveLength(0);
 
-    s = reducer(s, { type: 'addSticker', stickerId: 'heart' });
-    s = reducer(s, { type: 'addSticker', stickerId: 'star' });
+    s = reducer(s, { type: 'addSticker', stickerId: 'sparkle' });
+    s = reducer(s, { type: 'addSticker', stickerId: 'flower' });
     expect(s.edits.stickers).toHaveLength(2);
     s = reducer(s, { type: 'clearStickers' });
     expect(s.edits.stickers).toHaveLength(0);
   });
 
-  it('updates border, pattern, and preset customization', () => {
-    let s = initialState();
-    s = reducer(s, { type: 'borderStyle', value: 'dashed' });
-    s = reducer(s, { type: 'borderColor', value: '#EF476F' });
-    s = reducer(s, { type: 'borderWidth', value: 'thick' });
-    s = reducer(s, { type: 'pattern', value: 'confetti' });
-    s = reducer(s, { type: 'roundedCorners', value: false });
-
-    expect(s.edits.borderStyle).toBe('dashed');
-    expect(s.edits.borderColor).toBe('#EF476F');
-    expect(s.edits.borderWidth).toBe('thick');
-    expect(s.edits.pattern).toBe('confetti');
-    expect(s.edits.roundedCorners).toBe(false);
-
-    s = reducer(s, {
-      type: 'applyPreset',
-      patch: { filter: 'bw', borderStyle: 'solid', pattern: 'plain' },
-    });
-    expect(s.edits.filter).toBe('bw');
-    expect(s.edits.borderStyle).toBe('solid');
-    expect(s.edits.pattern).toBe('plain');
+  it('theme action sets only theme', () => {
+    let s = reducer(initialState(), { type: 'filter', value: 'warm' });
+    s = reducer(s, { type: 'theme', value: 'y2k' });
+    expect(s.edits.theme).toBe('y2k');
+    expect(s.edits.filter).toBe('warm');
   });
 
-  it('handles frameOverlay, fontStyle, and resetEdits without dropping photos', () => {
+  it('fontStyle and resetEdits keep photos', () => {
     let s = reducer(initialState(), { type: 'photo', slot: 0, photo: makeSlot('p1') });
-    s = reducer(s, { type: 'frameOverlay', value: 'filmstrip' });
-    s = reducer(s, { type: 'fontStyle', value: 'serif' });
-    s = reducer(s, { type: 'filter', value: 'cyber' });
+    s = reducer(s, { type: 'fontStyle', value: 'hand' });
+    s = reducer(s, { type: 'theme', value: 'night' });
     s = reducer(s, { type: 'text', value: 'Malam Seru' });
-
-    expect(s.edits.frameOverlay).toBe('filmstrip');
-    expect(s.edits.fontStyle).toBe('serif');
-    expect(s.edits.filter).toBe('cyber');
-
+    expect(s.edits.fontStyle).toBe('hand');
     s = reducer(s, { type: 'resetEdits' });
-    expect(s.edits.frameOverlay).toBe('none');
-    expect(s.edits.fontStyle).toBe('modern');
+    expect(s.edits.fontStyle).toBe('bold');
+    expect(s.edits.theme).toBe('seoul');
     expect(s.edits.filter).toBe('normal');
     expect(s.edits.text).toBe('');
     expect(s.slots[0]?.id).toBe('p1');
@@ -242,7 +265,7 @@ describe('camera error mapping', () => {
   });
 });
 
-describe('frameOverlays and unique filters', () => {
+describe('filters', () => {
   function createStubCtx() {
     const grad = { addColorStop: vi.fn() };
     const imageData = { data: new Uint8ClampedArray([100, 140, 180, 255, 40, 80, 120, 255]) };
@@ -250,12 +273,16 @@ describe('frameOverlays and unique filters', () => {
       save: vi.fn(),
       restore: vi.fn(),
       translate: vi.fn(),
+      drawImage: vi.fn(),
       rotate: vi.fn(),
       beginPath: vi.fn(),
       closePath: vi.fn(),
       moveTo: vi.fn(),
       lineTo: vi.fn(),
       quadraticCurveTo: vi.fn(),
+      ellipse: vi.fn(),
+      setLineDash: vi.fn(),
+      measureText: vi.fn(() => ({ width: 10 })),
       bezierCurveTo: vi.fn(),
       arc: vi.fn(),
       rect: vi.fn(),
@@ -284,43 +311,153 @@ describe('frameOverlays and unique filters', () => {
     return { ctx: ctx as unknown as CanvasRenderingContext2D, spy: ctx, imageData };
   }
 
-  it('draws every registered frame overlay without throwing', () => {
-    expect(FRAME_OVERLAYS.length).toBeGreaterThanOrEqual(9);
-    for (const ov of FRAME_OVERLAYS) {
+  it('draws every style without throwing', () => {
+    const ids = Object.keys(STYLE_META) as ThemeId[];
+    expect(ids.sort()).toEqual(['contact', 'editorial', 'film', 'night', 'noir', 'pastel', 'scrapbook', 'seoul', 'y2k']);
+    for (const t of ids) {
       const { ctx, spy } = createStubCtx();
-      expect(() =>
-        drawFrameOverlay(ctx, ov.id, 30, 30, 640, 480, { slotIndex: 1, roundedCorners: true }),
-      ).not.toThrow();
-      if (ov.id !== 'none') {
-        expect(spy.save).toHaveBeenCalled();
-        expect(spy.restore).toHaveBeenCalled();
+      expect(() => drawBackground(ctx, t, 720, 960)).not.toThrow();
+      expect(() => drawTheme(ctx, t, 720, 960)).not.toThrow();
+      expect(spy.save).toHaveBeenCalled();
+    }
+  });
+
+  it('sticker color changes line and halo: white line sits on a dark halo', () => {
+    const black = decodeURIComponent(stickerUrl('arrow', 'black'));
+    const white = decodeURIComponent(stickerUrl('arrow', 'white'));
+    const lime = decodeURIComponent(stickerUrl('arrow', 'lime'));
+    expect(black).toContain('stroke="#161614" stroke-width="5"');
+    expect(black).toContain('stroke="#ECE7DC"');
+    expect(white).toContain('stroke="#FFFFFF" stroke-width="5"');
+    expect(white).toContain('stroke="#161614" stroke-width="11"');
+    expect(lime).toContain('stroke="#A3E635" stroke-width="5"');
+  });
+
+  it('doodles look hand-drawn: each has its own wobble seed and a sketchy second pass', () => {
+    const seeds = STICKERS.map((s) => /seed="(\d+)"/.exec(stickerUrl(s.id, 'black') && decodeURIComponent(stickerUrl(s.id, 'black')))?.[1]);
+    expect(seeds.every(Boolean)).toBe(true);
+    expect(new Set(seeds).size).toBe(18);
+    for (const s of STICKERS) {
+      const svg = decodeURIComponent(stickerUrl(s.id, 'black'));
+      expect(svg).toContain('feDisplacementMap');
+      expect(svg).toMatch(/transform="rotate\(/);
+    }
+  });
+
+  it('18 unique doodle line stickers, each black or lime by default', () => {
+    expect(STICKERS).toHaveLength(18);
+    expect(new Set(STICKERS.map((s) => s.id)).size).toBe(18);
+    for (const s of STICKERS) {
+      expect(['black', 'lime']).toContain(s.color);
+      const svg = decodeURIComponent(stickerUrl(s.id, s.color).split(',').slice(1).join(','));
+      expect(svg).toMatch(/^<svg[^>]* width="100" height="100" viewBox="0 0 100 100"/);
+      expect(svg).toContain('fill="none"');
+      expect(stickerUrl(s.id, s.color).startsWith('data:image/svg+xml')).toBe(true);
+    }
+  });
+
+  it('draws each loaded sticker image at its position and skips missing ones', () => {
+    const { ctx, spy } = createStubCtx();
+    const img = {} as HTMLImageElement;
+    const e = {
+      ...initialState().edits,
+      stickers: [
+        { uid: 'a', stickerId: 'circle' as const, color: 'lime' as const, x: 0.5, y: 0.25, scale: 1, rotation: 0 },
+        { uid: 'b', stickerId: 'bolt' as const, color: 'black' as const, x: 0.1, y: 0.1, scale: 1, rotation: 0 },
+      ],
+    };
+    drawStickers(ctx, e, 800, 600, [img, null]);
+    const s = 600 * 0.14;
+    expect(spy.translate).toHaveBeenCalledWith(400, 150);
+    expect(spy.drawImage).toHaveBeenCalledTimes(1);
+    expect(spy.drawImage).toHaveBeenCalledWith(img, -s / 2, -s / 2, s, s);
+  });
+
+  it('each filter changes a pixel in its own way', () => {
+    const outputs = new Set<string>();
+    for (const f of ['warm', 'cool', 'bw', 'film', 'flash'] as const) {
+      const { ctx, imageData } = createStubCtx();
+      applyFilter(ctx, f, 2, 1);
+      outputs.add(Array.from(imageData.data.slice(0, 3)).join(','));
+    }
+    expect(outputs.size).toBe(5);
+    expect(outputs.has('100,140,180')).toBe(false);
+  });
+});
+
+describe('editorial theme', () => {
+  const read = async (p: string) => {
+    const { readFileSync } = (await import('node:fs' as string)) as { readFileSync: (p: string, e: string) => string };
+    return readFileSync(p, 'utf8');
+  };
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+
+  it('editorial tokens are applied', async () => {
+    const css = await read('src/styles/app.css');
+    for (const s of ['--paper: #ECE7DC', '--lime: #A3E635', '--ink: #161614', 'Anton']) expect(css).toContain(s);
+    for (const s of ['backdrop-filter', 'mesh-drift', '--glass:']) expect(css).not.toContain(s);
+    for (const s of ['Courier Prime', '4px 4px 0', 'kiosk-curtain', 'printer-slot']) expect(css).not.toContain(s);
+    const html = await read('index.html');
+    expect(html).toContain('Caveat');
+    expect(html).toContain('family=Anton');
+    expect(html).not.toContain('Courier+Prime');
+  });
+
+  it('primary-colored text meets AA on the soft tint', async () => {
+    const css = await read('src/styles/app.css');
+    expect(css).not.toMatch(/color: var\(--primary\);/);
+    const tok = (n: string) => new RegExp(n + ': (#[0-9A-Fa-f]{6});').exec(css)![1];
+    const [hi, lo] = [lum(tok('--primary-soft')), lum(tok('--primary-text'))];
+    expect((hi + 0.05) / (lo + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('placed sticker emoji fills its button', async () => {
+    const css = await read('src/styles/app.css');
+    expect(css).toMatch(/\.placed-sticker img \{[^}]*width: 100%;[^}]*height: 100%;/);
+  });
+
+  it('output caption colors meet AA on each style background', async () => {
+    const { STYLE_META } = await import('../domain/render');
+    const bgs: Record<string, string[]> = {
+      seoul: ['#FFFFFF'],
+      y2k: ['#AEB8CC', '#F9FAFD'],
+      film: ['#121212'],
+      scrapbook: ['#E7D3B8'],
+      pastel: ['#FFE1EC', '#E6E4FF'],
+      night: ['#0B0B12'],
+      editorial: ['#ECE7DC'],
+      noir: ['#141412'],
+      contact: ['#111111'],
+    };
+    for (const [id, list] of Object.entries(bgs)) {
+      const meta = STYLE_META[id as keyof typeof STYLE_META];
+      for (const bg of list) {
+        for (const fg of [meta.ink, meta.muted]) {
+          const [a, b] = [lum(bg), lum(fg)].sort((x, y) => y - x);
+          expect((a + 0.05) / (b + 0.05), id + ' ' + fg + ' on ' + bg).toBeGreaterThanOrEqual(4.5);
+        }
       }
     }
   });
 
-  it('applies unique filters (dreamy, film, golden, cyber) on image data', () => {
-    for (const f of ['dreamy', 'film', 'golden', 'cyber'] as const) {
-      const { ctx, spy } = createStubCtx();
-      applyFilter(ctx, f, 2, 1);
-      expect(spy.getImageData).toHaveBeenCalledWith(0, 0, 2, 1);
-      expect(spy.putImageData).toHaveBeenCalled();
-    }
+  it('ink and muted text meet AA on paper', async () => {
+    const css = await read('src/styles/app.css');
+    const tok = (n: string) => new RegExp(n + ': (#[0-9A-Fa-f]{6});').exec(css)![1];
+    for (const n of ['--ink', '--muted']) expect((lum(tok('--paper')) + 0.05) / (lum(tok(n)) + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
-});
 
-describe('retro theme', () => {
-  it('retro tokens are applied', async () => {
-    const { readFileSync } = (await import('node:fs' as string)) as { readFileSync: (p: string, e: string) => string };
-    const css = readFileSync('src/styles/app.css', 'utf8');
-    for (const s of ['--primary: #C0392B', '--canvas: #F5EBE0', '--surface: #FFF9F2', '--ink: #2C3E50', 'Courier Prime']) {
-      expect(css).toContain(s);
+  it('primary gradient stops meet AA with white', async () => {
+    const css = await read('src/styles/app.css');
+    for (const name of ['--primary', '--primary-2']) {
+      const hex = new RegExp(name + ': (#[0-9A-Fa-f]{6});').exec(css)![1];
+      expect((1.05 / (lum(hex) + 0.05))).toBeGreaterThanOrEqual(4.5);
     }
-    for (const s of ['#6D28D9', '#5B21B6', 'backdrop-filter']) {
-      expect(css).not.toContain(s);
-    }
-    const html = readFileSync('index.html', 'utf8');
-    expect(html).toContain('Courier+Prime');
-    expect(html).not.toContain('Space+Grotesk');
   });
 });
 

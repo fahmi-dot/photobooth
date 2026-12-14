@@ -3,51 +3,39 @@ export type CaptureMode = 'single' | 'strip' | 'ldr';
 export type ShotCount = 1 | 2 | 3 | 4;
 export type StripLayout = 'strip' | 'grid';
 export type Facing = 'user' | 'environment';
-export type FilterId =
-  | 'normal'
-  | 'bw'
-  | 'sepia'
-  | 'vintage'
-  | 'bright'
-  | 'warm'
-  | 'cool'
-  | 'dramatic'
-  | 'dreamy'
-  | 'film'
-  | 'golden'
-  | 'cyber';
-export type ThemeId = 'classic' | 'colorful' | 'minimal' | 'festival' | 'pastel' | 'neon';
-export type BorderStyle = 'solid' | 'double' | 'dashed' | 'polaroid' | 'none';
-export type BorderWidth = 'thin' | 'medium' | 'thick';
-export type FramePattern = 'plain' | 'dots' | 'confetti' | 'stripes' | 'hearts' | 'stars' | 'checker';
-export type FrameOverlayId =
-  | 'none'
-  | 'filmstrip'
-  | 'tape'
-  | 'stamp'
-  | 'magazine'
-  | 'viewfinder'
-  | 'floral'
-  | 'kawaii'
-  | 'arcade'
-  | 'collage';
-export type CaptionFontStyle = 'modern' | 'serif' | 'mono';
+export type FilterId = 'normal' | 'warm' | 'cool' | 'bw' | 'film' | 'flash';
+export type ThemeId = 'seoul' | 'y2k' | 'film' | 'scrapbook' | 'pastel' | 'night' | 'editorial' | 'noir' | 'contact';
+export type CaptionFontStyle = 'hand' | 'bold' | 'type';
 export type OutputFormat = 'png' | 'jpeg';
 
 export type StickerId =
-  | 'sparkle'
-  | 'heart'
-  | 'crown'
-  | 'glasses'
-  | 'party'
+  | 'circle'
+  | 'arrow'
   | 'star'
-  | 'ribbon'
+  | 'heart'
+  | 'sparkle'
+  | 'underline'
+  | 'burst'
+  | 'smile'
+  | 'crown'
+  | 'bolt'
   | 'flower'
-  | 'cekrek';
+  | 'cloud'
+  | 'swirl'
+  | 'exclaim'
+  | 'corners'
+  | 'zigzag'
+  | 'eyes'
+  | 'camera';
+
+export type StickerColor = 'black' | 'white' | 'lime';
 
 export type StickerPlacement = {
   uid: string;
-  stickerId: StickerId;
+  /** drawing = made on the Coret board; its image is in src */
+  stickerId: StickerId | 'drawing';
+  src?: string;
+  color: StickerColor;
   x: number;
   y: number;
   scale: number;
@@ -65,15 +53,8 @@ export type PhotoSlot = {
 export type EditState = {
   filter: FilterId;
   theme: ThemeId;
-  borderStyle: BorderStyle;
-  borderColor: string;
-  borderWidth: BorderWidth;
-  roundedCorners: boolean;
-  pattern: FramePattern;
-  frameOverlay: FrameOverlayId;
   stickers: StickerPlacement[];
   text: string;
-  textColor: string;
   fontStyle: CaptionFontStyle;
   includeDate: boolean;
   dateText: string;

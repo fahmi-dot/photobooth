@@ -1,11 +1,8 @@
+import { stickerDefaultColor } from './stickers';
 import type {
-  BorderStyle,
-  BorderWidth,
   CaptionFontStyle,
   CaptureMode,
   FilterId,
-  FrameOverlayId,
-  FramePattern,
   OutputFormat,
   PhotoSlot,
   Screen,
@@ -19,18 +16,6 @@ import type {
 export const today = (): string => {
   const d = new Date();
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-};
-
-export const THEME_DEFAULTS: Record<
-  ThemeId,
-  { borderColor: string; borderStyle: BorderStyle; pattern: FramePattern; textColor: string }
-> = {
-  classic: { borderColor: '#17202A', borderStyle: 'double', pattern: 'plain', textColor: '#17202A' },
-  colorful: { borderColor: '#EF476F', borderStyle: 'solid', pattern: 'dots', textColor: '#17202A' },
-  minimal: { borderColor: '#D0D5DD', borderStyle: 'solid', pattern: 'plain', textColor: '#17202A' },
-  festival: { borderColor: '#FB8500', borderStyle: 'double', pattern: 'confetti', textColor: '#17202A' },
-  pastel: { borderColor: '#A78BFA', borderStyle: 'polaroid', pattern: 'dots', textColor: '#3B0764' },
-  neon: { borderColor: '#22D3EE', borderStyle: 'double', pattern: 'stripes', textColor: '#F8FAFC' },
 };
 
 const newId = (prefix: string) =>
@@ -50,17 +35,10 @@ export const initialState = (): SessionState => ({
   roomCode: '',
   edits: {
     filter: 'normal',
-    theme: 'classic',
-    borderStyle: THEME_DEFAULTS.classic.borderStyle,
-    borderColor: THEME_DEFAULTS.classic.borderColor,
-    borderWidth: 'medium',
-    roundedCorners: true,
-    pattern: THEME_DEFAULTS.classic.pattern,
-    frameOverlay: 'none',
+    theme: 'seoul',
     stickers: [],
     text: '',
-    textColor: THEME_DEFAULTS.classic.textColor,
-    fontStyle: 'modern',
+    fontStyle: 'bold',
     includeDate: false,
     dateText: today(),
   },
@@ -80,38 +58,14 @@ export type Action =
   | { type: 'ldrComplete'; mine: PhotoSlot[]; theirs: PhotoSlot[] }
   | { type: 'filter'; value: FilterId }
   | { type: 'theme'; value: ThemeId }
-  | { type: 'borderStyle'; value: BorderStyle }
-  | { type: 'borderColor'; value: string }
-  | { type: 'borderWidth'; value: BorderWidth }
-  | { type: 'roundedCorners'; value: boolean }
-  | { type: 'pattern'; value: FramePattern }
-  | { type: 'frameOverlay'; value: FrameOverlayId }
   | { type: 'addSticker'; stickerId: StickerId }
   | { type: 'updateSticker'; uid: string; patch: Partial<Omit<StickerPlacement, 'uid' | 'stickerId'>> }
   | { type: 'removeSticker'; uid: string }
   | { type: 'clearStickers' }
+  | { type: 'addDrawing'; src: string }
   | { type: 'text'; value: string }
-  | { type: 'textColor'; value: string }
   | { type: 'fontStyle'; value: CaptionFontStyle }
   | { type: 'date'; value: boolean }
-  | {
-      type: 'applyPreset';
-      patch: Partial<
-        Pick<
-          SessionState['edits'],
-          | 'filter'
-          | 'theme'
-          | 'borderStyle'
-          | 'borderColor'
-          | 'borderWidth'
-          | 'roundedCorners'
-          | 'pattern'
-          | 'frameOverlay'
-          | 'textColor'
-          | 'fontStyle'
-        >
-      >;
-    }
   | { type: 'resetEdits' }
   | { type: 'format'; value: OutputFormat }
   | { type: 'error'; value: string | null }
@@ -197,38 +151,17 @@ export function reducer(s: SessionState, a: Action): SessionState {
     }
     case 'filter':
       return { ...s, edits: { ...s.edits, filter: a.value } };
-    case 'theme': {
-      const defaults = THEME_DEFAULTS[a.value];
-      return {
-        ...s,
-        edits: {
-          ...s.edits,
-          theme: a.value,
-          borderColor: defaults.borderColor,
-          borderStyle: defaults.borderStyle,
-          pattern: defaults.pattern,
-          textColor: defaults.textColor,
-        },
-      };
-    }
-    case 'borderStyle':
-      return { ...s, edits: { ...s.edits, borderStyle: a.value } };
-    case 'borderColor':
-      return { ...s, edits: { ...s.edits, borderColor: a.value } };
-    case 'borderWidth':
-      return { ...s, edits: { ...s.edits, borderWidth: a.value } };
-    case 'roundedCorners':
-      return { ...s, edits: { ...s.edits, roundedCorners: a.value } };
-    case 'pattern':
-      return { ...s, edits: { ...s.edits, pattern: a.value } };
-    case 'frameOverlay':
-      return { ...s, edits: { ...s.edits, frameOverlay: a.value } };
-    case 'addSticker': {
+    case 'theme':
+      return { ...s, edits: { ...s.edits, theme: a.value } };
+    case 'addSticker':
+    case 'addDrawing': {
       if (s.edits.stickers.length >= 16) return s;
       const offset = (s.edits.stickers.length % 5) * 0.06 - 0.12;
       const next: StickerPlacement = {
         uid: newId('stk'),
-        stickerId: a.stickerId,
+        ...(a.type === 'addSticker'
+          ? { stickerId: a.stickerId, color: stickerDefaultColor(a.stickerId) }
+          : { stickerId: 'drawing' as const, src: a.src, color: 'black' as const }),
         x: clamp(0.5 + offset, 0.12, 0.88),
         y: clamp(0.45 + (s.edits.stickers.length % 3) * 0.06 - 0.06, 0.12, 0.88),
         scale: 1,
@@ -255,6 +188,7 @@ export function reducer(s: SessionState, a: Action): SessionState {
                   y: a.patch.y !== undefined ? clamp(a.patch.y, 0.05, 0.95) : item.y,
                   scale: a.patch.scale !== undefined ? clamp(a.patch.scale, 0.5, 2.2) : item.scale,
                   rotation: a.patch.rotation !== undefined ? clamp(a.patch.rotation, -180, 180) : item.rotation,
+                  color: a.patch.color ?? item.color,
                 }
               : item,
           ),
@@ -284,20 +218,10 @@ export function reducer(s: SessionState, a: Action): SessionState {
           text: Array.from(a.value).slice(0, 80).join(''),
         },
       };
-    case 'textColor':
-      return { ...s, edits: { ...s.edits, textColor: a.value } };
     case 'fontStyle':
       return { ...s, edits: { ...s.edits, fontStyle: a.value } };
     case 'date':
       return { ...s, edits: { ...s.edits, includeDate: a.value } };
-    case 'applyPreset':
-      return {
-        ...s,
-        edits: {
-          ...s.edits,
-          ...a.patch,
-        },
-      };
     case 'resetEdits':
       return {
         ...s,

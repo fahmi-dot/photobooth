@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FRAME_OVERLAYS } from '../domain/frameOverlays';
 import { canvasToBlob, renderLdrStrip, renderPhoto, renderStrip } from '../domain/render';
 import type { Action } from '../domain/session';
 import type { PhotoSlot, SessionState } from '../domain/types';
@@ -158,8 +157,6 @@ export const ResultScreen: React.FC<Props> = ({
     }
   };
 
-  const overlayLabel = FRAME_OVERLAYS.find((o) => o.id === s.edits.frameOverlay)?.label;
-
   // Kiosk: idle Result screen returns to Beranda so the next visitor never sees this photo.
   const idle = useIdleReset({
     timeoutMs: 60000,
@@ -225,20 +222,12 @@ export const ResultScreen: React.FC<Props> = ({
               <SparklesIcon size={14} />
               <span>Siap disimpan &amp; dibagikan!</span>
             </span>
-            {s.edits.frameOverlay && s.edits.frameOverlay !== 'none' && overlayLabel && (
-              <span className="meta-pill accent-pill">Overlay: {overlayLabel}</span>
-            )}
-            {s.edits.stickers.length > 0 && (
-              <span className="meta-pill">{s.edits.stickers.length} stiker terpasang</span>
-            )}
           </div>
           <p className="privacy-note">
             <LockIcon size={15} />
             <span>Foto tersimpan lokal di perangkat ini.</span>
           </p>
           <div className="result-stage">
-            <div className="printer-slot" aria-hidden="true" />
-            <div className="printer-output">
             {renderFailed ? (
               <div className="render-error" role="alert">
                 <p>Pratinjau belum dapat dibuat. Coba lagi.</p>
@@ -253,7 +242,6 @@ export const ResultScreen: React.FC<Props> = ({
                 Menyiapkan hasil…
               </p>
             )}
-            </div>
           </div>
         </div>
 
