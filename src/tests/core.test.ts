@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { initialState, reducer, complete, validRoute } from '../domain/session';
+import { applyFilter, drawBackground, drawStickers, drawTheme, STYLE_META, stripGeometry } from '../domain/render';
+import { STICKERS, stickerUrl } from '../domain/stickers';
+import { drawingSvg } from '../domain/drawing';
+import type { ThemeId } from '../domain/types';
+import { genRoomCode, mapPeerError, normalizeRoomCode, PEER_PREFIX } from '../domain/ldr';
 import { runCountdown, type CountdownEvent } from '../domain/countdown';
 import { mapCameraError } from '../domain/camera';
 import type { PhotoSlot } from '../domain/types';
@@ -64,11 +69,131 @@ describe('session', () => {
   it('restart clears session', () => {
     let s = reducer(initialState(), { type: 'mode', mode: 'strip' });
     s = reducer(s, { type: 'photo', slot: 0, photo: makeSlot('1') });
+    s = reducer(s, { type: 'addSticker', stickerId: 'sparkle' });
     const reset = reducer(s, { type: 'restart' });
     expect(reset.screen).toBe('home');
     expect(reset.mode).toBe('single');
     expect(reset.slots).toEqual([null]);
+    expect(reset.edits.stickers).toEqual([]);
     expect(reset.finalized).toBe(false);
+  });
+
+  it('sticker gets its design color and can switch to white or black', () => {
+    let s = reducer(initialState(), { type: 'addSticker', stickerId: 'circle' });
+    expect(s.edits.stickers[0].color).toBe('lime');
+    s = reducer(s, { type: 'addSticker', stickerId: 'arrow' });
+    expect(s.edits.stickers[1].color).toBe('black');
+    const uid = s.edits.stickers[0].uid;
+    s = reducer(s, { type: 'updateSticker', uid, patch: { color: 'white' } });
+    expect(s.edits.stickers[0].color).toBe('white');
+  });
+
+  it('a drawing becomes a movable sticker carrying its own image', () => {
+    const s = reducer(initialState(), { type: 'addDrawing', src: 'data:image/png;base64,AAA' });
+    expect(s.edits.stickers).toHaveLength(1);
+    expect(s.edits.stickers[0].stickerId).toBe('drawing');
+    expect(s.edits.stickers[0].src).toBe('data:image/png;base64,AAA');
+    expect(s.edits.stickers[0].scale).toBe(1);
+  });
+
+  it('drawingSvg is null for an empty board', () => {
+    expect(drawingSvg([], 1)).toBeNull();
+  });
+
+  it('drawingSvg crops strokes to a square and draws them like the doodle stickers, with outline', () => {
+    const svg = drawingSvg(
+      [
+        { color: 'black', width: 12, points: [[100, 100], [200, 150]] },
+        { color: 'white', width: 6, points: [[120, 160], [130, 170]] },
+      ],
+      4,
+    )!;
+    const [, , vw, vh] = /viewBox="([\d.-]+) ([\d.-]+) ([\d.]+) ([\d.]+)"/.exec(svg)!.slice(1).map(Number).map((n, i, a) => (i < 2 ? n : a[i]));
+    expect(vw).toBe(vh);
+    expect(vw).toBeGreaterThan(100);
+    expect(svg).toContain('d="M100 100 L200 150"');
+    expect(svg).toContain('feDisplacementMap');
+    expect(svg).toContain('stroke="#161614" stroke-width="12"');
+    expect(svg).toContain('stroke="#FFFFFF" stroke-width="6"');
+    // outline under each line: paper under black, ink under white
+    expect(svg).toMatch(/stroke="#ECE7DC" stroke-width="26.4"/);
+    expect(svg).toMatch(/stroke="#161614" stroke-width="13.2"/);
+  });
+
+  it('adds, updates with clamping, and removes stickers', () => {
+    let s = reducer(initialState(), { type: 'addSticker', stickerId: 'heart' });
+    expect(s.edits.stickers).toHaveLength(1);
+    const uid = s.edits.stickers[0].uid;
+
+    s = reducer(s, { type: 'updateSticker', uid, patch: { x: 2, y: -1, scale: 5, rotation: 25 } });
+    expect(s.edits.stickers[0].x).toBe(0.95);
+    expect(s.edits.stickers[0].y).toBe(0.05);
+    expect(s.edits.stickers[0].scale).toBe(2.2);
+    expect(s.edits.stickers[0].rotation).toBe(25);
+
+    s = reducer(s, { type: 'removeSticker', uid });
+    expect(s.edits.stickers).toHaveLength(0);
+
+    s = reducer(s, { type: 'addSticker', stickerId: 'sparkle' });
+    s = reducer(s, { type: 'addSticker', stickerId: 'flower' });
+    expect(s.edits.stickers).toHaveLength(2);
+    s = reducer(s, { type: 'clearStickers' });
+    expect(s.edits.stickers).toHaveLength(0);
+  });
+
+  it('theme action sets only theme', () => {
+    let s = reducer(initialState(), { type: 'filter', value: 'warm' });
+    s = reducer(s, { type: 'theme', value: 'y2k' });
+    expect(s.edits.theme).toBe('y2k');
+    expect(s.edits.filter).toBe('warm');
+  });
+
+  it('fontStyle and resetEdits keep photos', () => {
+    let s = reducer(initialState(), { type: 'photo', slot: 0, photo: makeSlot('p1') });
+    s = reducer(s, { type: 'fontStyle', value: 'hand' });
+    s = reducer(s, { type: 'theme', value: 'night' });
+    s = reducer(s, { type: 'text', value: 'Malam Seru' });
+    expect(s.edits.fontStyle).toBe('hand');
+    s = reducer(s, { type: 'resetEdits' });
+    expect(s.edits.fontStyle).toBe('bold');
+    expect(s.edits.theme).toBe('seoul');
+    expect(s.edits.filter).toBe('normal');
+    expect(s.edits.text).toBe('');
+    expect(s.slots[0]?.id).toBe('p1');
+  });
+
+  it('handles LDR mode, roomCode, ldrComplete, and route guards', () => {
+    let s = reducer(initialState(), { type: 'mode', mode: 'ldr' });
+    expect(s.shotCount).toBe(4);
+    expect(s.slots).toHaveLength(4);
+    expect(s.partnerSlots).toHaveLength(4);
+    expect(complete(s)).toBe(false);
+    expect(validRoute('ldr', s, false)).toBe(false);
+    expect(validRoute('ldr', s, true)).toBe(true);
+
+    s = reducer(s, { type: 'roomCode', value: 'ab-12!cd9' });
+    expect(s.roomCode).toBe('AB12CD');
+
+    const mine = [makeSlot('m1'), makeSlot('m2')];
+    const theirs = [makeSlot('t1'), makeSlot('t2')];
+    s = reducer(s, { type: 'ldrComplete', mine, theirs });
+    expect(s.shotCount).toBe(2);
+    expect(complete(s)).toBe(true);
+    expect(s.edits.text).toBe('Kita, walau jauh ♥');
+    expect(s.edits.includeDate).toBe(true);
+    expect(validRoute('preview', s)).toBe(true);
+  });
+});
+
+describe('ldr helpers', () => {
+  it('generates 6-char room codes, normalizes input, and maps PeerJS errors', () => {
+    const code = genRoomCode();
+    expect(code).toMatch(/^[A-Z2-9]{6}$/);
+    expect(PEER_PREFIX).toBe('pbooth-ldr-');
+    expect(normalizeRoomCode(' a1b-2c3d ')).toBe('A1B2C3');
+    expect(mapPeerError('peer-unavailable')).toContain('Room tidak ditemukan');
+    expect(mapPeerError('network')).toContain('PeerJS');
+    expect(mapPeerError('browser-incompatible')).toContain('WebRTC');
   });
 });
 
@@ -119,19 +244,306 @@ describe('camera error mapping', () => {
   it('maps permission, missing camera, in-use camera, and unexpected errors to Indonesian messages', () => {
     expect(mapCameraError(new DOMException('denied', 'NotAllowedError'))).toEqual({
       kind: 'permission-denied',
+      title: 'Izin kamera diperlukan',
       message: 'Kami perlu izin kamera untuk memotret. Izinkan kamera di pengaturan browser, lalu coba lagi.',
     });
     expect(mapCameraError(new DOMException('missing', 'NotFoundError'))).toEqual({
       kind: 'no-camera',
+      title: 'Kamera tidak ditemukan',
       message: 'Kamera tidak ditemukan di perangkat ini.',
     });
     expect(mapCameraError(new DOMException('busy', 'NotReadableError'))).toEqual({
       kind: 'camera-init',
+      title: 'Kamera sedang digunakan',
       message: 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi tersebut, lalu coba lagi.',
     });
     expect(mapCameraError(new Error('unknown'))).toEqual({
       kind: 'unexpected',
+      title: 'Kamera bermasalah',
       message: 'Terjadi masalah. Coba lagi atau kembali ke Beranda.',
     });
+  });
+});
+
+describe('filters', () => {
+  function createStubCtx() {
+    const grad = { addColorStop: vi.fn() };
+    const imageData = { data: new Uint8ClampedArray([100, 140, 180, 255, 40, 80, 120, 255]) };
+    const ctx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      drawImage: vi.fn(),
+      rotate: vi.fn(),
+      beginPath: vi.fn(),
+      closePath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      quadraticCurveTo: vi.fn(),
+      ellipse: vi.fn(),
+      setLineDash: vi.fn(),
+      measureText: vi.fn(() => ({ width: 10 })),
+      bezierCurveTo: vi.fn(),
+      arc: vi.fn(),
+      rect: vi.fn(),
+      roundRect: vi.fn(),
+      fill: vi.fn(),
+      stroke: vi.fn(),
+      clip: vi.fn(),
+      fillRect: vi.fn(),
+      strokeRect: vi.fn(),
+      fillText: vi.fn(),
+      createLinearGradient: vi.fn(() => grad),
+      createRadialGradient: vi.fn(() => grad),
+      getImageData: vi.fn(() => imageData),
+      putImageData: vi.fn(),
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      lineCap: 'butt',
+      font: '',
+      textAlign: 'left',
+      textBaseline: 'alphabetic',
+      shadowColor: '',
+      shadowBlur: 0,
+      shadowOffsetY: 0,
+    };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, spy: ctx, imageData };
+  }
+
+  it('draws every style without throwing', () => {
+    const ids = Object.keys(STYLE_META) as ThemeId[];
+    expect(ids.sort()).toEqual(['contact', 'editorial', 'film', 'night', 'noir', 'pastel', 'scrapbook', 'seoul', 'y2k']);
+    for (const t of ids) {
+      const { ctx, spy } = createStubCtx();
+      expect(() => drawBackground(ctx, t, 720, 960)).not.toThrow();
+      expect(() => drawTheme(ctx, t, 720, 960)).not.toThrow();
+      expect(spy.save).toHaveBeenCalled();
+    }
+  });
+
+  it('sticker color changes line and halo: white line sits on a dark halo', () => {
+    const black = decodeURIComponent(stickerUrl('arrow', 'black'));
+    const white = decodeURIComponent(stickerUrl('arrow', 'white'));
+    const lime = decodeURIComponent(stickerUrl('arrow', 'lime'));
+    expect(black).toContain('stroke="#161614" stroke-width="5"');
+    expect(black).toContain('stroke="#ECE7DC"');
+    expect(white).toContain('stroke="#FFFFFF" stroke-width="5"');
+    expect(white).toContain('stroke="#161614" stroke-width="11"');
+    expect(lime).toContain('stroke="#A3E635" stroke-width="5"');
+  });
+
+  it('doodles look hand-drawn: each has its own wobble seed and a sketchy second pass', () => {
+    const seeds = STICKERS.map((s) => /seed="(\d+)"/.exec(stickerUrl(s.id, 'black') && decodeURIComponent(stickerUrl(s.id, 'black')))?.[1]);
+    expect(seeds.every(Boolean)).toBe(true);
+    expect(new Set(seeds).size).toBe(18);
+    for (const s of STICKERS) {
+      const svg = decodeURIComponent(stickerUrl(s.id, 'black'));
+      expect(svg).toContain('feDisplacementMap');
+      expect(svg).toMatch(/transform="rotate\(/);
+    }
+  });
+
+  it('18 unique doodle line stickers, each black or lime by default', () => {
+    expect(STICKERS).toHaveLength(18);
+    expect(new Set(STICKERS.map((s) => s.id)).size).toBe(18);
+    for (const s of STICKERS) {
+      expect(['black', 'lime']).toContain(s.color);
+      const svg = decodeURIComponent(stickerUrl(s.id, s.color).split(',').slice(1).join(','));
+      expect(svg).toMatch(/^<svg[^>]* width="100" height="100" viewBox="0 0 100 100"/);
+      expect(svg).toContain('fill="none"');
+      expect(stickerUrl(s.id, s.color).startsWith('data:image/svg+xml')).toBe(true);
+    }
+  });
+
+  it('draws each loaded sticker image at its position and skips missing ones', () => {
+    const { ctx, spy } = createStubCtx();
+    const img = {} as HTMLImageElement;
+    const e = {
+      ...initialState().edits,
+      stickers: [
+        { uid: 'a', stickerId: 'circle' as const, color: 'lime' as const, x: 0.5, y: 0.25, scale: 1, rotation: 0 },
+        { uid: 'b', stickerId: 'bolt' as const, color: 'black' as const, x: 0.1, y: 0.1, scale: 1, rotation: 0 },
+      ],
+    };
+    drawStickers(ctx, e, 800, 600, [img, null]);
+    const s = 600 * 0.14;
+    expect(spy.translate).toHaveBeenCalledWith(400, 150);
+    expect(spy.drawImage).toHaveBeenCalledTimes(1);
+    expect(spy.drawImage).toHaveBeenCalledWith(img, -s / 2, -s / 2, s, s);
+  });
+
+  it('each filter changes a pixel in its own way', () => {
+    const outputs = new Set<string>();
+    for (const f of ['warm', 'cool', 'bw', 'film', 'flash'] as const) {
+      const { ctx, imageData } = createStubCtx();
+      applyFilter(ctx, f, 2, 1);
+      outputs.add(Array.from(imageData.data.slice(0, 3)).join(','));
+    }
+    expect(outputs.size).toBe(5);
+    expect(outputs.has('100,140,180')).toBe(false);
+  });
+});
+
+describe('editorial theme', () => {
+  const read = async (p: string) => {
+    const { readFileSync } = (await import('node:fs' as string)) as { readFileSync: (p: string, e: string) => string };
+    return readFileSync(p, 'utf8');
+  };
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+
+  it('editorial tokens are applied', async () => {
+    const css = await read('src/styles/app.css');
+    for (const s of ['--paper: #ECE7DC', '--lime: #A3E635', '--ink: #161614', 'Anton']) expect(css).toContain(s);
+    for (const s of ['backdrop-filter', 'mesh-drift', '--glass:']) expect(css).not.toContain(s);
+    for (const s of ['Courier Prime', '4px 4px 0', 'kiosk-curtain', 'printer-slot']) expect(css).not.toContain(s);
+    const html = await read('index.html');
+    expect(html).toContain('Caveat');
+    expect(html).toContain('family=Anton');
+    expect(html).not.toContain('Courier+Prime');
+  });
+
+  it('primary-colored text meets AA on the soft tint', async () => {
+    const css = await read('src/styles/app.css');
+    expect(css).not.toMatch(/color: var\(--primary\);/);
+    const tok = (n: string) => new RegExp(n + ': (#[0-9A-Fa-f]{6});').exec(css)![1];
+    const [hi, lo] = [lum(tok('--primary-soft')), lum(tok('--primary-text'))];
+    expect((hi + 0.05) / (lo + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('placed sticker emoji fills its button', async () => {
+    const css = await read('src/styles/app.css');
+    expect(css).toMatch(/\.placed-sticker img \{[^}]*width: 100%;[^}]*height: 100%;/);
+  });
+
+  it('output caption colors meet AA on each style background', async () => {
+    const { STYLE_META } = await import('../domain/render');
+    const bgs: Record<string, string[]> = {
+      seoul: ['#FFFFFF'],
+      y2k: ['#AEB8CC', '#F9FAFD'],
+      film: ['#121212'],
+      scrapbook: ['#E7D3B8'],
+      pastel: ['#FFE1EC', '#E6E4FF'],
+      night: ['#0B0B12'],
+      editorial: ['#ECE7DC'],
+      noir: ['#141412'],
+      contact: ['#111111'],
+    };
+    for (const [id, list] of Object.entries(bgs)) {
+      const meta = STYLE_META[id as keyof typeof STYLE_META];
+      for (const bg of list) {
+        for (const fg of [meta.ink, meta.muted]) {
+          const [a, b] = [lum(bg), lum(fg)].sort((x, y) => y - x);
+          expect((a + 0.05) / (b + 0.05), id + ' ' + fg + ' on ' + bg).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
+
+  it('ink and muted text meet AA on paper', async () => {
+    const css = await read('src/styles/app.css');
+    const tok = (n: string) => new RegExp(n + ': (#[0-9A-Fa-f]{6});').exec(css)![1];
+    for (const n of ['--ink', '--muted']) expect((lum(tok('--paper')) + 0.05) / (lum(tok(n)) + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('primary gradient stops meet AA with white', async () => {
+    const css = await read('src/styles/app.css');
+    for (const name of ['--primary', '--primary-2']) {
+      const hex = new RegExp(name + ': (#[0-9A-Fa-f]{6});').exec(css)![1];
+      expect((1.05 / (lum(hex) + 0.05))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+describe('strip layout', () => {
+  const four = () => reducer(reducer(initialState(), { type: 'mode', mode: 'strip' }), { type: 'count', count: 4 });
+
+  it('layout grid requires 4 shots', () => {
+    let s = reducer(four(), { type: 'layout', value: 'grid' });
+    expect(s.layout).toBe('grid');
+    s = reducer(s, { type: 'count', count: 3 });
+    expect(s.layout).toBe('strip');
+  });
+
+  it('layout grid ignored below 4 shots', () => {
+    const s3 = reducer(initialState(), { type: 'mode', mode: 'strip' });
+    expect(reducer(s3, { type: 'layout', value: 'grid' }).layout).toBe('strip');
+  });
+
+  it('mode change resets layout', () => {
+    const g = reducer(four(), { type: 'layout', value: 'grid' });
+    expect(reducer(g, { type: 'mode', mode: 'single' }).layout).toBe('strip');
+  });
+
+  it('count 4 keeps grid layout', () => {
+    const g = reducer(four(), { type: 'layout', value: 'grid' });
+    expect(reducer(g, { type: 'count', count: 4 }).layout).toBe('grid');
+  });
+});
+
+describe('stripGeometry', () => {
+  it('lays out a 2x2 grid', () => {
+    const g = stripGeometry(4, 'grid', 40, 24, 54);
+    expect(g.totalW).toBe(1384);
+    expect(g.totalH).toBe(1078);
+    expect(g.cells).toEqual([
+      { x: 40, y: 40 },
+      { x: 704, y: 40 },
+      { x: 40, y: 544 },
+      { x: 704, y: 544 },
+    ]);
+  });
+
+  it('keeps vertical strip math', () => {
+    const g = stripGeometry(3, 'strip', 40, 24, 54);
+    expect(g.totalW).toBe(720);
+    expect(g.totalH).toBe(1582);
+    expect(g.cells[2]).toEqual({ x: 40, y: 1048 });
+  });
+});
+
+describe('review fixes', () => {
+  it('retake keeps sessionId, restart changes it', () => {
+    const slot = (id: string): PhotoSlot => ({ id, blob: new Blob(['x']), capturedAt: 1, width: 1, height: 1 });
+    let s = reducer(initialState(), { type: 'photo', slot: 0, photo: slot('a') });
+    const id = s.sessionId;
+    expect(id).toBeTruthy();
+    s = reducer(s, { type: 'photo', slot: 0, photo: slot('b') });
+    expect(s.sessionId).toBe(id);
+    expect(reducer(s, { type: 'restart' }).sessionId).not.toBe(id);
+  });
+
+  it('idle warning bar meets AA contrast', async () => {
+    const { readFileSync } = (await import('node:fs' as string)) as { readFileSync: (p: string, e: string) => string };
+    const css = readFileSync('src/styles/app.css', 'utf8');
+    const block = css.slice(css.lastIndexOf('.idle-warning {'));
+    const tokens: Record<string, string> = {};
+    for (const m of css.matchAll(/(--[a-z-]+): (#[0-9A-Fa-f]{6});/g)) tokens[m[1]] ??= m[2];
+    const resolve = (v: string) => (v.startsWith('var(') ? tokens[v.slice(4, -1)] : v);
+    const bg = resolve(/\n  background: ([^;]+);/.exec(block)![1]);
+    const fg = resolve(/\n  color: ([^;]+);/.exec(block)![1]);
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [a, b] = [lum(bg), lum(fg)].sort((x, y) => y - x);
+    expect((a + 0.05) / (b + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('session id on new session', () => {
+  it('mode or count change starts a new sessionId', () => {
+    const s = initialState();
+    expect(reducer(s, { type: 'mode', mode: 'strip' }).sessionId).not.toBe(s.sessionId);
+    expect(reducer(s, { type: 'count', count: 4 }).sessionId).not.toBe(s.sessionId);
   });
 });

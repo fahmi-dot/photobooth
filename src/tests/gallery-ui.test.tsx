@@ -1,0 +1,176 @@
+// @vitest-environment jsdom
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+
+vi.mock('../domain/gallery', async (orig) => ({
+  ...(await orig<typeof import('../domain/gallery')>()),
+  listResults: vi.fn(async () => [
+    { id: 'new', createdAt: 2000, mode: 'single', blob: new Blob(['b']) },
+    { id: 'old', createdAt: 1000, mode: 'strip', blob: new Blob(['a']) },
+  ]),
+  deleteResult: vi.fn(async () => {}),
+  clearResults: vi.fn(async () => {}),
+}));
+
+import { PinDialog } from '../components/PinDialog';
+import { OperatorAccess } from '../components/OperatorAccess';
+import { GalleryScreen } from '../screens/GalleryScreen';
+import { deleteResult, setPin } from '../domain/gallery';
+import { initialState, validRoute } from '../domain/session';
+
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let root: Root | null = null;
+let container: HTMLDivElement | null = null;
+
+async function mount(node: React.ReactElement) {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+  await act(async () => root!.render(node));
+  return container;
+}
+
+function type(input: HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+  act(() => {
+    setter.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+async function submit(el: HTMLElement) {
+  await act(async () => {
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  URL.createObjectURL = vi.fn(() => 'blob:x');
+  URL.revokeObjectURL = vi.fn();
+});
+afterEach(() => {
+  act(() => root?.unmount());
+  container?.remove();
+  root = null;
+  container = null;
+});
+
+describe('PinDialog', () => {
+  it('pin dialog set mode rejects mismatch', async () => {
+    const onSuccess = vi.fn();
+    const el = await mount(<PinDialog mode="set" onSuccess={onSuccess} onCancel={() => {}} />);
+    const [pin, confirm] = Array.from(el.querySelectorAll('input'));
+    type(pin, '1234');
+    type(confirm, '1235');
+    await submit(el);
+    expect(el.textContent).toContain('PIN tidak sama.');
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it('pin dialog set mode rejects short pin', async () => {
+    const el = await mount(<PinDialog mode="set" onSuccess={() => {}} onCancel={() => {}} />);
+    const [pin, confirm] = Array.from(el.querySelectorAll('input'));
+    type(pin, '123');
+    type(confirm, '123');
+    await submit(el);
+    expect(el.textContent).toContain('PIN harus 4–6 angka.');
+  });
+
+  it('pin dialog enter mode rejects wrong pin', async () => {
+    await setPin('2468');
+    const onSuccess = vi.fn();
+    const el = await mount(<PinDialog mode="enter" onSuccess={onSuccess} onCancel={() => {}} />);
+    const input = el.querySelector('input')!;
+    type(input, '1111');
+    await submit(el);
+    expect(el.textContent).toContain('PIN salah.');
+    expect(onSuccess).not.toHaveBeenCalled();
+    type(input, '2468');
+    await submit(el);
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('OperatorAccess', () => {
+  it('Ctrl+Shift+G opens pin dialog', async () => {
+    const el = await mount(
+      <OperatorAccess onUnlock={() => {}}>
+        <strong>OUR.SHOOTS</strong>
+      </OperatorAccess>,
+    );
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'G', ctrlKey: true, shiftKey: true }));
+    });
+    expect(el.querySelector('[role="dialog"]')?.textContent).toContain('Galeri Operator');
+  });
+
+  it('long-press 3s opens pin dialog, short press does not', async () => {
+    vi.useFakeTimers();
+    const el = await mount(
+      <OperatorAccess onUnlock={() => {}}>
+        <strong>OUR.SHOOTS</strong>
+      </OperatorAccess>,
+    );
+    const target = el.querySelector('[data-testid="brand-logo"]')!;
+    act(() => {
+      target.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      vi.advanceTimersByTime(1000);
+      target.dispatchEvent(new Event('pointerup', { bubbles: true }));
+      vi.advanceTimersByTime(3000);
+    });
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+    act(() => {
+      target.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      vi.advanceTimersByTime(3000);
+    });
+    expect(el.querySelector('[role="dialog"]')).not.toBeNull();
+    vi.useRealTimers();
+  });
+});
+
+describe('GalleryScreen', () => {
+  it('gallery lists items newest first and deletes after confirm', async () => {
+    const el = await mount(<GalleryScreen onClose={() => {}} />);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(el.textContent).toContain('2 foto');
+    const items = el.querySelectorAll('[data-gallery-id]');
+    expect(Array.from(items).map((i) => i.getAttribute('data-gallery-id'))).toEqual(['new', 'old']);
+    const del = Array.from(items[0].querySelectorAll('button')).find((b) => b.textContent?.includes('Hapus'))!;
+    act(() => del.click());
+    expect(deleteResult).not.toHaveBeenCalled();
+    const confirm = Array.from(el.querySelectorAll('[role="dialog"] button')).find((b) =>
+      b.textContent?.includes('Hapus'),
+    ) as HTMLButtonElement;
+    await act(async () => confirm.click());
+    expect(deleteResult).toHaveBeenCalledWith('new');
+  });
+
+  it('gallery closes after 60s idle', async () => {
+    vi.useFakeTimers();
+    const onClose = vi.fn();
+    await mount(<GalleryScreen onClose={onClose} />);
+    act(() => vi.advanceTimersByTime(59000));
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it('shows the security note', async () => {
+    const el = await mount(<GalleryScreen onClose={() => {}} />);
+    expect(el.textContent).toContain('Foto tersimpan tanpa enkripsi di browser perangkat ini.');
+  });
+
+  it('gallery not reachable from URL', () => {
+    expect(validRoute('gallery', initialState(), true)).toBe(false);
+  });
+});

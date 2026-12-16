@@ -1,10 +1,46 @@
-export type Screen = 'home' | 'capture' | 'preview' | 'result';
-export type CaptureMode = 'single' | 'strip';
-export type ShotCount = 1 | 3 | 4;
+export type Screen = 'home' | 'capture' | 'ldr' | 'preview' | 'result' | 'gallery';
+export type CaptureMode = 'single' | 'strip' | 'ldr';
+export type ShotCount = 1 | 2 | 3 | 4;
+export type StripLayout = 'strip' | 'grid';
 export type Facing = 'user' | 'environment';
-export type FilterId = 'normal' | 'bw' | 'sepia' | 'vintage' | 'bright';
-export type ThemeId = 'classic' | 'colorful' | 'minimal' | 'festival';
+export type FilterId = 'normal' | 'warm' | 'cool' | 'bw' | 'film' | 'flash';
+export type ThemeId = 'seoul' | 'y2k' | 'film' | 'scrapbook' | 'pastel' | 'night' | 'editorial' | 'noir' | 'contact';
+export type CaptionFontStyle = 'hand' | 'bold' | 'type';
 export type OutputFormat = 'png' | 'jpeg';
+
+export type StickerId =
+  | 'circle'
+  | 'arrow'
+  | 'star'
+  | 'heart'
+  | 'sparkle'
+  | 'underline'
+  | 'burst'
+  | 'smile'
+  | 'crown'
+  | 'bolt'
+  | 'flower'
+  | 'cloud'
+  | 'swirl'
+  | 'exclaim'
+  | 'corners'
+  | 'zigzag'
+  | 'eyes'
+  | 'camera';
+
+export type StickerColor = 'black' | 'white' | 'lime';
+
+export type StickerPlacement = {
+  uid: string;
+  /** drawing = made on the Coret board; its image is in src */
+  stickerId: StickerId | 'drawing';
+  src?: string;
+  color: StickerColor;
+  x: number;
+  y: number;
+  scale: number;
+  rotation: number;
+};
 
 export type PhotoSlot = {
   id: string;
@@ -17,7 +53,9 @@ export type PhotoSlot = {
 export type EditState = {
   filter: FilterId;
   theme: ThemeId;
+  stickers: StickerPlacement[];
   text: string;
+  fontStyle: CaptionFontStyle;
   includeDate: boolean;
   dateText: string;
 };
@@ -26,9 +64,14 @@ export type SessionState = {
   screen: Screen;
   mode: CaptureMode;
   shotCount: ShotCount;
+  layout: StripLayout;
+  sessionId: string;
   slots: Array<PhotoSlot | null>;
+  partnerSlots: Array<PhotoSlot | null>;
   activeSlot: number | null;
   facing: Facing;
+  countdownSeconds: 3 | 5;
+  roomCode: string;
   edits: EditState;
   outputFormat: OutputFormat;
   finalized: boolean;

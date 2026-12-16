@@ -6,6 +6,7 @@ import { initialState, reducer } from '../domain/session';
 import type { SessionState } from '../domain/types';
 import { HomeScreen } from '../screens/HomeScreen';
 import { CaptureScreen } from '../screens/CaptureScreen';
+import { LdrScreen } from '../screens/LdrScreen';
 import { PreviewEditScreen } from '../screens/PreviewEditScreen';
 import { ResultScreen } from '../screens/ResultScreen';
 
@@ -38,6 +39,29 @@ afterEach(() => {
 });
 
 describe('UI screens', () => {
+  it('home shows ready dot without curtain', () => {
+    const s = initialState();
+    const el = mount(<HomeScreen s={s} d={() => {}} nav={() => {}} fullscreen={() => {}} isFullscreen={false} />);
+    expect(el.querySelector('.kiosk-curtain')).toBeNull();
+    const lamp = el.querySelector('.ready-lamp');
+    expect(lamp).not.toBeNull();
+    expect(lamp!.getAttribute('aria-label') ?? '').toContain('Siap');
+  });
+
+  it('home shows collage choice only for 4 shots', () => {
+    let s = reducer(initialState(), { type: 'mode', mode: 'strip' });
+    const hasCollage = (el: HTMLElement) => el.textContent?.includes('Kolase 2x2') ?? false;
+    let el = mount(<HomeScreen s={s} d={() => {}} nav={() => {}} fullscreen={() => {}} isFullscreen={false} />);
+    expect(hasCollage(el)).toBe(false);
+    act(() => root!.unmount());
+    root = null;
+    container!.remove();
+    s = reducer(s, { type: 'count', count: 4 });
+    el = mount(<HomeScreen s={s} d={() => {}} nav={() => {}} fullscreen={() => {}} isFullscreen={false} />);
+    expect(hasCollage(el)).toBe(true);
+    expect(el.querySelectorAll('input[name="layout"]')).toHaveLength(2);
+  });
+
   it('switches mode and strip shot count cleanly on HomeScreen', () => {
     let lastNav: SessionState['screen'] | null = null;
 
@@ -59,7 +83,7 @@ describe('UI screens', () => {
 
     const el = mount(<Wrapper />);
     const radios = el.querySelectorAll<HTMLInputElement>('input[type="radio"][name="mode"]');
-    expect(radios).toHaveLength(2);
+    expect(radios).toHaveLength(3);
     expect(radios[0].checked).toBe(true);
     expect(el.querySelectorAll('input[name="shot-count"]')).toHaveLength(0);
 
@@ -82,6 +106,31 @@ describe('UI screens', () => {
       startBtn!.click();
     });
     expect(lastNav).toBe('capture');
+
+    act(() => {
+      radios[2].click();
+    });
+    const ldrBtn = Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes('Mulai foto LDR'));
+    expect(ldrBtn).toBeDefined();
+    act(() => {
+      ldrBtn!.click();
+    });
+    expect(lastNav).toBe('ldr');
+  });
+
+  it('capture strip frames are numbered', async () => {
+    const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
+    let s = reducer(initialState(), { type: 'mode', mode: 'strip' });
+    s = reducer(s, { type: 'photo', slot: 0, photo: slot });
+    s = { ...s, screen: 'capture' };
+    const el = mount(<CaptureScreen s={s} d={() => {}} nav={() => {}} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const tray = el.querySelector('.live-strip-tray');
+    expect(tray).not.toBeNull();
+    const labels = Array.from(el.querySelectorAll('.frame-no')).map((n) => n.textContent);
+    expect(labels).toEqual(['#01', '#02', '#03']);
   });
 
   it('shows no-camera error recovery without retry button when camera is unavailable', async () => {
@@ -99,6 +148,48 @@ describe('UI screens', () => {
     expect(alert?.textContent).toContain('Kamera tidak ditemukan di perangkat ini.');
     expect(alert?.textContent).toContain('Kembali ke Beranda');
     expect(alert?.textContent).not.toContain('Coba lagi');
+  });
+
+  it('result shows preview stage without printer slot', async () => {
+    const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
+    const s: SessionState = { ...initialState(), screen: 'result', slots: [slot] };
+    const el = mount(<ResultScreen s={s} d={() => {}} nav={() => {}} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const stage = el.querySelector('.result-stage');
+    expect(stage).not.toBeNull();
+    expect(stage?.querySelector('.printer-slot')).toBeNull();
+  });
+
+  it('editor has 4 tabs, gaya shows 9 styles and no border controls', async () => {
+    const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
+    const s: SessionState = { ...initialState(), screen: 'preview', slots: [slot] };
+    const el = mount(<PreviewEditScreen s={s} d={() => {}} nav={() => {}} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const tabs = Array.from(el.querySelectorAll('[role="tab"]')).map((t) => t.textContent?.trim());
+    expect(tabs).toEqual(['Gaya', 'Coret', 'Stiker', 'Teks']);
+    const panel = el.querySelector('[role="tabpanel"]')!;
+    expect(panel.querySelectorAll('button[aria-pressed]')).toHaveLength(9);
+    expect(el.textContent).not.toContain('Ketebalan border');
+    expect(el.textContent).not.toContain('Motif latar');
+  });
+
+  it('arrow right moves from Gaya to Coret tab, which has a board and a disabled make-sticker button', async () => {
+    const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
+    const s: SessionState = { ...initialState(), screen: 'preview', slots: [slot] };
+    const el = mount(<PreviewEditScreen s={s} d={() => {}} nav={() => {}} />);
+    const tablist = el.querySelector('[role="tablist"]')!;
+    act(() => {
+      tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    });
+    const selected = el.querySelector('[role="tab"][aria-selected="true"]');
+    expect(selected?.textContent?.trim()).toBe('Coret');
+    expect(el.querySelector('.draw-board svg')).not.toBeNull();
+    const make = Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.includes('Jadikan stiker'));
+    expect(make?.disabled).toBe(true);
   });
 
   it('renders PreviewEditScreen and ResultScreen required copy and ConfirmDialog', async () => {
@@ -143,5 +234,150 @@ describe('UI screens', () => {
     });
     expect(resEl.textContent).toContain('Foto tersimpan lokal di perangkat ini.');
     expect(resEl.textContent).toContain('Unduh foto (PNG)');
+  });
+
+  it('adds a sticker, writes a caption and picks a caption style on PreviewEditScreen', async () => {
+    const slot = { id: 's1', blob: new Blob(['fake'], { type: 'image/jpeg' }), capturedAt: Date.now(), width: 640, height: 480 };
+    function Wrapper() {
+      const [s, d] = useReducer(reducer, { ...initialState(), screen: 'preview', slots: [slot] });
+      return <PreviewEditScreen s={s} d={d} nav={() => {}} />;
+    }
+    const el = mount(<Wrapper />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const tabs = el.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    act(() => tabs[2].click());
+    const kilau = el.querySelector<HTMLButtonElement>('[aria-label="Tambah stiker Kilau"]');
+    expect(kilau).not.toBeNull();
+    act(() => kilau!.click());
+    expect(el.textContent).toContain('Hapus stiker');
+    const colorBtns = Array.from(el.querySelectorAll<HTMLButtonElement>('.sticker-color-btn'));
+    expect(colorBtns.map((b) => b.textContent?.trim())).toEqual(['Hitam', 'Putih', 'Lime']);
+    expect(colorBtns[2].getAttribute('aria-pressed')).toBe('true');
+    act(() => colorBtns[1].click());
+    expect(el.querySelector('.sticker-color-btn[aria-pressed="true"]')?.textContent?.trim()).toBe('Putih');
+
+    const tablist = el.querySelector<HTMLDivElement>('[role="tablist"]')!;
+    act(() => {
+      tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    });
+    expect(el.querySelector('#tab-text')?.getAttribute('aria-selected')).toBe('true');
+
+    const chip = Array.from(el.querySelectorAll<HTMLButtonElement>('.caption-chip')).find((b) => b.textContent === 'Best day ever')!;
+    await act(async () => chip.click());
+    expect(el.querySelector<HTMLInputElement>('#edit-text')?.value).toBe('Best day ever');
+
+    const hand = Array.from(el.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')).find((b) => b.textContent?.includes('Tulisan tangan'))!;
+    act(() => hand.click());
+    expect(hand.getAttribute('aria-pressed')).toBe('true');
+  });
+  it('drawing on the Coret board and making a sticker places it on the photo', async () => {
+    const slot = { id: 's1', blob: new Blob(['fake'], { type: 'image/jpeg' }), capturedAt: Date.now(), width: 640, height: 480 };
+    function Wrapper() {
+      const [s, d] = useReducer(reducer, { ...initialState(), screen: 'preview', slots: [slot] });
+      return <PreviewEditScreen s={s} d={d} nav={() => {}} />;
+    }
+    // StrictMode like main.tsx: it re-runs state updaters during render, after the event is gone
+    const el = mount(
+      <React.StrictMode>
+        <Wrapper />
+      </React.StrictMode>,
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    act(() => el.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1].click());
+    const board = el.querySelector<HTMLDivElement>('.draw-board')!;
+    const fire = (type: string, x: number, y: number) =>
+      act(() => {
+        board.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }));
+      });
+    fire('pointerdown', 10, 10);
+    fire('pointermove', 40, 30);
+    fire('pointerup', 40, 30);
+    expect(board.querySelector('path')?.getAttribute('d')).toBe('M10 10 L40 30');
+    const make = Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.includes('Jadikan stiker'))!;
+    expect(make.disabled).toBe(false);
+    act(() => make.click());
+    expect(el.querySelector('.sticker-tip')?.textContent).toContain('1 terpasang');
+    expect(board.querySelector('path')).toBeNull();
+  });
+
+  it('shows inline dismissible fullscreen fallback notice on HomeScreen', async () => {
+    let dismissed = false;
+    const el = mount(
+      <HomeScreen
+        s={initialState()}
+        d={() => {}}
+        nav={() => {}}
+        fullscreen={() => {}}
+        isFullscreen={false}
+        fullNotice={{
+          kind: 'error',
+          message: 'Layar penuh tidak tersedia. Aplikasi tetap dapat digunakan.',
+        }}
+        clearFullNotice={() => {
+          dismissed = true;
+        }}
+      />,
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(el.textContent).toContain('Layar penuh tidak tersedia. Aplikasi tetap dapat digunakan.');
+    const closeBtn = Array.from(el.querySelectorAll('button')).find((b) => b.textContent === 'Tutup');
+    expect(closeBtn).toBeDefined();
+    act(() => {
+      closeBtn!.click();
+    });
+    expect(dismissed).toBe(true);
+  });
+
+  it('validates room code on LdrScreen lobby and hides slot retake in LDR preview mode', async () => {
+    function LdrWrapper() {
+      const [s, d] = useReducer(reducer, { ...initialState(), mode: 'ldr', screen: 'ldr' });
+      return <LdrScreen s={s} d={d} nav={() => {}} />;
+    }
+
+    const el = mount(<LdrWrapper />);
+    const input = el.querySelector<HTMLInputElement>('input.ldr-code-input')!;
+    expect(input).toBeDefined();
+
+    const joinForm = el.querySelector<HTMLFormElement>('form.ldr-lobby-box')!;
+    act(() => {
+      joinForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Kode harus 6 karakter.');
+
+    act(() => {
+      root!.unmount();
+    });
+    root = null;
+    container!.remove();
+    container = null;
+
+    const slot = {
+      id: 'ldr1',
+      blob: new Blob(['fake'], { type: 'image/jpeg' }),
+      capturedAt: Date.now(),
+      width: 640,
+      height: 480,
+    };
+    const ldrPreviewState: SessionState = {
+      ...initialState(),
+      mode: 'ldr',
+      shotCount: 2,
+      screen: 'preview',
+      slots: [slot, slot],
+      partnerSlots: [slot, slot],
+    };
+
+    const previewEl = mount(<PreviewEditScreen s={ldrPreviewState} d={() => {}} nav={() => {}} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(previewEl.querySelector('.slot-section')).toBeNull();
+    expect(previewEl.textContent).toContain('Simpan foto');
   });
 });
