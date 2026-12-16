@@ -180,7 +180,7 @@ export const ResultScreen: React.FC<Props> = ({
       )}
       <div className="top-bar">
         <button type="button" className="secondary" onClick={() => nav('preview')}>
-          ← Kembali
+          🡰 Kembali
         </button>
         <h1>Hasil dan Unduh</h1>
         <div className="top-actions">

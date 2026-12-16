@@ -276,7 +276,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
     <section className="capture-view fade-in">
       <div className="top-bar">
         <button type="button" className="secondary" onClick={leaveToHome}>
-          ← Kembali
+          🡰 Kembali
         </button>
         <h1 className="capture-title">Pengambilan Foto</h1>
         <button type="button" className="danger-text" onClick={() => setConfirmAction('restart')}>

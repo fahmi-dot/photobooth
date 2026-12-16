@@ -11,7 +11,7 @@ import { PreviewEditScreen } from './screens/PreviewEditScreen';
 import { ResultScreen } from './screens/ResultScreen';
 import { GalleryScreen } from './screens/GalleryScreen';
 import { OperatorAccess } from './components/OperatorAccess';
-import { CameraIcon, CheckIcon } from './components/Icons';
+import { CheckIcon } from './components/Icons';
 
 import './styles/app.css';
 
@@ -157,7 +157,7 @@ function App() {
           <OperatorAccess onUnlock={() => dispatch({ type: 'navigate', screen: 'gallery' })}>
             <strong className="brand">
               <span className="brand-icon" aria-hidden="true">
-                <CameraIcon size={20} />
+                <img src="/logo/logo-dark.png" alt="" />
               </span>
               <span>OUR.SHOOTS</span>
             </strong>

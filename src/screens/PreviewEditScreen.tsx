@@ -257,7 +257,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
     <section className="preview-edit fade-in">
       <div className="top-bar">
         <button type="button" className="secondary" onClick={() => setConfirmRestart(true)}>
-          ← Mulai ulang
+          🡰 Mulai ulang
         </button>
         <div className="editor-title-group">
           <h1>Studio Edit</h1>

@@ -546,7 +546,7 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
     <section className="ldr-view fade-in">
       <div className="top-bar">
         <button type="button" className="secondary" onClick={handleLeave}>
-          ← Beranda
+          🡰 Beranda
         </button>
         <div className="ldr-heading">
           <h1>Photobooth LDR</h1>

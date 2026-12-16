@@ -61,7 +61,7 @@ export const HomeScreen: React.FC<Props> = ({
         <div className="hero-banner studio-hero-banner">
           <div className="hero-header">
             <div className="hero-badge" aria-hidden="true">
-              <CameraIcon size={28} />
+              <img src="/logo/logo-dark.png" alt="" />
             </div>
             <div className="hero-copy">
               <span className="hero-kicker">
