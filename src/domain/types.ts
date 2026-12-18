@@ -70,6 +70,8 @@ export type SessionState = {
   partnerSlots: Array<PhotoSlot | null>;
   activeSlot: number | null;
   facing: Facing;
+  /** flip preview and saved photo horizontally */
+  mirror: boolean;
   countdownSeconds: 3 | 5;
   roomCode: string;
   edits: EditState;

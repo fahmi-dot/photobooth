@@ -217,7 +217,7 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
 
           if (controller.signal.aborted || !mountedRef.current || !localVideoRef.current) return;
 
-          const shot = await captureFrame(localVideoRef.current, stateRef.current.facing === 'user');
+          const shot = await captureFrame(localVideoRef.current, stateRef.current.mirror);
           myShotsRef.current.push(shot);
           setCountdown('');
 
@@ -636,7 +636,7 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
             <div className="vwrap">
               <video
                 ref={localVideoRef}
-                className={s.facing === 'user' ? 'mirrored' : undefined}
+                className={s.mirror ? 'mirrored' : undefined}
                 autoPlay
                 muted
                 playsInline

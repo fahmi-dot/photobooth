@@ -272,6 +272,28 @@ export const HomeScreen: React.FC<Props> = ({
               </div>
             </div>
 
+            <div className="segmented-field">
+              <span className="segmented-label">Mirror</span>
+              <div className="segmented-control" role="group" aria-label="Mirror kamera">
+                <button
+                  type="button"
+                  className={`seg-btn ${s.mirror ? 'active' : ''}`}
+                  aria-pressed={s.mirror}
+                  onClick={() => d({ type: 'mirror', on: true })}
+                >
+                  Aktif
+                </button>
+                <button
+                  type="button"
+                  className={`seg-btn ${!s.mirror ? 'active' : ''}`}
+                  aria-pressed={!s.mirror}
+                  onClick={() => d({ type: 'mirror', on: false })}
+                >
+                  Mati
+                </button>
+              </div>
+            </div>
+
             <button
               type="button"
               className="secondary fullscreen-btn"

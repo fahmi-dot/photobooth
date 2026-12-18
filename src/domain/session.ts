@@ -31,6 +31,7 @@ export const initialState = (): SessionState => ({
   partnerSlots: [null],
   activeSlot: null,
   facing: 'user',
+  mirror: true,
   countdownSeconds: 3,
   roomCode: '',
   edits: {
@@ -71,6 +72,7 @@ export type Action =
   | { type: 'error'; value: string | null }
   | { type: 'active'; slot: number | null }
   | { type: 'facing'; value: 'user' | 'environment' }
+  | { type: 'mirror'; on: boolean }
   | { type: 'finalize' }
   | { type: 'restart' };
 
@@ -234,7 +236,10 @@ export function reducer(s: SessionState, a: Action): SessionState {
     case 'active':
       return { ...s, activeSlot: a.slot };
     case 'facing':
-      return { ...s, facing: a.value };
+      // each camera starts at its natural default: front mirrored, rear not
+      return { ...s, facing: a.value, mirror: a.value === 'user' };
+    case 'mirror':
+      return { ...s, mirror: a.on };
     case 'finalize':
       return { ...s, finalized: complete(s) };
     case 'restart':

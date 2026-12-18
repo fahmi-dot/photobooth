@@ -118,6 +118,25 @@ describe('UI screens', () => {
     expect(lastNav).toBe('ldr');
   });
 
+  it('Home mirror toggle is always shown and switches mirror', () => {
+    let latest: SessionState | null = null;
+    function Wrapper() {
+      const [s, d] = useReducer(reducer, undefined, initialState);
+      latest = s;
+      return <HomeScreen s={s} d={d} nav={() => {}} fullscreen={() => {}} isFullscreen={false} fullStatus="" />;
+    }
+    const el = mount(<Wrapper />);
+    const group = el.querySelector('[aria-label="Mirror kamera"]')!;
+    expect(group).not.toBeNull();
+    const [on, off] = Array.from(group.querySelectorAll('button'));
+    expect(on.getAttribute('aria-pressed')).toBe('true');
+    act(() => {
+      off.click();
+    });
+    expect(latest!.mirror).toBe(false);
+    expect(off.getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('capture strip frames are numbered', async () => {
     const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
     let s = reducer(initialState(), { type: 'mode', mode: 'strip' });
