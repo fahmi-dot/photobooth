@@ -11,8 +11,8 @@ import {
   PEER_PREFIX,
   type LdrMessage,
 } from '../domain/ldr';
-import { canvasToBlob, renderLdrStrip } from '../domain/render';
-import { reducer, type Action } from '../domain/session';
+import { canvasToBlob, renderLdrStrip, renderStrip } from '../domain/render';
+import { complete, reducer, type Action } from '../domain/session';
 import type { PhotoSlot, SessionState } from '../domain/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { AlertIcon, CameraIcon, CopyIcon, DownloadIcon, UsersIcon } from '../components/Icons';
@@ -44,6 +44,8 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
   const theirShotsRef = useRef<Array<PhotoSlot | null>>([]);
   const expectedShotsRef = useRef(0);
   const composingRef = useRef(false);
+  /** guest: host announced an LDR Together session */
+  const mergeRef = useRef(false);
 
   const [phase, setPhase] = useState<'lobby' | 'room'>('lobby');
   const [isHost, setIsHost] = useState(false);
@@ -148,11 +150,23 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
     try {
       const validTheirs = theirs as PhotoSlot[];
       const latest = stateRef.current;
-      const ldrAction = { type: 'ldrComplete' as const, mine, theirs: validTheirs };
-      const nextState = reducer(latest, ldrAction);
-      d(ldrAction);
-
-      const canvas = await renderLdrStrip(mine, validTheirs, nextState.edits, nextState.edits.theme);
+      let canvas: HTMLCanvasElement;
+      if (latest.ldrMerge) {
+        setStatus('Menggabungkan foto…');
+        const { mergePairs } = await import('../domain/merge'); // lazy: keeps MediaPipe out of the main bundle
+        const merged = await mergePairs(mine, validTheirs, latest.edits.theme);
+        if (!mountedRef.current) return;
+        const action = { type: 'togetherComplete' as const, merged };
+        const nextState = reducer(latest, action);
+        stateRef.current = nextState;
+        d(action);
+        canvas = await renderStrip(merged, nextState.edits, nextState.edits.theme);
+      } else {
+        const ldrAction = { type: 'ldrComplete' as const, mine, theirs: validTheirs };
+        const nextState = reducer(latest, ldrAction);
+        d(ldrAction);
+        canvas = await renderLdrStrip(mine, validTheirs, nextState.edits, nextState.edits.theme);
+      }
       const blob = await canvasToBlob(canvas, 'jpeg');
       if (!mountedRef.current) return;
 
@@ -297,6 +311,7 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
         if (msg.type === 'start') {
           expectedShotsRef.current = msg.shots;
           theirShotsRef.current = [];
+          mergeRef.current = msg.merge === true;
           await runSession(msg.shots, msg.countdownSeconds ?? 3);
         } else if (msg.type === 'shot' || msg.type === 'hostShot') {
           if (msg.index < 0 || msg.index >= expectedShotsRef.current) return;
@@ -318,6 +333,7 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
           const blob = new Blob([msg.data], { type: 'image/jpeg' });
           if (
             !isHostRef.current &&
+            !mergeRef.current &&
             expectedShotsRef.current > 0 &&
             myShotsRef.current.length === expectedShotsRef.current &&
             theirShotsRef.current.filter(Boolean).length === expectedShotsRef.current
@@ -505,6 +521,7 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
       type: 'start',
       shots: n,
       countdownSeconds: s.countdownSeconds,
+      merge: s.ldrMerge,
     } satisfies LdrMessage);
     await runSession(n, s.countdownSeconds);
   };
@@ -512,7 +529,9 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
   const handleOpenEditor = () => {
     const latest = stateRef.current;
     cleanupPeerAndCamera();
-    if (latest.mode === 'ldr' && latest.slots.every(Boolean) && latest.partnerSlots.every(Boolean)) {
+    if (latest.ldrMerge && complete(latest)) {
+      nav('preview', latest);
+    } else if (latest.mode === 'ldr' && latest.slots.every(Boolean) && latest.partnerSlots.every(Boolean)) {
       nav('preview', latest);
     } else if (resultBlob) {
       const slot: PhotoSlot = {

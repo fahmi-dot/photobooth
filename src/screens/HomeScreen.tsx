@@ -138,11 +138,11 @@ export const HomeScreen: React.FC<Props> = ({
                 <small>3 atau 4 pose berurutan</small>
               </span>
             </label>
-            <label className={s.mode === 'ldr' ? 'selected tile-label mode-card' : 'tile-label mode-card'}>
+            <label className={s.mode === 'ldr' && !s.ldrMerge ? 'selected tile-label mode-card' : 'tile-label mode-card'}>
               <input
                 type="radio"
                 name="mode"
-                checked={s.mode === 'ldr'}
+                checked={s.mode === 'ldr' && !s.ldrMerge}
                 onChange={() => d({ type: 'mode', mode: 'ldr' })}
               />
               <span className="tile-icon">
@@ -151,6 +151,24 @@ export const HomeScreen: React.FC<Props> = ({
               <span className="tile-copy">
                 <strong>Photobooth LDR</strong>
                 <small>Foto bareng jarak jauh</small>
+              </span>
+            </label>
+            <label className={s.mode === 'ldr' && s.ldrMerge ? 'selected tile-label mode-card' : 'tile-label mode-card'}>
+              <input
+                type="radio"
+                name="mode"
+                checked={s.mode === 'ldr' && s.ldrMerge}
+                onChange={() => {
+                  d({ type: 'mode', mode: 'ldr' });
+                  d({ type: 'ldrMerge', on: true });
+                }}
+              />
+              <span className="tile-icon">
+                <UsersIcon size={24} />
+              </span>
+              <span className="tile-copy">
+                <strong>LDR Together</strong>
+                <small>Foto berdua dalam satu frame</small>
               </span>
             </label>
           </div>

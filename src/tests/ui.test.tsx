@@ -83,7 +83,7 @@ describe('UI screens', () => {
 
     const el = mount(<Wrapper />);
     const radios = el.querySelectorAll<HTMLInputElement>('input[type="radio"][name="mode"]');
-    expect(radios).toHaveLength(3);
+    expect(radios).toHaveLength(4);
     expect(radios[0].checked).toBe(true);
     expect(el.querySelectorAll('input[name="shot-count"]')).toHaveLength(0);
 
@@ -116,6 +116,45 @@ describe('UI screens', () => {
       ldrBtn!.click();
     });
     expect(lastNav).toBe('ldr');
+  });
+
+  it('LDR Together card sets ldr mode with merge flag', () => {
+    let latest: SessionState | null = null;
+    function Wrapper() {
+      const [s, d] = useReducer(reducer, undefined, initialState);
+      latest = s;
+      return <HomeScreen s={s} d={d} nav={() => {}} fullscreen={() => {}} isFullscreen={false} fullStatus="" />;
+    }
+    const el = mount(<Wrapper />);
+    const cards = Array.from(el.querySelectorAll<HTMLLabelElement>('label.mode-card'));
+    const together = cards.find((c) => c.textContent?.includes('LDR Together'))!;
+    const ldr = cards.find((c) => c.textContent?.includes('Photobooth LDR'))!;
+    act(() => {
+      together.querySelector('input')!.click();
+    });
+    expect(latest!.mode).toBe('ldr');
+    expect(latest!.ldrMerge).toBe(true);
+    expect(together.className).toContain('selected');
+    expect(ldr.className).not.toContain('selected');
+
+    act(() => {
+      ldr.querySelector('input')!.click();
+    });
+    expect(latest!.ldrMerge).toBe(false);
+    expect(ldr.className).toContain('selected');
+  });
+
+  it('LDR Together preview hides per-slot retake', async () => {
+    const slot = { id: 't1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 1280, height: 960 };
+    const s = reducer(reducer(initialState(), { type: 'ldrMerge', on: true }), {
+      type: 'togetherComplete',
+      merged: [slot, slot, slot],
+    });
+    const el = mount(<PreviewEditScreen s={{ ...s, screen: 'preview' }} d={() => {}} nav={() => {}} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(el.querySelector('.slot-section')).toBeNull();
   });
 
   it('capture strip frames are numbered', async () => {

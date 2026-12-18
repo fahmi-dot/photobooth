@@ -21,7 +21,7 @@ export function normalizeRoomCode(raw: string): string {
 }
 
 export type LdrMessage =
-  | { type: 'start'; shots: 2 | 3 | 4; countdownSeconds: 3 | 5 }
+  | { type: 'start'; shots: 2 | 3 | 4; countdownSeconds: 3 | 5; merge?: boolean }
   | { type: 'shot'; index: number; data: ArrayBuffer; width?: number; height?: number }
   | { type: 'hostShot'; index: number; data: ArrayBuffer; width?: number; height?: number }
   | { type: 'result'; data: ArrayBuffer };
