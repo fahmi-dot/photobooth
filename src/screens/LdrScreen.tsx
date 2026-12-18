@@ -4,6 +4,7 @@ import { captureFrame, mapCameraError, openCamera, stopCamera } from '../domain/
 import { runCountdown } from '../domain/countdown';
 import {
   genRoomCode,
+  guestResultAction,
   LDR_GAP_MS,
   mapPeerError,
   normalizeRoomCode,
@@ -151,6 +152,7 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
       const validTheirs = theirs as PhotoSlot[];
       const latest = stateRef.current;
       let canvas: HTMLCanvasElement;
+      let sendShots = mine; // Together: guest gets the merged frames instead of raw host shots
       if (latest.ldrMerge) {
         setStatus('Menggabungkan foto…');
         const { mergePairs } = await import('../domain/merge'); // lazy: keeps MediaPipe out of the main bundle
@@ -161,6 +163,7 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
         stateRef.current = nextState;
         d(action);
         canvas = await renderStrip(merged, nextState.edits, nextState.edits.theme);
+        sendShots = merged;
       } else {
         const ldrAction = { type: 'ldrComplete' as const, mine, theirs: validTheirs };
         const nextState = reducer(latest, ldrAction);
@@ -174,14 +177,14 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
       setStatus('Selesai! Strip foto sudah siap.');
 
       if (connRef.current?.open) {
-        for (let i = 0; i < mine.length; i++) {
-          const shotBuffer = await mine[i].blob.arrayBuffer();
+        for (let i = 0; i < sendShots.length; i++) {
+          const shotBuffer = await sendShots[i].blob.arrayBuffer();
           connRef.current.send({
             type: 'hostShot',
             index: i,
             data: shotBuffer,
-            width: mine[i].width,
-            height: mine[i].height,
+            width: sendShots[i].width,
+            height: sendShots[i].height,
           } satisfies LdrMessage);
         }
         const buffer = await blob.arrayBuffer();
@@ -331,19 +334,10 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
           }
         } else if (msg.type === 'result') {
           const blob = new Blob([msg.data], { type: 'image/jpeg' });
-          if (
-            !isHostRef.current &&
-            !mergeRef.current &&
-            expectedShotsRef.current > 0 &&
-            myShotsRef.current.length === expectedShotsRef.current &&
-            theirShotsRef.current.filter(Boolean).length === expectedShotsRef.current
-          ) {
-            d({
-              type: 'ldrComplete',
-              mine: theirShotsRef.current as PhotoSlot[],
-              theirs: myShotsRef.current,
-            });
-          }
+          const action = isHostRef.current
+            ? null
+            : guestResultAction(mergeRef.current, myShotsRef.current, theirShotsRef.current, expectedShotsRef.current);
+          if (action) d(action);
           setResultBlob(blob);
           setRunning(false);
           setStatus('Selesai! Foto bersama sudah siap.');

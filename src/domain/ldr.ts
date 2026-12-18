@@ -1,4 +1,6 @@
 import type { PeerOptions } from 'peerjs';
+import type { Action } from './session';
+import type { PhotoSlot } from './types';
 
 export const PEER_PREFIX = 'pbooth-ldr-';
 
@@ -25,6 +27,20 @@ export type LdrMessage =
   | { type: 'shot'; index: number; data: ArrayBuffer; width?: number; height?: number }
   | { type: 'hostShot'; index: number; data: ArrayBuffer; width?: number; height?: number }
   | { type: 'result'; data: ArrayBuffer };
+
+/** What a guest dispatches on the host's result: merged frames (Together) or both shot sets (classic). */
+export function guestResultAction(
+  merge: boolean,
+  own: PhotoSlot[],
+  fromHost: Array<PhotoSlot | null>,
+  expected: number,
+): Action | null {
+  if (expected <= 0 || fromHost.filter(Boolean).length !== expected) return null;
+  const host = fromHost as PhotoSlot[];
+  if (merge) return { type: 'togetherComplete', merged: host };
+  if (own.length !== expected) return null;
+  return { type: 'ldrComplete', mine: host, theirs: own };
+}
 
 export function mapPeerError(errType?: string): string {
   switch (errType) {
