@@ -1,26 +1,35 @@
-import type { CaptureMode } from './types';
+import type { CaptureMode, CustomFrame } from './types';
 
 export type GalleryItem = { id: string; createdAt: number; mode: CaptureMode; blob: Blob };
 
 const DB_NAME = 'ourshoots';
 const STORE = 'results';
+const FRAMES = 'frames';
 const PIN_KEY = 'ourshoots.pinHash';
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'id' });
+    const req = indexedDB.open(DB_NAME, 2);
+    req.onupgradeneeded = () => {
+      for (const name of [STORE, FRAMES]) {
+        if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name, { keyPath: 'id' });
+      }
+    };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
 }
 
-async function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+async function run<T>(
+  mode: IDBTransactionMode,
+  fn: (store: IDBObjectStore) => IDBRequest<T>,
+  storeName: string = STORE,
+): Promise<T> {
   const db = await openDb();
   try {
     return await new Promise<T>((resolve, reject) => {
-      const tx = db.transaction(STORE, mode);
-      const req = fn(tx.objectStore(STORE));
+      const tx = db.transaction(storeName, mode);
+      const req = fn(tx.objectStore(storeName));
       tx.oncomplete = () => resolve(req.result);
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
@@ -45,6 +54,19 @@ export async function deleteResult(id: string): Promise<void> {
 
 export async function clearResults(): Promise<void> {
   await run('readwrite', (s) => s.clear());
+}
+
+export async function saveFrame(f: CustomFrame): Promise<void> {
+  await run('readwrite', (s) => s.put(f), FRAMES);
+}
+
+export async function listFrames(): Promise<CustomFrame[]> {
+  const frames = await run<CustomFrame[]>('readonly', (s) => s.getAll(), FRAMES);
+  return frames.sort((a, b) => a.createdAt - b.createdAt);
+}
+
+export async function deleteFrame(id: string): Promise<void> {
+  await run('readwrite', (s) => s.delete(id), FRAMES);
 }
 
 export function isValidPin(pin: string): boolean {

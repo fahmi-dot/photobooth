@@ -1,9 +1,15 @@
 // @vitest-environment jsdom
 import React, { act, useReducer } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { initialState, reducer } from '../domain/session';
-import type { SessionState } from '../domain/types';
+import type { CustomFrame, SessionState } from '../domain/types';
+
+// jsdom has no canvas: only the custom-frame renderer is faked, so the hole overlay can mount
+vi.mock('../domain/render', async (orig) => ({
+  ...(await orig<typeof import('../domain/render')>()),
+  renderFramed: vi.fn(async () => ({ width: 600, height: 1200, toDataURL: () => 'data:image/png;base64,' })),
+}));
 import { HomeScreen } from '../screens/HomeScreen';
 import { CaptureScreen } from '../screens/CaptureScreen';
 import { LdrScreen } from '../screens/LdrScreen';
@@ -456,5 +462,64 @@ describe('UI screens', () => {
     });
     expect(previewEl.querySelector('.slot-section')).toBeNull();
     expect(previewEl.textContent).toContain('Simpan foto');
+  });
+
+  describe('custom frame', () => {
+    const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
+    const frame: CustomFrame = {
+      id: 'f1',
+      name: 'Pesta',
+      blob: new Blob(['p'], { type: 'image/png' }),
+      width: 600,
+      height: 1200,
+      holes: [
+        { x: 50, y: 50, w: 500, h: 400 },
+        { x: 50, y: 600, w: 500, h: 400 },
+      ],
+      createdAt: 1,
+    };
+    const framedState = (): SessionState => {
+      let s = reducer(reducer(initialState(), { type: 'mode', mode: 'strip' }), { type: 'count', count: 2 });
+      s = reducer(s, { type: 'photo', slot: 0, photo: slot });
+      s = reducer(s, { type: 'photo', slot: 1, photo: { ...slot, id: 's2' } });
+      return { ...reducer(s, { type: 'frame', frame }), screen: 'preview' };
+    };
+    const settle = () =>
+      act(async () => {
+        await new Promise((r) => setTimeout(r, 0));
+      });
+
+    it('shows one adjust target per hole', async () => {
+      const el = mount(<PreviewEditScreen s={framedState()} d={() => {}} nav={() => {}} />);
+      await settle();
+      expect(el.querySelector('[aria-label="Atur foto 1"]')).not.toBeNull();
+      expect(el.querySelector('[aria-label="Atur foto 2"]')).not.toBeNull();
+    });
+
+    it('selecting a hole shows the zoom slider, which dispatches framePos for that hole', async () => {
+      const d = vi.fn();
+      const el = mount(<PreviewEditScreen s={framedState()} d={d} nav={() => {}} />);
+      await settle();
+      act(() => el.querySelector<HTMLButtonElement>('[aria-label="Atur foto 2"]')!.click());
+      const zoom = el.querySelector<HTMLInputElement>('input[aria-label="Zoom foto"]')!;
+      expect(zoom).not.toBeNull();
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      act(() => {
+        setter.call(zoom, '2');
+        zoom.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      expect(d).toHaveBeenCalledWith(expect.objectContaining({ type: 'framePos', index: 1 }));
+      const action = d.mock.calls.find(([a]) => a.type === 'framePos')![0];
+      expect(action.pos.zoom).toBe(2);
+    });
+
+    it('Teks tab shows a note instead of caption controls', async () => {
+      const el = mount(<PreviewEditScreen s={framedState()} d={() => {}} nav={() => {}} />);
+      await settle();
+      const teks = Array.from(el.querySelectorAll<HTMLButtonElement>('[role="tab"]')).find((t) => t.textContent === 'Teks')!;
+      act(() => teks.click());
+      expect(el.textContent).toContain('Teks tidak tersedia untuk bingkai kustom.');
+      expect(el.querySelector('#edit-text')).toBeNull();
+    });
   });
 });

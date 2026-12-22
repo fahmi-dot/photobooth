@@ -11,12 +11,28 @@ vi.mock('../domain/gallery', async (orig) => ({
   ]),
   deleteResult: vi.fn(async () => {}),
   clearResults: vi.fn(async () => {}),
+  listFrames: vi.fn(async () => [
+    {
+      id: 'f1',
+      name: 'Pesta',
+      blob: new Blob(['p']),
+      width: 600,
+      height: 1800,
+      holes: [
+        { x: 0, y: 0, w: 100, h: 100 },
+        { x: 0, y: 200, w: 100, h: 100 },
+        { x: 0, y: 400, w: 100, h: 100 },
+      ],
+      createdAt: 1,
+    },
+  ]),
+  deleteFrame: vi.fn(async () => {}),
 }));
 
 import { PinDialog } from '../components/PinDialog';
 import { OperatorAccess } from '../components/OperatorAccess';
 import { GalleryScreen } from '../screens/GalleryScreen';
-import { deleteResult, setPin } from '../domain/gallery';
+import { deleteFrame, deleteResult, setPin } from '../domain/gallery';
 import { initialState, validRoute } from '../domain/session';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -168,6 +184,26 @@ describe('GalleryScreen', () => {
   it('shows the security note', async () => {
     const el = await mount(<GalleryScreen onClose={() => {}} />);
     expect(el.textContent).toContain('Foto tersimpan tanpa enkripsi di browser perangkat ini.');
+  });
+
+  it('lists custom frames with hole count and deletes after confirm', async () => {
+    const el = await mount(<GalleryScreen onClose={() => {}} />);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(el.querySelector('h2')?.textContent).toBe('Bingkai');
+    expect(el.textContent).toContain('Unggah bingkai PNG');
+    expect(el.querySelector('input[type="file"][accept="image/png"]')).not.toBeNull();
+    const item = el.querySelector('[data-frame-id="f1"]')!;
+    expect(item.textContent).toContain('Pesta');
+    expect(item.textContent).toContain('3 kotak');
+    const del = Array.from(item.querySelectorAll('button')).find((b) => b.textContent?.includes('Hapus'))!;
+    act(() => del.click());
+    const confirm = Array.from(el.querySelectorAll('[role="dialog"] button')).find((b) =>
+      b.textContent?.includes('Hapus'),
+    ) as HTMLButtonElement;
+    await act(async () => confirm.click());
+    expect(deleteFrame).toHaveBeenCalledWith('f1');
   });
 
   it('gallery not reachable from URL', () => {

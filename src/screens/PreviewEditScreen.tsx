@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { renderLdrStrip, renderPhoto, renderStrip, STYLE_META } from '../domain/render';
+import { renderFramed, renderLdrStrip, renderPhoto, renderStrip, STYLE_META } from '../domain/render';
+import { clampPan, type FramePos } from '../domain/frames';
+import { listFrames } from '../domain/gallery';
 import { complete } from '../domain/session';
 import type { Action } from '../domain/session';
 import { STICKERS } from '../domain/stickers';
-import type { CaptionFontStyle, PhotoSlot, SessionState, StickerColor, ThemeId } from '../domain/types';
+import type { CaptionFontStyle, CustomFrame, PhotoSlot, SessionState, StickerColor, ThemeId } from '../domain/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { StickerImage } from '../components/StickerImage';
 import { DrawingBoard } from '../components/DrawingBoard';
@@ -82,6 +84,9 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [renderTick, setRenderTick] = useState(0);
   const [selectedStickerUid, setSelectedStickerUid] = useState<string | null>(null);
+  const [frames, setFrames] = useState<Array<{ frame: CustomFrame; url: string }>>([]);
+  const [selectedHole, setSelectedHole] = useState<number | null>(null);
+  const holeDragRef = useRef<{ index: number; x: number; y: number; start: FramePos } | null>(null);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ uid: string; offsetX: number; offsetY: number } | null>(null);
@@ -125,6 +130,23 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
 
   useEffect(() => {
     let active = true;
+    let urls: string[] = [];
+    listFrames()
+      .then((list) => {
+        const entries = list.map((frame) => ({ frame, url: URL.createObjectURL(frame.blob) }));
+        urls = entries.map((e) => e.url);
+        if (active) setFrames(entries);
+        else urls.forEach((u) => URL.revokeObjectURL(u));
+      })
+      .catch(() => {}); // no IndexedDB: built-in styles only
+    return () => {
+      active = false;
+      urls.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     const updatePreview = async () => {
       const slots = s.slots.filter(Boolean) as PhotoSlot[];
       const partnerSlots = s.partnerSlots.filter(Boolean) as PhotoSlot[];
@@ -134,8 +156,9 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
       setRendering(true);
       setRenderError(null);
       try {
-        const canvas =
-          s.mode === 'ldr'
+        const canvas = s.edits.frame
+          ? await renderFramed(slots, s.edits, { includeStickers: false })
+          : s.mode === 'ldr'
             ? await renderLdrStrip(slots, partnerSlots, s.edits, s.edits.theme, { includeStickers: false })
             : s.mode === 'strip'
               ? await renderStrip(slots, s.edits, s.edits.theme, { includeStickers: false, layout: s.layout })
@@ -170,6 +193,8 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
     s.edits.fontStyle,
     s.edits.includeDate,
     s.edits.dateText,
+    s.edits.frame,
+    s.edits.framePos,
     renderTick,
   ]);
 
@@ -249,6 +274,43 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
     }
   };
 
+  const frame = s.edits.frame;
+  const activeHole = frame && selectedHole !== null && selectedHole < frame.holes.length ? selectedHole : null;
+  const photoCount = s.slots.length;
+  const fittingFrames = s.mode === 'ldr' ? [] : frames.filter((f) => f.frame.holes.length === photoCount);
+
+  const adjustHole = (index: number, pos: FramePos) => {
+    const slot = s.slots[index];
+    if (!frame || !slot) return;
+    d({ type: 'framePos', index, pos: clampPan(slot.width, slot.height, frame.holes[index], pos) });
+  };
+
+  const handleHolePointerDown = (e: React.PointerEvent<HTMLButtonElement>, index: number) => {
+    e.stopPropagation();
+    setSelectedHole(index);
+    holeDragRef.current = { index, x: e.clientX, y: e.clientY, start: s.edits.framePos[index] };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
+  // shortcut: every move re-renders the whole canvas; throttle if drag lags on weak kiosks
+  const handleHolePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = holeDragRef.current;
+    const rect = stageRef.current?.getBoundingClientRect();
+    if (!drag || !frame || !rect || rect.width === 0) return;
+    const hole = frame.holes[drag.index];
+    const screenScale = rect.width / frame.width;
+    adjustHole(drag.index, {
+      ...drag.start,
+      panX: drag.start.panX + (e.clientX - drag.x) / (hole.w * screenScale),
+      panY: drag.start.panY + (e.clientY - drag.y) / (hole.h * screenScale),
+    });
+  };
+
+  const handleHolePointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    holeDragRef.current = null;
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+  };
+
   const activeSticker = s.edits.stickers.find((item) => item.uid === selectedStickerUid) ?? null;
   const stickerBaseWidthPercent =
     ((Math.min(canvasSize.w, canvasSize.h) * 0.14) / Math.max(1, canvasSize.w)) * 100;
@@ -307,6 +369,29 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
                           : 'foto tunggal'
                     } dengan tema ${s.edits.theme}`}
                   />
+                  {frame?.holes.map((hole, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className={`frame-hole ${activeHole === i ? 'selected' : ''}`}
+                      aria-label={`Atur foto ${i + 1}`}
+                      aria-pressed={activeHole === i}
+                      style={{
+                        left: `${(hole.x / frame.width) * 100}%`,
+                        top: `${(hole.y / frame.height) * 100}%`,
+                        width: `${(hole.w / frame.width) * 100}%`,
+                        height: `${(hole.h / frame.height) * 100}%`,
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedHole(i);
+                      }}
+                      onPointerDown={(e) => handleHolePointerDown(e, i)}
+                      onPointerMove={handleHolePointerMove}
+                      onPointerUp={handleHolePointerUp}
+                      onPointerCancel={handleHolePointerUp}
+                    />
+                  ))}
                   {s.edits.stickers.map((stk) => {
                     const isSelected = stk.uid === selectedStickerUid;
                     const meta = STICKERS.find((m) => m.id === stk.stickerId);
@@ -345,6 +430,26 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
               )
             )}
           </div>
+
+          {frame && activeHole !== null && (
+            <label className="slider-field frame-zoom">
+              <span>Zoom foto {activeHole + 1}</span>
+              <input
+                type="range"
+                min="1"
+                max="3"
+                step="0.05"
+                aria-label="Zoom foto"
+                value={s.edits.framePos[activeHole]?.zoom ?? 1}
+                onChange={(e) =>
+                  adjustHole(activeHole, { ...s.edits.framePos[activeHole], zoom: Number(e.target.value) })
+                }
+              />
+            </label>
+          )}
+          {frame && activeHole === null && (
+            <p className="sticker-tip">Tip: Ketuk dan geser foto di dalam bingkai untuk mengatur posisinya.</p>
+          )}
 
           {s.edits.stickers.length > 0 && (
             <p className="sticker-tip">
@@ -401,20 +506,53 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
 
           <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="tab-panel">
             {tab === 'gaya' && (
-              <div className="choice-grid style-grid">
-                {STYLE_IDS.map((id) => (
-                  <button
-                      type="button"
-                      aria-pressed={s.edits.theme === id}
-                      className={`choice ${s.edits.theme === id ? 'selected' : ''}`}
-                      key={id}
-                      onClick={() => d({ type: 'theme', value: id })}
-                    >
-                      <span className={`style-swatch style-${id}`} aria-hidden="true" />
-                      <span>{STYLE_META[id].label}</span>
-                    </button>
-                ))}
-              </div>
+              <>
+                <div className="choice-grid style-grid">
+                  {STYLE_IDS.map((id) => {
+                    const on = !frame && s.edits.theme === id;
+                    return (
+                      <button
+                        type="button"
+                        aria-pressed={on}
+                        className={`choice ${on ? 'selected' : ''}`}
+                        key={id}
+                        onClick={() => {
+                          d({ type: 'theme', value: id });
+                          if (frame) d({ type: 'frame', frame: null });
+                        }}
+                      >
+                        <span className={`style-swatch style-${id}`} aria-hidden="true" />
+                        <span>{STYLE_META[id].label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {fittingFrames.length > 0 && (
+                  <>
+                    <h2 className="frame-group-title">Bingkai</h2>
+                    <div className="choice-grid style-grid">
+                      {fittingFrames.map(({ frame: f, url }) => {
+                        const on = frame?.id === f.id;
+                        return (
+                          <button
+                            type="button"
+                            aria-pressed={on}
+                            className={`choice ${on ? 'selected' : ''}`}
+                            key={f.id}
+                            onClick={() => {
+                              setSelectedHole(null);
+                              d({ type: 'frame', frame: f });
+                            }}
+                          >
+                            <img className="frame-thumb" src={url} alt="" aria-hidden="true" />
+                            <span>{f.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+              </>
             )}
 
             {tab === 'draw' && (
@@ -502,7 +640,9 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
               </>
             )}
 
-            {tab === 'text' && (
+            {tab === 'text' && frame && <p className="field-hint">Teks tidak tersedia untuk bingkai kustom.</p>}
+
+            {tab === 'text' && !frame && (
               <div className="text-panel">
                 <div className="input-wrap">
                   <input

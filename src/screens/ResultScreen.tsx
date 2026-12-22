@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { canvasToBlob, renderLdrStrip, renderPhoto, renderStrip } from '../domain/render';
+import { canvasToBlob, renderFramed, renderLdrStrip, renderPhoto, renderStrip } from '../domain/render';
 import type { Action } from '../domain/session';
 import type { PhotoSlot, SessionState } from '../domain/types';
 import type { FullscreenNotice } from '../main';
@@ -47,6 +47,7 @@ export const ResultScreen: React.FC<Props> = ({
   const getCanvas = useCallback(async () => {
     const slots = s.slots.filter(Boolean) as PhotoSlot[];
     const partnerSlots = s.partnerSlots.filter(Boolean) as PhotoSlot[];
+    if (s.edits.frame) return await renderFramed(slots, s.edits);
     if (s.mode === 'ldr') {
       return await renderLdrStrip(slots, partnerSlots, s.edits, s.edits.theme);
     }

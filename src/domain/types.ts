@@ -1,3 +1,5 @@
+import type { FramePos, Hole } from './frames';
+
 export type Screen = 'home' | 'capture' | 'ldr' | 'preview' | 'result' | 'gallery';
 export type CaptureMode = 'single' | 'strip' | 'ldr';
 export type ShotCount = 1 | 2 | 3 | 4;
@@ -58,6 +60,20 @@ export type EditState = {
   fontStyle: CaptionFontStyle;
   includeDate: boolean;
   dateText: string;
+  /** operator-uploaded PNG frame; replaces the built-in theme when set */
+  frame: CustomFrame | null;
+  /** one entry per frame hole */
+  framePos: FramePos[];
+};
+
+export type CustomFrame = {
+  id: string;
+  name: string;
+  blob: Blob;
+  width: number;
+  height: number;
+  holes: Hole[];
+  createdAt: number;
 };
 
 export type SessionState = {
