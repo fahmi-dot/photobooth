@@ -143,15 +143,15 @@ describe('session', () => {
 
   it('theme action sets only theme', () => {
     let s = reducer(initialState(), { type: 'filter', value: 'warm' });
-    s = reducer(s, { type: 'theme', value: 'y2k' });
-    expect(s.edits.theme).toBe('y2k');
+    s = reducer(s, { type: 'theme', value: 'film' });
+    expect(s.edits.theme).toBe('film');
     expect(s.edits.filter).toBe('warm');
   });
 
   it('fontStyle and resetEdits keep photos', () => {
     let s = reducer(initialState(), { type: 'photo', slot: 0, photo: makeSlot('p1') });
     s = reducer(s, { type: 'fontStyle', value: 'hand' });
-    s = reducer(s, { type: 'theme', value: 'night' });
+    s = reducer(s, { type: 'theme', value: 'noir' });
     s = reducer(s, { type: 'text', value: 'Malam Seru' });
     expect(s.edits.fontStyle).toBe('hand');
     s = reducer(s, { type: 'resetEdits' });
@@ -313,7 +313,7 @@ describe('filters', () => {
 
   it('draws every style without throwing', () => {
     const ids = Object.keys(STYLE_META) as ThemeId[];
-    expect(ids.sort()).toEqual(['contact', 'editorial', 'film', 'night', 'noir', 'pastel', 'scrapbook', 'seoul', 'y2k']);
+    expect(ids.sort()).toEqual(['contact', 'editorial', 'film', 'noir', 'scrapbook', 'seoul']);
     for (const t of ids) {
       const { ctx, spy } = createStubCtx();
       expect(() => drawBackground(ctx, t, 720, 960)).not.toThrow();
@@ -426,11 +426,8 @@ describe('editorial theme', () => {
     const { STYLE_META } = await import('../domain/render');
     const bgs: Record<string, string[]> = {
       seoul: ['#FFFFFF'],
-      y2k: ['#AEB8CC', '#F9FAFD'],
       film: ['#121212'],
       scrapbook: ['#E7D3B8'],
-      pastel: ['#FFE1EC', '#E6E4FF'],
-      night: ['#0B0B12'],
       editorial: ['#ECE7DC'],
       noir: ['#141412'],
       contact: ['#111111'],
