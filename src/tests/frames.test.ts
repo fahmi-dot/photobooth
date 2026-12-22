@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { clampPan, coverRect, detectHoles } from '../domain/frames';
+import { validateFrameFile } from '../domain/frameUpload';
 
 function alphaWith(w: number, h: number, rects: Array<[number, number, number, number]>): Uint8ClampedArray {
   const a = new Uint8ClampedArray(w * h).fill(255);
@@ -66,5 +67,22 @@ describe('coverRect / clampPan', () => {
   it('keeps zoom within 1..3', () => {
     expect(clampPan(200, 200, hole, { panX: 0, panY: 0, zoom: 9 }).zoom).toBe(3);
     expect(clampPan(200, 200, hole, { panX: 0, panY: 0, zoom: 0.2 }).zoom).toBe(1);
+  });
+});
+
+describe('validateFrameFile', () => {
+  it('rejects non-PNG files', () => {
+    expect(validateFrameFile('image/jpeg', 1, 10, 10)).toBe('File harus PNG.');
+  });
+
+  it('rejects files over 10 MB or 4000 px', () => {
+    const msg = 'Ukuran maksimal 10 MB dan sisi terpanjang 4000 px.';
+    expect(validateFrameFile('image/png', 10 * 1024 * 1024 + 1, 10, 10)).toBe(msg);
+    expect(validateFrameFile('image/png', 1, 4001, 10)).toBe(msg);
+    expect(validateFrameFile('image/png', 1, 10, 4001)).toBe(msg);
+  });
+
+  it('accepts a valid PNG', () => {
+    expect(validateFrameFile('image/png', 10 * 1024 * 1024, 4000, 4000)).toBeNull();
   });
 });

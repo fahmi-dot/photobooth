@@ -2245,6 +2245,10 @@ input[type="text"] {
   padding: 0.5rem;
 }
 
+.frame-section {
+  margin-top: 2rem;
+}
+
 .gallery-empty {
   margin-top: 1rem;
   font-family: var(--font-display);
