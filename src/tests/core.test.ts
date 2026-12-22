@@ -4,7 +4,7 @@ import { applyFilter, drawBackground, drawStickers, drawTheme, STYLE_META, strip
 import { STICKERS, stickerUrl } from '../domain/stickers';
 import { drawingSvg } from '../domain/drawing';
 import type { ThemeId } from '../domain/types';
-import { genRoomCode, mapPeerError, normalizeRoomCode, PEER_PREFIX } from '../domain/ldr';
+import { genRoomCode, guestResultAction, mapPeerError, normalizeRoomCode, PEER_PREFIX } from '../domain/ldr';
 import { runCountdown, type CountdownEvent } from '../domain/countdown';
 import { mapCameraError } from '../domain/camera';
 import type { PhotoSlot } from '../domain/types';
@@ -20,6 +20,30 @@ function makeSlot(id: string): PhotoSlot {
 }
 
 describe('session', () => {
+  it('sets ldrMerge flag and mode resets ldrMerge', () => {
+    let s = initialState();
+    expect(s.ldrMerge).toBe(false);
+    s = reducer(s, { type: 'mode', mode: 'ldr' });
+    s = reducer(s, { type: 'ldrMerge', on: true });
+    expect(s.ldrMerge).toBe(true);
+    expect(s.mode).toBe('ldr');
+    s = reducer(s, { type: 'mode', mode: 'strip' });
+    expect(s.ldrMerge).toBe(false);
+  });
+
+  it('togetherComplete turns merged frames into a complete strip session', () => {
+    let s = reducer(initialState(), { type: 'mode', mode: 'ldr' });
+    s = reducer(s, { type: 'ldrMerge', on: true });
+    s = reducer(s, { type: 'togetherComplete', merged: [makeSlot('m1'), makeSlot('m2'), makeSlot('m3')] });
+    expect(s.mode).toBe('strip');
+    expect(s.shotCount).toBe(3);
+    expect(s.slots).toHaveLength(3);
+    expect(s.ldrMerge).toBe(true);
+    expect(complete(s)).toBe(true);
+    expect(s.edits.text).toBe('Kita, walau jauh ♥');
+    expect(s.edits.includeDate).toBe(true);
+  });
+
   it('switches strip count and keeps invariant', () => {
     let s = initialState();
     s = reducer(s, { type: 'mode', mode: 'strip' });
@@ -545,5 +569,22 @@ describe('session id on new session', () => {
     const s = initialState();
     expect(reducer(s, { type: 'mode', mode: 'strip' }).sessionId).not.toBe(s.sessionId);
     expect(reducer(s, { type: 'count', count: 4 }).sessionId).not.toBe(s.sessionId);
+  });
+});
+
+describe('guestResultAction', () => {
+  const host = [makeSlot('h1'), makeSlot('h2')];
+  const own = [makeSlot('g1'), makeSlot('g2')];
+
+  it('Together guest gets merged frames from host as togetherComplete', () => {
+    expect(guestResultAction(true, own, host, 2)).toEqual({ type: 'togetherComplete', merged: host });
+  });
+
+  it('classic guest gets ldrComplete with host shots as mine', () => {
+    expect(guestResultAction(false, own, host, 2)).toEqual({ type: 'ldrComplete', mine: host, theirs: own });
+  });
+
+  it('returns null while host frames are missing', () => {
+    expect(guestResultAction(true, own, [host[0], null], 2)).toBeNull();
   });
 });

@@ -33,6 +33,7 @@ export const initialState = (): SessionState => ({
   facing: 'user',
   countdownSeconds: 3,
   roomCode: '',
+  ldrMerge: false,
   edits: {
     filter: 'normal',
     theme: 'seoul',
@@ -56,6 +57,8 @@ export type Action =
   | { type: 'navigate'; screen: Screen }
   | { type: 'photo'; slot: number; photo: PhotoSlot }
   | { type: 'ldrComplete'; mine: PhotoSlot[]; theirs: PhotoSlot[] }
+  | { type: 'ldrMerge'; on: boolean }
+  | { type: 'togetherComplete'; merged: PhotoSlot[] }
   | { type: 'filter'; value: FilterId }
   | { type: 'theme'; value: ThemeId }
   | { type: 'addSticker'; stickerId: StickerId }
@@ -92,6 +95,7 @@ export function reducer(s: SessionState, a: Action): SessionState {
         finalized: false,
         screen: 'home',
         error: null,
+        ldrMerge: false,
       };
     }
     case 'count':
@@ -129,6 +133,24 @@ export function reducer(s: SessionState, a: Action): SessionState {
         activeSlot: null,
         finalized: false,
         error: null,
+      };
+    }
+    case 'ldrMerge':
+      return { ...s, ldrMerge: a.on };
+    case 'togetherComplete': {
+      const n = a.merged.length as 2 | 3 | 4;
+      return {
+        ...s,
+        mode: 'strip',
+        layout: 'strip',
+        shotCount: n,
+        slots: a.merged,
+        partnerSlots: Array(n).fill(null),
+        activeSlot: null,
+        finalized: false,
+        error: null,
+        ldrMerge: true,
+        edits: { ...s.edits, text: s.edits.text || 'Kita, walau jauh ♥', includeDate: true },
       };
     }
     case 'ldrComplete': {

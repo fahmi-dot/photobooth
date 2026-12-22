@@ -123,11 +123,11 @@ export const HomeScreen: React.FC<Props> = ({
                 <small>1 pose berbingkai</small>
               </span>
             </label>
-            <label className={s.mode === 'strip' ? 'selected tile-label mode-card' : 'tile-label mode-card'}>
+            <label className={s.mode === 'strip' && !s.ldrMerge ? 'selected tile-label mode-card' : 'tile-label mode-card'}>
               <input
                 type="radio"
                 name="mode"
-                checked={s.mode === 'strip'}
+                checked={s.mode === 'strip' && !s.ldrMerge}
                 onChange={() => d({ type: 'mode', mode: 'strip' })}
               />
               <span className="tile-icon">
@@ -138,11 +138,11 @@ export const HomeScreen: React.FC<Props> = ({
                 <small>3 atau 4 pose berurutan</small>
               </span>
             </label>
-            <label className={s.mode === 'ldr' ? 'selected tile-label mode-card' : 'tile-label mode-card'}>
+            <label className={s.mode === 'ldr' && !s.ldrMerge ? 'selected tile-label mode-card' : 'tile-label mode-card'}>
               <input
                 type="radio"
                 name="mode"
-                checked={s.mode === 'ldr'}
+                checked={s.mode === 'ldr' && !s.ldrMerge}
                 onChange={() => d({ type: 'mode', mode: 'ldr' })}
               />
               <span className="tile-icon">
@@ -153,10 +153,28 @@ export const HomeScreen: React.FC<Props> = ({
                 <small>Foto bareng jarak jauh</small>
               </span>
             </label>
+            <label className={s.ldrMerge ? 'selected tile-label mode-card' : 'tile-label mode-card'}>
+              <input
+                type="radio"
+                name="mode"
+                checked={s.ldrMerge}
+                onChange={() => {
+                  d({ type: 'mode', mode: 'ldr' });
+                  d({ type: 'ldrMerge', on: true });
+                }}
+              />
+              <span className="tile-icon">
+                <UsersIcon size={24} />
+              </span>
+              <span className="tile-copy">
+                <strong>LDR Together</strong>
+                <small>Foto berdua dalam satu frame</small>
+              </span>
+            </label>
           </div>
         </fieldset>
 
-        {s.mode === 'strip' && (
+        {s.mode === 'strip' && !s.ldrMerge && (
           <fieldset className="group">
             <legend>Jumlah pose dalam strip</legend>
             <div className="options count-options" role="radiogroup" aria-label="Jumlah foto">
@@ -188,7 +206,7 @@ export const HomeScreen: React.FC<Props> = ({
           </fieldset>
         )}
 
-        {s.mode === 'strip' && s.shotCount === 4 && (
+        {s.mode === 'strip' && !s.ldrMerge && s.shotCount === 4 && (
           <fieldset className="group">
             <legend>Tata letak</legend>
             <div className="options count-options" role="radiogroup" aria-label="Tata letak">
@@ -314,10 +332,10 @@ export const HomeScreen: React.FC<Props> = ({
           <button
             type="button"
             className="primary big cta-glow"
-            onClick={() => nav(s.mode === 'ldr' ? 'ldr' : 'capture')}
+            onClick={() => nav(s.mode === 'ldr' || s.ldrMerge ? 'ldr' : 'capture')}
           >
-            {s.mode === 'ldr' ? <UsersIcon size={20} /> : <CameraIcon size={20} />}
-            <span>{s.mode === 'ldr' ? 'Mulai foto LDR' : 'Mulai foto'}</span>
+            {s.mode === 'ldr' || s.ldrMerge ? <UsersIcon size={20} /> : <CameraIcon size={20} />}
+            <span>{s.mode === 'ldr' || s.ldrMerge ? 'Mulai foto LDR' : 'Mulai foto'}</span>
           </button>
         </div>
       </div>

@@ -72,6 +72,8 @@ export type SessionState = {
   facing: Facing;
   countdownSeconds: 3 | 5;
   roomCode: string;
+  /** LDR Together: merge each A/B shot pair into one frame */
+  ldrMerge: boolean;
   edits: EditState;
   outputFormat: OutputFormat;
   finalized: boolean;
