@@ -1,5 +1,6 @@
 import type { CaptionFontStyle, EditState, FilterId, OutputFormat, PhotoSlot, StripLayout, ThemeId } from './types';
 import { stickerUrl } from './stickers';
+import { clampPan, coverRect, DEFAULT_FRAME_POS, type FramePos, type Hole } from './frames';
 
 export const STYLE_META: Record<ThemeId, { label: string; ink: string; muted: string; photoRadius: number }> = {
   seoul: { label: 'Seoul Clean', ink: '#1F2335', muted: '#6B7085', photoRadius: 0 },
@@ -539,6 +540,53 @@ export async function renderLdrStrip(
 
   if (options?.includeStickers !== false) {
     await renderPlacedStickers(ctx, e, totalW, totalH);
+  }
+  return c;
+}
+
+// Hole-sized canvas: the photo is drawn at its pan/zoom rect, so it is clipped to the hole for free.
+async function renderHole(slot: PhotoSlot, hole: Hole, pos: FramePos, filter: FilterId): Promise<HTMLCanvasElement> {
+  const c = document.createElement('canvas');
+  c.width = hole.w;
+  c.height = hole.h;
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('render');
+  const img = await loadSlotImage(slot);
+  const pw = img.naturalWidth || slot.width;
+  const ph = img.naturalHeight || slot.height;
+  const r = coverRect(pw, ph, hole, clampPan(pw, ph, hole, pos));
+  ctx.drawImage(img, r.x - hole.x, r.y - hole.y, r.w, r.h);
+  applyFilter(ctx, filter, hole.w, hole.h);
+  return c;
+}
+
+/** Custom PNG frame: photos behind the holes, PNG on top, then stickers. No theme or caption. */
+export async function renderFramed(
+  slots: PhotoSlot[],
+  e: EditState,
+  options?: { includeStickers?: boolean },
+): Promise<HTMLCanvasElement> {
+  const frame = e.frame;
+  if (!frame) throw new Error('render');
+  const c = document.createElement('canvas');
+  c.width = frame.width;
+  c.height = frame.height;
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('render');
+
+  const holes = await Promise.all(
+    frame.holes.map((hole, i) =>
+      slots[i] ? renderHole(slots[i], hole, e.framePos[i] ?? DEFAULT_FRAME_POS, e.filter) : null,
+    ),
+  );
+  holes.forEach((hc, i) => hc && ctx.drawImage(hc, frame.holes[i].x, frame.holes[i].y));
+
+  const png = await createImageBitmap(frame.blob);
+  ctx.drawImage(png, 0, 0);
+  png.close();
+
+  if (options?.includeStickers !== false) {
+    await renderPlacedStickers(ctx, e, frame.width, frame.height);
   }
   return c;
 }

@@ -1188,6 +1188,43 @@ video.mirrored {
   box-shadow: var(--shadow-card);
 }
 
+.frame-hole {
+  position: absolute;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 2px dashed transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.frame-hole:hover,
+.frame-hole.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5);
+}
+
+.frame-thumb {
+  display: block;
+  width: 100%;
+  height: 44px;
+  object-fit: contain;
+  border: 1px solid var(--ink);
+  background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 10px 10px;
+}
+
+.frame-group-title {
+  margin: 1rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+.frame-zoom {
+  margin-top: 0.75rem;
+}
+
 .placed-sticker {
   position: absolute;
   min-width: 0;
