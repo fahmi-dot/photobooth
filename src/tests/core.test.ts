@@ -7,7 +7,7 @@ import type { ThemeId } from '../domain/types';
 import { genRoomCode, guestResultAction, mapPeerError, normalizeRoomCode, PEER_PREFIX } from '../domain/ldr';
 import { runCountdown, type CountdownEvent } from '../domain/countdown';
 import { mapCameraError } from '../domain/camera';
-import type { PhotoSlot } from '../domain/types';
+import type { CustomFrame, PhotoSlot } from '../domain/types';
 
 function makeSlot(id: string): PhotoSlot {
   return {
@@ -598,5 +598,50 @@ describe('guestResultAction', () => {
 
   it('returns null while host frames are missing', () => {
     expect(guestResultAction(true, own, [host[0], null], 2)).toBeNull();
+  });
+});
+
+describe('custom frame edit state', () => {
+  const frame: CustomFrame = {
+    id: 'f1',
+    name: 'Event',
+    blob: new Blob(['x'], { type: 'image/png' }),
+    width: 600,
+    height: 1800,
+    holes: [
+      { x: 0, y: 0, w: 100, h: 100 },
+      { x: 0, y: 200, w: 100, h: 100 },
+    ],
+    createdAt: 1,
+  };
+  const withFrame = () =>
+    reducer(reducer(reducer(initialState(), { type: 'mode', mode: 'strip' }), { type: 'count', count: 2 }), {
+      type: 'frame',
+      frame,
+    });
+
+  it('frame action sets one default pos per hole', () => {
+    const s = withFrame();
+    expect(s.edits.frame?.id).toBe('f1');
+    expect(s.edits.framePos).toEqual([
+      { panX: 0, panY: 0, zoom: 1 },
+      { panX: 0, panY: 0, zoom: 1 },
+    ]);
+  });
+
+  it('framePos replaces only the given entry', () => {
+    const s = reducer(withFrame(), { type: 'framePos', index: 1, pos: { panX: 0.1, panY: 0, zoom: 2 } });
+    expect(s.edits.framePos[0]).toEqual({ panX: 0, panY: 0, zoom: 1 });
+    expect(s.edits.framePos[1]).toEqual({ panX: 0.1, panY: 0, zoom: 2 });
+  });
+
+  it('count, mode, layout and resetEdits clear the frame', () => {
+    expect(reducer(withFrame(), { type: 'count', count: 3 }).edits.frame).toBeNull();
+    expect(reducer(withFrame(), { type: 'mode', mode: 'single' }).edits.frame).toBeNull();
+    const four = reducer(reducer(withFrame(), { type: 'count', count: 4 }), { type: 'frame', frame });
+    expect(reducer(four, { type: 'layout', value: 'grid' }).edits.frame).toBeNull();
+    const reset = reducer(withFrame(), { type: 'resetEdits' });
+    expect(reset.edits.frame).toBeNull();
+    expect(reset.edits.framePos).toEqual([]);
   });
 });

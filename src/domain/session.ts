@@ -1,7 +1,9 @@
+import { DEFAULT_FRAME_POS, type FramePos } from './frames';
 import { stickerDefaultColor } from './stickers';
 import type {
   CaptionFontStyle,
   CaptureMode,
+  CustomFrame,
   FilterId,
   OutputFormat,
   PhotoSlot,
@@ -43,6 +45,8 @@ export const initialState = (): SessionState => ({
     fontStyle: 'bold',
     includeDate: false,
     dateText: today(),
+    frame: null,
+    framePos: [],
   },
   outputFormat: 'png',
   finalized: false,
@@ -62,6 +66,8 @@ export type Action =
   | { type: 'togetherComplete'; merged: PhotoSlot[] }
   | { type: 'filter'; value: FilterId }
   | { type: 'theme'; value: ThemeId }
+  | { type: 'frame'; frame: CustomFrame | null }
+  | { type: 'framePos'; index: number; pos: FramePos }
   | { type: 'addSticker'; stickerId: StickerId }
   | { type: 'updateSticker'; uid: string; patch: Partial<Omit<StickerPlacement, 'uid' | 'stickerId'>> }
   | { type: 'removeSticker'; uid: string }
@@ -79,6 +85,9 @@ export type Action =
   | { type: 'finalize' }
   | { type: 'restart' };
 
+// a frame fits one photo count and layout; drop it when those change
+const noFrame = (s: SessionState): SessionState => ({ ...s, edits: { ...s.edits, frame: null, framePos: [] } });
+
 const clamp = (val: number, min: number, max: number) => Math.min(max, Math.max(min, val));
 
 export function reducer(s: SessionState, a: Action): SessionState {
@@ -86,7 +95,7 @@ export function reducer(s: SessionState, a: Action): SessionState {
     case 'mode': {
       const shotCount = a.mode === 'single' ? 1 : a.mode === 'ldr' ? 4 : 3;
       return {
-        ...s,
+        ...noFrame(s),
         mode: a.mode,
         shotCount,
         layout: 'strip',
@@ -102,7 +111,7 @@ export function reducer(s: SessionState, a: Action): SessionState {
     }
     case 'count':
       return {
-        ...s,
+        ...noFrame(s),
         shotCount: a.count,
         layout: a.count === 4 ? s.layout : 'strip',
         sessionId: newId('ses'),
@@ -112,7 +121,7 @@ export function reducer(s: SessionState, a: Action): SessionState {
         finalized: false,
       };
     case 'layout':
-      return s.mode === 'strip' && s.shotCount === 4 ? { ...s, layout: a.value } : s;
+      return s.mode === 'strip' && s.shotCount === 4 && s.layout !== a.value ? { ...noFrame(s), layout: a.value } : s;
     case 'countdown':
       return { ...s, countdownSeconds: a.seconds };
     case 'roomCode':
@@ -177,6 +186,16 @@ export function reducer(s: SessionState, a: Action): SessionState {
       return { ...s, edits: { ...s.edits, filter: a.value } };
     case 'theme':
       return { ...s, edits: { ...s.edits, theme: a.value } };
+    case 'frame':
+      return {
+        ...s,
+        edits: { ...s.edits, frame: a.frame, framePos: a.frame ? a.frame.holes.map(() => DEFAULT_FRAME_POS) : [] },
+      };
+    case 'framePos':
+      return {
+        ...s,
+        edits: { ...s.edits, framePos: s.edits.framePos.map((p, i) => (i === a.index ? a.pos : p)) },
+      };
     case 'addSticker':
     case 'addDrawing': {
       if (s.edits.stickers.length >= 16) return s;
