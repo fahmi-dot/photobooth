@@ -239,7 +239,7 @@ describe('UI screens', () => {
     expect(stage?.querySelector('.printer-slot')).toBeNull();
   });
 
-  it('editor has 4 tabs, gaya shows 9 styles and no border controls', async () => {
+  it('editor has 4 tabs, gaya shows 6 styles and no border controls', async () => {
     const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
     const s: SessionState = { ...initialState(), screen: 'preview', slots: [slot] };
     const el = mount(<PreviewEditScreen s={s} d={() => {}} nav={() => {}} />);
@@ -249,7 +249,7 @@ describe('UI screens', () => {
     const tabs = Array.from(el.querySelectorAll('[role="tab"]')).map((t) => t.textContent?.trim());
     expect(tabs).toEqual(['Gaya', 'Coret', 'Stiker', 'Teks']);
     const panel = el.querySelector('[role="tabpanel"]')!;
-    expect(panel.querySelectorAll('button[aria-pressed]')).toHaveLength(9);
+    expect(panel.querySelectorAll('button[aria-pressed]')).toHaveLength(6);
     expect(el.textContent).not.toContain('Ketebalan border');
     expect(el.textContent).not.toContain('Motif latar');
   });

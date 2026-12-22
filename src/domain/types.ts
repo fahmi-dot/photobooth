@@ -4,7 +4,7 @@ export type ShotCount = 1 | 2 | 3 | 4;
 export type StripLayout = 'strip' | 'grid';
 export type Facing = 'user' | 'environment';
 export type FilterId = 'normal' | 'warm' | 'cool' | 'bw' | 'film' | 'flash';
-export type ThemeId = 'seoul' | 'y2k' | 'film' | 'scrapbook' | 'pastel' | 'night' | 'editorial' | 'noir' | 'contact';
+export type ThemeId = 'seoul' | 'film' | 'scrapbook' | 'editorial' | 'noir' | 'contact';
 export type CaptionFontStyle = 'hand' | 'bold' | 'type';
 export type OutputFormat = 'png' | 'jpeg';
 

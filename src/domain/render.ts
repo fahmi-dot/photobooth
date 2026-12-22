@@ -3,11 +3,8 @@ import { stickerUrl } from './stickers';
 
 export const STYLE_META: Record<ThemeId, { label: string; ink: string; muted: string; photoRadius: number }> = {
   seoul: { label: 'Seoul Clean', ink: '#1F2335', muted: '#6B7085', photoRadius: 0 },
-  y2k: { label: 'Y2K Chrome', ink: '#1B1F3B', muted: '#2E3450', photoRadius: 10 },
   film: { label: 'Film 35mm', ink: '#F5F5F5', muted: '#FF8A1F', photoRadius: 0 },
   scrapbook: { label: 'Scrapbook', ink: '#3B2F2F', muted: '#6B5444', photoRadius: 2 },
-  pastel: { label: 'Pastel Cloud', ink: '#4A3B7A', muted: '#62529A', photoRadius: 22 },
-  night: { label: 'Night Flash', ink: '#FFFFFF', muted: '#FF8DE6', photoRadius: 6 },
   editorial: { label: 'Editorial', ink: '#161614', muted: '#3F6212', photoRadius: 0 },
   noir: { label: 'Lime Noir', ink: '#F2EFE6', muted: '#A3E635', photoRadius: 0 },
   contact: { label: 'Contact Sheet', ink: '#F2EFE6', muted: '#A3E635', photoRadius: 0 },
@@ -127,34 +124,9 @@ function seeded(seed: number) {
   };
 }
 
-function fourPointStar(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - r);
-  ctx.quadraticCurveTo(cx + r * 0.12, cy - r * 0.12, cx + r, cy);
-  ctx.quadraticCurveTo(cx + r * 0.12, cy + r * 0.12, cx, cy + r);
-  ctx.quadraticCurveTo(cx - r * 0.12, cy + r * 0.12, cx - r, cy);
-  ctx.quadraticCurveTo(cx - r * 0.12, cy - r * 0.12, cx, cy - r);
-  ctx.closePath();
-}
-
 export function drawBackground(ctx: CanvasRenderingContext2D, t: ThemeId, w: number, h: number): void {
   ctx.save();
-  if (t === 'y2k') {
-    const g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, '#F4F6FA');
-    g.addColorStop(0.35, '#C9D1E0');
-    g.addColorStop(0.5, '#F9FAFD');
-    g.addColorStop(0.75, '#AEB8CC');
-    g.addColorStop(1, '#EEF1F7');
-    ctx.fillStyle = g;
-  } else if (t === 'pastel') {
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#FFE1EC');
-    g.addColorStop(1, '#E6E4FF');
-    ctx.fillStyle = g;
-  } else {
-    ctx.fillStyle = { seoul: '#FFFFFF', film: '#121212', scrapbook: '#E7D3B8', night: '#0B0B12', editorial: '#ECE7DC', noir: '#141412', contact: '#111111' }[t];
-  }
+  ctx.fillStyle = { seoul: '#FFFFFF', film: '#121212', scrapbook: '#E7D3B8', editorial: '#ECE7DC', noir: '#141412', contact: '#111111' }[t];
   ctx.fillRect(0, 0, w, h);
 
   if (t === 'scrapbook' || t === 'editorial') {
@@ -165,12 +137,6 @@ export function drawBackground(ctx: CanvasRenderingContext2D, t: ThemeId, w: num
       ctx.arc(rnd() * w, rnd() * h, 0.6 + rnd() * 1.4, 0, Math.PI * 2);
       ctx.fill();
     }
-  } else if (t === 'night') {
-    const g = ctx.createRadialGradient(0, 0, 10, 0, 0, Math.max(w, h) * 0.8);
-    g.addColorStop(0, 'rgba(255, 79, 216, 0.22)');
-    g.addColorStop(1, 'rgba(255, 79, 216, 0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
   } else if (t === 'noir') {
     // Lime light spill from the bottom-right, like the reference's green window light.
     const g = ctx.createRadialGradient(w, h, 10, w, h, Math.max(w, h) * 0.7);
@@ -192,29 +158,6 @@ export function drawTheme(ctx: CanvasRenderingContext2D, t: ThemeId, w: number, 
     ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText('OUR.SHOOTS', w - 26, h - 24);
-  } else if (t === 'y2k') {
-    const g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, '#FFFFFF');
-    g.addColorStop(0.5, '#8E99B0');
-    g.addColorStop(1, '#FFFFFF');
-    ctx.strokeStyle = g;
-    ctx.lineWidth = 10;
-    ctx.strokeRect(12, 12, w - 24, h - 24);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.strokeStyle = '#8E99B0';
-    ctx.lineWidth = 2;
-    for (const [x, y, r] of [
-      [26, 26, 26],
-      [w - 26, 26, 20],
-      [26, h - 26, 20],
-      [w - 26, h - 26, 26],
-      [w - 70, 40, 10],
-      [60, h - 70, 10],
-    ]) {
-      fourPointStar(ctx, x, y, r);
-      ctx.fill();
-      ctx.stroke();
-    }
   } else if (t === 'film') {
     ctx.fillStyle = '#F2F2F2';
     for (let y = 14; y < h - 20; y += 34) {
@@ -251,27 +194,6 @@ export function drawTheme(ctx: CanvasRenderingContext2D, t: ThemeId, w: number, 
       ctx.fillRect(-55, -14, 110, 28);
       ctx.restore();
     }
-  } else if (t === 'pastel') {
-    ctx.fillStyle = '#FFFFFF';
-    const r = 14;
-    const step = r * 2;
-    for (let x = 0; x <= w; x += step) {
-      ctx.beginPath();
-      ctx.arc(x, 0, r, 0, Math.PI * 2);
-      ctx.arc(x, h, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    for (let y = 0; y <= h; y += step) {
-      ctx.beginPath();
-      ctx.arc(0, y, r, 0, Math.PI * 2);
-      ctx.arc(w, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-    ctx.lineWidth = 3;
-    ctx.setLineDash([2, 8]);
-    ctx.lineCap = 'round';
-    ctx.strokeRect(24, 24, w - 48, h - 48);
   } else if (t === 'editorial') {
     ctx.fillStyle = '#161614';
     ctx.font = '400 22px Anton, "Arial Narrow", sans-serif';

@@ -2600,7 +2600,6 @@ input[type=password] {
 }
 
 .style-seoul { background: #FFFFFF; box-shadow: inset 0 0 0 4px #FFFFFF, inset 0 0 0 5px #1F2335; }
-.style-y2k { background: linear-gradient(135deg, #F4F6FA, #C9D1E0 35%, #F9FAFD 50%, #AEB8CC 75%, #EEF1F7); }
 .style-film {
   background:
     repeating-linear-gradient(to bottom, #F2F2F2 0 5px, transparent 5px 10px) left 4px top 0 / 4px 100% no-repeat,
@@ -2608,7 +2607,6 @@ input[type=password] {
     #121212;
 }
 .style-scrapbook { background: #E7D3B8; box-shadow: inset 0 0 0 4px #C9AC85; }
-.style-pastel { background: linear-gradient(#FFE1EC, #E6E4FF); box-shadow: inset 0 0 0 3px #FFFFFF; }
 .style-editorial { background: #ECE7DC; box-shadow: inset 0 6px 0 -4px #161614, inset 0 -6px 0 -4px #161614; }
 .style-noir { background: radial-gradient(circle at 100% 100%, rgba(163, 230, 53, 0.45), transparent 60%), #141412; box-shadow: inset 3px 3px 0 0 #A3E635, inset -3px -3px 0 0 #A3E635; }
 .style-contact {
@@ -2617,7 +2615,6 @@ input[type=password] {
     repeating-linear-gradient(to right, #ECE7DC 0 6px, transparent 6px 11px) left 0 bottom 3px / 100% 4px no-repeat,
     #111111;
 }
-.style-night { background: #0B0B12; box-shadow: inset 0 0 0 4px #0B0B12, inset 0 0 0 6px #FF4FD8; }
 
 
 .font-sample { font-size: 1.6rem; line-height: 1; }
