@@ -20,6 +20,21 @@ function makeSlot(id: string): PhotoSlot {
 }
 
 describe('session', () => {
+  it('mirror defaults on, follows camera facing, and can be toggled', () => {
+    let s = initialState();
+    expect(s.mirror).toBe(true);
+    s = reducer(s, { type: 'mirror', on: false });
+    expect(s.mirror).toBe(false);
+    s = reducer(s, { type: 'facing', value: 'environment' });
+    expect(s.mirror).toBe(false);
+    s = reducer(s, { type: 'mirror', on: true });
+    expect(s.mirror).toBe(true);
+    s = reducer(s, { type: 'facing', value: 'user' });
+    expect(s.mirror).toBe(true);
+    s = reducer(s, { type: 'facing', value: 'environment' });
+    expect(s.mirror).toBe(false);
+  });
+
   it('sets ldrMerge flag and mode resets ldrMerge', () => {
     let s = initialState();
     expect(s.ldrMerge).toBe(false);

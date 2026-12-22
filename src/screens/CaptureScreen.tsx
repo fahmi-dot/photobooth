@@ -201,7 +201,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
       }
 
       const latest = stateRef.current;
-      const p = await captureFrame(videoRef.current, latest.facing === 'user');
+      const p = await captureFrame(videoRef.current, latest.mirror);
       if (controller.signal.aborted || !mountedRef.current) return;
 
       const targetSlot = latest.activeSlot ?? latest.slots.findIndex((v) => !v);
@@ -336,7 +336,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
       <div className={`video-container studio-viewfinder ${flash ? 'flash' : ''}`}>
         <video
           ref={videoRef}
-          className={s.facing === 'user' ? 'mirrored' : undefined}
+          className={s.mirror ? 'mirrored' : undefined}
           playsInline
           muted
           autoPlay
@@ -355,7 +355,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
         {cameraReady && !cameraError && !captureError && (
           <>
             <div className="viewfinder-hud" aria-hidden="true">
-              <span className="hud-pill">{s.facing === 'user' ? 'MIRROR ON' : 'REAR CAM'}</span>
+              <span className="hud-pill">{s.mirror ? 'MIRROR ON' : 'MIRROR OFF'}</span>
               <span className="hud-pill">{progressLabel}</span>
             </div>
             <div className="viewfinder-guides" aria-hidden="true">
