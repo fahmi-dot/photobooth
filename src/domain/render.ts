@@ -351,14 +351,14 @@ export async function renderLdrStrip(
   const photoH = 405;
   const st = getStyle(theme);
   const pad = st.pad ?? 40;
-  const colGap = 20;
   const rowGap = st.gap ?? 22;
   const top = st.top ?? pad;
   const count = Math.min(mine.length, theirs.length);
   const hasCaption = e.text.trim().length > 0 || e.includeDate;
   const footerH = hasCaption ? 108 : 54;
 
-  const contentW = photoW * 2 + colGap;
+  // each row is one wide photo: you on the left, your partner on the right, no gap between
+  const contentW = photoW * 2;
   const totalW = contentW + pad * 2;
   const ldrExtra = footerExtra(theme, totalW);
   const totalH = top + count * photoH + Math.max(0, count - 1) * rowGap + footerH + ldrExtra;
@@ -369,8 +369,6 @@ export async function renderLdrStrip(
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('render');
 
-  const cell = (frame: HTMLCanvasElement, x: number, y: number, w: number, h: number, i: number) =>
-    drawShapedPhoto(ctx, (c) => c.drawImage(frame, x, y), { x, y, w, h }, st.photo, i, st.photoRadius, st.photoBorder);
   await Promise.all([loadCaptionFont(e.fontStyle), loadStyleArt(theme)]);
   drawBackground(ctx, theme, totalW, totalH);
 
@@ -380,8 +378,18 @@ export async function renderLdrStrip(
       renderFilteredFrame(mine[i], photoW, photoH, e.filter),
       renderFilteredFrame(theirs[i], photoW, photoH, e.filter),
     ]);
-    cell(leftFrame, pad, y, photoW, photoH, i * 2);
-    cell(rightFrame, pad + photoW + colGap, y, photoW, photoH, i * 2 + 1);
+    drawShapedPhoto(
+      ctx,
+      (c) => {
+        c.drawImage(leftFrame, pad, y);
+        c.drawImage(rightFrame, pad + photoW, y);
+      },
+      { x: pad, y, w: contentW, h: photoH },
+      st.photo,
+      i,
+      st.photoRadius,
+      st.photoBorder,
+    );
   }
 
   drawTheme(ctx, theme, totalW, totalH);
