@@ -80,6 +80,10 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
   const [styleCat, setStyleCat] = useState<StyleCategory | 'bingkai'>(() =>
     s.edits.frame ? 'bingkai' : getStyle(s.edits.theme).category,
   );
+  // follow outside changes (Reset edit, a new frame) so the pressed chip shows the active style
+  useEffect(() => {
+    setStyleCat(s.edits.frame ? 'bingkai' : getStyle(s.edits.theme).category);
+  }, [s.edits.theme, s.edits.frame]);
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const [canvasSize, setCanvasSize] = useState<{ w: number; h: number }>({ w: 792, h: 672 });
   const [rendering, setRendering] = useState(false);
@@ -282,6 +286,8 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
   const activeHole = frame && selectedHole !== null && selectedHole < frame.holes.length ? selectedHole : null;
   const photoCount = s.slots.length;
   const fittingFrames = s.mode === 'ldr' ? [] : frames.filter((f) => f.frame.holes.length === photoCount);
+  // frames still loading, failed or deleted: never leave an empty Bingkai grid with no chip pressed
+  const shownCat = styleCat === 'bingkai' && fittingFrames.length === 0 ? getStyle(s.edits.theme).category : styleCat;
 
   const adjustHole = (index: number, pos: FramePos) => {
     const slot = s.slots[index];
@@ -371,7 +377,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
                         : s.mode === 'strip'
                           ? `strip ${s.shotCount} foto`
                           : 'foto tunggal'
-                    } dengan tema ${s.edits.theme}`}
+                    } dengan gaya ${frame ? frame.name : getStyle(s.edits.theme).label}`}
                   />
                   {frame?.holes.map((hole, i) => (
                     <button
@@ -516,15 +522,15 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
                     <button
                       key={c.id}
                       type="button"
-                      className={`style-chip ${styleCat === c.id ? 'selected' : ''}`}
-                      aria-pressed={styleCat === c.id}
+                      className={`style-chip ${shownCat === c.id ? 'selected' : ''}`}
+                      aria-pressed={shownCat === c.id}
                       onClick={() => setStyleCat(c.id)}
                     >
                       {c.label}
                     </button>
                   ))}
                 </div>
-                {styleCat === 'polos' && (
+                {shownCat === 'polos' && (
                   <label className="own-color">
                     <span>Warna sendiri</span>
                     <input
@@ -538,7 +544,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
                     />
                   </label>
                 )}
-                {styleCat === 'bingkai' ? (
+                {shownCat === 'bingkai' ? (
                   <div className="choice-grid style-grid">
                     {fittingFrames.map(({ frame: f, url }) => {
                       const on = frame?.id === f.id;
@@ -561,7 +567,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
                   </div>
                 ) : (
                   <div className="choice-grid style-grid">
-                    {STYLES.filter((st) => st.category === styleCat).map((st) => {
+                    {STYLES.filter((st) => st.category === shownCat).map((st) => {
                       const on = !frame && s.edits.theme === st.id;
                       return (
                         <button

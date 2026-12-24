@@ -355,6 +355,8 @@ describe('filters', () => {
       for (const [w, h] of [
         [800, 624],
         [720, 1800],
+        [1384, 1100],
+        [1180, 1900],
       ]) {
         const { ctx, spy } = createStubCtx();
         expect(() => drawBackground(ctx, id, w, h), id).not.toThrow();

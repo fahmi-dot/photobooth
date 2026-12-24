@@ -392,6 +392,9 @@ const corners = (w: number, h: number, m: number): Array<[number, number, number
   [w - m, h - m, -1, -1],
 ];
 
+/** ornament size base: wide canvases (grid 1384, LDR 1180) keep strip-sized ornaments instead of covering photos */
+const unit = (w: number) => Math.min(w, 720);
+
 /** spots down both sides of tall frames, alternating left/right, between the corners */
 const sideSpots = (w: number, h: number, inset: number): Array<[number, number, number]> => {
   const out: Array<[number, number, number]> = [];
@@ -496,7 +499,7 @@ const pola: StyleDef[] = [
   def({ id: 'polka-butter', label: 'Polka Kuning', category: 'pola', paper: '#FFF1B8', ink: '#3A2A05', muted: '#7A4F00', photoRadius: 6,
     background: (c, w, h) => polka(c, w, h, '#FFF1B8', 'rgba(245, 158, 11, 0.35)', 5, 30) }),
   def({ id: 'polka-black', label: 'Polka Hitam', category: 'pola', paper: '#151515', ink: '#F5F5F5', muted: '#F9A8D4', photoRadius: 6,
-    background: (c, w, h) => polka(c, w, h, '#151515', 'rgba(245, 245, 245, 0.85)', 4, 30) }),
+    background: (c, w, h) => polka(c, w, h, '#151515', 'rgba(245, 245, 245, 0.3)', 4, 30) }),
   def({ id: 'stripe-candy', label: 'Garis Permen', category: 'pola', paper: '#FFF5F8', ink: '#3A1F2B', muted: '#9D174D', photoRadius: 6,
     background: (c, w, h) => diagonalStripes(c, w, h, '#FFF5F8', 'rgba(249, 168, 212, 0.4)') }),
   def({ id: 'stripe-sky', label: 'Garis Langit', category: 'pola', paper: '#F0F8FF', ink: '#10243F', muted: '#1D4ED8', photoRadius: 6,
@@ -515,7 +518,7 @@ const manis: StyleDef[] = [
   def({ id: 'love-corners', label: 'Love Love', category: 'manis', paper: '#FFF0F4', ink: '#4A1020', muted: '#9F1239', photoRadius: 10,
     background: (c, w, h) => fill(c, '#FFF0F4', w, h),
     decorate: (c, w, h) => {
-      const s = w * 0.1;
+      const s = unit(w) * 0.1;
       for (const [x, y, sx, sy] of corners(w, h, 14)) {
         c.fillStyle = '#F472B6';
         heart(c, x + sx * s * 0.5, y + (sy > 0 ? -s * 0.1 : -s), s * 1.1);
@@ -537,7 +540,7 @@ const manis: StyleDef[] = [
       c.setLineDash([]);
     },
     decorate: (c, w, h) => {
-      const s = w * 0.15;
+      const s = unit(w) * 0.15;
       bow(c, w / 2, 20, s, '#F472B6', '#DB2777');
       bow(c, 30, h - 40, s * 0.6, '#F9A8D4', '#EC4899');
       bow(c, w - 30, h - 40, s * 0.6, '#F9A8D4', '#EC4899');
@@ -546,7 +549,7 @@ const manis: StyleDef[] = [
   def({ id: 'cloud-sky', label: 'Awan', category: 'manis', paper: '#DDEEFF', ink: '#10243F', muted: '#1E4E8C', photoRadius: 10,
     background: (c, w, h) => vGradient(c, '#CFE8FF', '#EEF6FF', w, h),
     decorate: (c, w, h) => {
-      const s = w * 0.2;
+      const s = unit(w) * 0.2;
       c.fillStyle = '#FDE047';
       dot(c, w - s * 0.55, s * 0.5, s * 0.38);
       c.fillStyle = '#FFFFFF';
@@ -559,7 +562,7 @@ const manis: StyleDef[] = [
   def({ id: 'daisy', label: 'Daisy', category: 'manis', paper: '#FFFBEA', ink: '#2F2A12', muted: '#6B5B12', photoRadius: 10,
     background: (c, w, h) => fill(c, '#FFFBEA', w, h),
     decorate: (c, w, h) => {
-      const r = w * 0.075;
+      const r = unit(w) * 0.075;
       for (const [x, y, sx, sy] of corners(w, h, 20)) {
         flower(c, x + sx * 6, y + sy * 6, r, '#FFFFFF', '#FACC15');
         flower(c, x + sx * r * 1.9, y + sy * r * 0.3, r * 0.6, '#FDE68A', '#F59E0B');
@@ -646,7 +649,7 @@ const vintage: StyleDef[] = [
         c.translate(x, y);
         c.rotate(rot);
         c.fillStyle = color;
-        const tw = w * 0.13;
+        const tw = unit(w) * 0.13;
         c.fillRect(-tw, -tw * 0.27, tw * 2, tw * 0.54);
         c.fillStyle = 'rgba(255, 255, 255, 0.35)';
         for (let i = -tw + 4; i < tw; i += 12) c.fillRect(i, -tw * 0.27, 5, tw * 0.54);
@@ -683,7 +686,7 @@ const musiman: StyleDef[] = [
         const side = i % 2;
         snowflake(c, side ? w - 18 - rnd() * 10 : 18 + rnd() * 10, 40 + rnd() * (h - 80), 9 + rnd() * 9, 'rgba(255, 255, 255, 0.85)');
       }
-      const k = w / 360;
+      const k = unit(w) / 360;
       for (const [x, y] of corners(w, h, 26 * k)) {
         c.fillStyle = '#16A34A';
         c.beginPath();
@@ -712,11 +715,11 @@ const musiman: StyleDef[] = [
       c.stroke();
     },
     decorate: (c, w, h) => {
-      const s = w * 0.085;
+      const s = unit(w) * 0.085;
       ketupat(c, s * 0.9, s * 0.8, s, '#65A30D', '#FCD34D');
       ketupat(c, w - s * 0.9, s * 0.8, s, '#65A30D', '#FCD34D');
       for (const [x, y] of sideSpots(w, h, s * 0.45)) ketupat(c, x, y, s * 0.55, '#65A30D', '#FCD34D');
-      const m = w * 0.045;
+      const m = unit(w) * 0.045;
       c.fillStyle = '#FCD34D';
       c.beginPath();
       c.arc(w - m * 1.6, h - m * 1.4, m, 0, TAU);
@@ -743,7 +746,7 @@ const musiman: StyleDef[] = [
       }
     },
     decorate: (c, w, h) => {
-      const r = w * 0.055;
+      const r = unit(w) * 0.055;
       balloon(c, 26, h - r * 4.2, r, '#F472B6');
       balloon(c, 26 + r * 1.5, h - r * 3.6, r * 0.85, '#60A5FA');
       balloon(c, w - 26, h - r * 4.2, r, '#FBBF24');
@@ -753,7 +756,7 @@ const musiman: StyleDef[] = [
     background: (c, w, h) => motifGrid(c, w, h, '#9F1239', 'rgba(254, 205, 211, 0.22)', (x, y) => heart(c, x, y - 10, 20), 60),
     decorate: (c, w, h) => {
       c.fillStyle = '#FFFFFF';
-      const s = w * 0.075;
+      const s = unit(w) * 0.075;
       heart(c, w / 2, 4, s);
       c.fillStyle = '#FDA4AF';
       heart(c, w / 2 - s * 1.1, s * 0.3, s * 0.55);

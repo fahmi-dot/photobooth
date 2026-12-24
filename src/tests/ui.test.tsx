@@ -262,6 +262,24 @@ describe('UI screens', () => {
     expect(el.textContent).not.toContain('Motif latar');
   });
 
+  it('Reset edit moves the category chip back to the default style', async () => {
+    const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
+    function Wrapper() {
+      const [s, d] = useReducer(reducer, {
+        ...initialState(),
+        screen: 'preview' as const,
+        slots: [slot],
+        edits: { ...initialState().edits, theme: 'gingham-pink' },
+      });
+      return <PreviewEditScreen s={s} d={d} nav={() => {}} />;
+    }
+    const el = mount(<Wrapper />);
+    const pressed = () => el.querySelector('[aria-label="Kategori gaya"] button[aria-pressed="true"]')?.textContent?.trim();
+    expect(pressed()).toBe('Pola');
+    act(() => Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.includes('Reset edit'))!.click());
+    expect(pressed()).toBe('Klasik');
+  });
+
   it('gaya categories switch the style grid; own color sets a solid theme', async () => {
     const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
     const dispatched: unknown[] = [];
