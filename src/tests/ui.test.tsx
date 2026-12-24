@@ -255,9 +255,32 @@ describe('UI screens', () => {
     const tabs = Array.from(el.querySelectorAll('[role="tab"]')).map((t) => t.textContent?.trim());
     expect(tabs).toEqual(['Gaya', 'Coret', 'Stiker', 'Teks']);
     const panel = el.querySelector('[role="tabpanel"]')!;
-    expect(panel.querySelectorAll('button[aria-pressed]')).toHaveLength(6);
+    const chips = Array.from(panel.querySelectorAll('[aria-label="Kategori gaya"] button')).map((b) => b.textContent?.trim());
+    expect(chips).toEqual(['Klasik', 'Polos', 'Pola', 'Manis', 'Vintage', 'Musiman']);
+    expect(panel.querySelectorAll('.style-choice')).toHaveLength(6);
     expect(el.textContent).not.toContain('Ketebalan border');
     expect(el.textContent).not.toContain('Motif latar');
+  });
+
+  it('gaya categories switch the style grid; own color sets a solid theme', async () => {
+    const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
+    const dispatched: unknown[] = [];
+    const s: SessionState = { ...initialState(), screen: 'preview', slots: [slot], edits: { ...initialState().edits, theme: 'gingham-pink' } };
+    const el = mount(<PreviewEditScreen s={s} d={(a) => dispatched.push(a)} nav={() => {}} />);
+    const chip = (label: string) =>
+      Array.from(el.querySelectorAll<HTMLButtonElement>('[aria-label="Kategori gaya"] button')).find((b) => b.textContent?.trim() === label)!;
+    // opens on the category of the current style
+    expect(chip('Pola').getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelectorAll('.style-choice')).toHaveLength(14);
+    act(() => chip('Polos').click());
+    expect(el.querySelectorAll('.style-choice')).toHaveLength(10);
+    const color = el.querySelector<HTMLInputElement>('input[type="color"][aria-label="Warna sendiri"]')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    act(() => {
+      setter.call(color, '#123456');
+      color.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(dispatched).toContainEqual({ type: 'theme', value: 'solid:#123456' });
   });
 
   it('arrow right moves from Gaya to Coret tab, which has a board and a disabled make-sticker button', async () => {

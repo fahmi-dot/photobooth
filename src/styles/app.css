@@ -2632,31 +2632,55 @@ input[type=password] {
   font-weight: 600;
 }
 
-.style-swatch {
+.style-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.style-chip {
+  min-height: 36px;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.style-chip.selected {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.style-thumb {
   display: block;
-  width: 100%;
-  height: 44px;
-  border-radius: 2px;
+  width: 56px;
+  height: 84px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 4px;
+}
+
+.style-grid {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.own-color {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+}
+
+.own-color input {
+  width: 48px;
+  height: 36px;
+  padding: 0;
   border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: none;
 }
-
-.style-seoul { background: #FFFFFF; box-shadow: inset 0 0 0 4px #FFFFFF, inset 0 0 0 5px #1F2335; }
-.style-film {
-  background:
-    repeating-linear-gradient(to bottom, #F2F2F2 0 5px, transparent 5px 10px) left 4px top 0 / 4px 100% no-repeat,
-    repeating-linear-gradient(to bottom, #F2F2F2 0 5px, transparent 5px 10px) right 4px top 0 / 4px 100% no-repeat,
-    #121212;
-}
-.style-scrapbook { background: #E7D3B8; box-shadow: inset 0 0 0 4px #C9AC85; }
-.style-editorial { background: #ECE7DC; box-shadow: inset 0 6px 0 -4px #161614, inset 0 -6px 0 -4px #161614; }
-.style-noir { background: radial-gradient(circle at 100% 100%, rgba(163, 230, 53, 0.45), transparent 60%), #141412; box-shadow: inset 3px 3px 0 0 #A3E635, inset -3px -3px 0 0 #A3E635; }
-.style-contact {
-  background:
-    repeating-linear-gradient(to right, #ECE7DC 0 6px, transparent 6px 11px) left 0 top 3px / 100% 4px no-repeat,
-    repeating-linear-gradient(to right, #ECE7DC 0 6px, transparent 6px 11px) left 0 bottom 3px / 100% 4px no-repeat,
-    #111111;
-}
-
 
 .font-sample { font-size: 1.6rem; line-height: 1; }
 .font-hand { font-family: Caveat, cursive; font-weight: 700; }

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { renderFramed, renderLdrStrip, renderPhoto, renderStrip } from '../domain/render';
-import { getStyle, STYLES } from '../domain/styles';
+import { CATEGORIES, getStyle, STYLES, type StyleCategory } from '../domain/styles';
+import { StyleThumb } from '../components/StyleThumb';
 import { clampPan, type FramePos } from '../domain/frames';
 import { listFrames } from '../domain/gallery';
 import { complete } from '../domain/session';
@@ -32,7 +33,6 @@ const STICKER_COLORS: { id: StickerColor; label: string }[] = [
   { id: 'lime', label: 'Lime' },
 ];
 
-const STYLE_IDS = STYLES.filter((st) => st.category === 'klasik').map((st) => st.id);
 
 const FONT_STYLES: { id: CaptionFontStyle; label: string }[] = [
   { id: 'hand', label: 'Tulisan tangan' },
@@ -77,6 +77,9 @@ const SlotThumbnail: React.FC<{
 
 export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
   const [tab, setTab] = useState<EditorTab>('gaya');
+  const [styleCat, setStyleCat] = useState<StyleCategory | 'bingkai'>(() =>
+    s.edits.frame ? 'bingkai' : getStyle(s.edits.theme).category,
+  );
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const [canvasSize, setCanvasSize] = useState<{ w: number; h: number }>({ w: 792, h: 672 });
   const [rendering, setRendering] = useState(false);
@@ -508,50 +511,75 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
           <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="tab-panel">
             {tab === 'gaya' && (
               <>
-                <div className="choice-grid style-grid">
-                  {STYLE_IDS.map((id) => {
-                    const on = !frame && s.edits.theme === id;
-                    return (
-                      <button
-                        type="button"
-                        aria-pressed={on}
-                        className={`choice ${on ? 'selected' : ''}`}
-                        key={id}
-                        onClick={() => {
-                          d({ type: 'theme', value: id });
-                          if (frame) d({ type: 'frame', frame: null });
-                        }}
-                      >
-                        <span className={`style-swatch style-${id}`} aria-hidden="true" />
-                        <span>{getStyle(id).label}</span>
-                      </button>
-                    );
-                  })}
+                <div className="style-chips" role="group" aria-label="Kategori gaya">
+                  {[...CATEGORIES, ...(fittingFrames.length > 0 ? [{ id: 'bingkai' as const, label: 'Bingkai' }] : [])].map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className={`style-chip ${styleCat === c.id ? 'selected' : ''}`}
+                      aria-pressed={styleCat === c.id}
+                      onClick={() => setStyleCat(c.id)}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
                 </div>
-                {fittingFrames.length > 0 && (
-                  <>
-                    <h2 className="frame-group-title">Bingkai</h2>
-                    <div className="choice-grid style-grid">
-                      {fittingFrames.map(({ frame: f, url }) => {
-                        const on = frame?.id === f.id;
-                        return (
-                          <button
-                            type="button"
-                            aria-pressed={on}
-                            className={`choice ${on ? 'selected' : ''}`}
-                            key={f.id}
-                            onClick={() => {
-                              setSelectedHole(null);
-                              d({ type: 'frame', frame: f });
-                            }}
-                          >
-                            <img className="frame-thumb" src={url} alt="" aria-hidden="true" />
-                            <span>{f.name}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </>
+                {styleCat === 'polos' && (
+                  <label className="own-color">
+                    <span>Warna sendiri</span>
+                    <input
+                      type="color"
+                      aria-label="Warna sendiri"
+                      value={s.edits.theme.startsWith('solid:') ? s.edits.theme.slice(6).toLowerCase() : '#ffc0cb'}
+                      onChange={(e) => {
+                        d({ type: 'theme', value: `solid:${e.target.value}` });
+                        if (frame) d({ type: 'frame', frame: null });
+                      }}
+                    />
+                  </label>
+                )}
+                {styleCat === 'bingkai' ? (
+                  <div className="choice-grid style-grid">
+                    {fittingFrames.map(({ frame: f, url }) => {
+                      const on = frame?.id === f.id;
+                      return (
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          className={`choice ${on ? 'selected' : ''}`}
+                          key={f.id}
+                          onClick={() => {
+                            setSelectedHole(null);
+                            d({ type: 'frame', frame: f });
+                          }}
+                        >
+                          <img className="frame-thumb" src={url} alt="" aria-hidden="true" />
+                          <span>{f.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="choice-grid style-grid">
+                    {STYLES.filter((st) => st.category === styleCat).map((st) => {
+                      const on = !frame && s.edits.theme === st.id;
+                      return (
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          className={`choice style-choice ${on ? 'selected' : ''}`}
+                          key={st.id}
+                          onClick={() => {
+                            d({ type: 'theme', value: st.id });
+                            if (frame) d({ type: 'frame', frame: null });
+                          }}
+                        >
+                          <StyleThumb id={st.id} />
+                          <span>{st.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
               </>
             )}
