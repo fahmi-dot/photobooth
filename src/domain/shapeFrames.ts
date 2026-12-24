@@ -112,8 +112,7 @@ const tkpOverlay: Paint = (c, w, h) => {
     [0.6, 6],
   ])(c, w, h);
   const u = unit(w);
-  evidenceMarker(c, w * 0.86, h * 0.4, u * 0.13, 1);
-  evidenceMarker(c, w * 0.13, h * 0.78, u * 0.13, 2);
+  evidenceMarker(c, w * 0.86, h * 0.45, u * 0.13, 1);
 };
 
 // ---------- Surat Kaleng: newsprint ----------
@@ -877,41 +876,6 @@ const candyStripes: Paint = (c, w, h) => {
   }
 };
 
-function wrappedCandy(c: C, x: number, y: number, s: number, rot: number, color: string) {
-  c.save();
-  c.translate(x, y);
-  c.rotate(rot);
-  c.shadowColor = 'rgba(0, 0, 0, 0.25)';
-  c.shadowBlur = s * 0.3;
-  c.shadowOffsetY = s * 0.1;
-  c.fillStyle = color;
-  for (const side of [-1, 1]) {
-    c.beginPath();
-    c.moveTo(side * s * 0.55, 0);
-    c.lineTo(side * s * 1.2, -s * 0.45);
-    c.lineTo(side * s * 1.1, 0);
-    c.lineTo(side * s * 1.2, s * 0.45);
-    c.closePath();
-    c.fill();
-  }
-  c.beginPath();
-  c.arc(0, 0, s * 0.62, 0, TAU);
-  c.fill();
-  c.shadowColor = 'transparent';
-  c.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-  c.lineWidth = s * 0.16;
-  c.beginPath();
-  c.arc(0, 0, s * 0.35, Math.PI * 1.1, Math.PI * 1.8);
-  c.stroke();
-  c.restore();
-}
-
-const candies: Paint = (c, w, h) => {
-  const u = unit(w);
-  wrappedCandy(c, w - u * 0.14, u * 0.1, u * 0.07, -0.5, '#F472B6');
-  wrappedCandy(c, u * 0.13, h * 0.56, u * 0.06, 0.4, '#60A5FA');
-};
-
 // ---------- Kado: wrapping paper + ribbon ----------
 
 const wrapping: Paint = (c, w, h) => {
@@ -1290,112 +1254,73 @@ const imlekRed: Paint = (c, w, h) => {
     }
 };
 
-function lantern(c: C, x: number, y: number, s: number) {
-  c.save();
-  c.strokeStyle = '#FCD34D';
-  c.lineWidth = Math.max(1.5, s * 0.04);
-  c.beginPath();
-  c.moveTo(x, 0);
-  c.lineTo(x, y - s * 0.6);
-  c.stroke();
-  c.shadowColor = 'rgba(0, 0, 0, 0.35)';
-  c.shadowBlur = s * 0.2;
-  c.fillStyle = '#DC2626';
-  c.beginPath();
-  c.ellipse(x, y, s * 0.6, s * 0.5, 0, 0, TAU);
-  c.fill();
-  c.shadowColor = 'transparent';
-  c.fillStyle = '#FCD34D';
-  c.fillRect(x - s * 0.3, y - s * 0.58, s * 0.6, s * 0.12);
-  c.fillRect(x - s * 0.3, y + s * 0.46, s * 0.6, s * 0.12);
-  c.strokeStyle = 'rgba(252, 211, 77, 0.6)';
-  c.lineWidth = Math.max(1, s * 0.03);
-  for (const f of [-0.3, 0, 0.3]) {
-    c.beginPath();
-    c.ellipse(x, y, s * 0.6 * Math.abs(f) + 0.5, s * 0.48, 0, 0, TAU);
-    c.stroke();
-  }
-  c.strokeStyle = '#FCD34D';
-  c.lineWidth = Math.max(1, s * 0.03);
-  for (let k = -2; k <= 2; k++) {
-    c.beginPath();
-    c.moveTo(x + k * s * 0.05, y + s * 0.58);
-    c.lineTo(x + k * s * 0.07, y + s * 1.05);
-    c.stroke();
-  }
-  c.restore();
-}
-
-const lanterns: Paint = (c, w) => {
-  const u = unit(w);
-  lantern(c, u * 0.13, u * 0.14, u * 0.13);
-  lantern(c, w - u * 0.13, u * 0.2, u * 0.13);
-};
-
 // ---------- styles ----------
 
 const F_PAMERAN = 0.17;
 
 export const shapeStyles: StyleDef[] = [
-  artStyle({ id: 'tkp', label: 'TKP Kangen', category: 'casual', paper: '#3B3B3F', ink: '#FFFFFF', muted: '#FACC15', photoRadius: 0,
-    photo: { shape: 'rect', tilt: 1.5 },
+  artStyle({ id: 'tkp', label: 'TKP Kangen', category: 'casual', paper: '#3B3B3F', ink: '#FFFFFF', muted: '#FACC15', pad: 72, gap: 34, photoRadius: 0,
+    photo: { shape: 'rect', tilt: 3.5, shift: 0.025 },
     photoBorder: ['#F5F5F4', 0.01],
     fonts: ['Bungee', 'Anton'],
     background: concrete,
     overlay: tkpOverlay,
-    art: [{ word: 'TKP: TEMPAT KEJADIAN PERASAAN', font: 'Anton', look: 'dymo', bg: '#B91C1C', color: '#FFFFFF', outline: '#FFFFFF', at: 'foot', size: 0.05 }] }),
-  artStyle({ id: 'surat-kaleng', label: 'Surat Kaleng', category: 'casual', paper: '#E9E4D8', ink: '#111111', muted: '#B91C1C', photoRadius: 0,
-    photo: { shape: 'torn', tilt: 1.5, paper: '#FFFFFF' },
+    art: [{ src: 'mag-glass', at: 'tr', size: 0.475, dx: -0.03, dy: 0.02, rot: 24, bare: true }, { src: 'fingerprint', at: 'l', y: 0.5, size: 0.199, dx: -0.07, dy: 0, rot: -12, bare: true }, { src: 'handcuffs', at: 'r', y: 0.8, size: 0.4, dx: -0.07, dy: 0, rot: -18, bare: true }, { word: 'TKP: TEMPAT KEJADIAN PERASAAN', font: 'Anton', look: 'dymo', bg: '#B91C1C', color: '#FFFFFF', outline: '#FFFFFF', at: 'foot', size: 0.05 }] }),
+  artStyle({ id: 'surat-kaleng', label: 'Surat Kaleng', category: 'casual', paper: '#E9E4D8', ink: '#111111', muted: '#B91C1C', pad: 64, gap: 30, photoRadius: 0,
+    photo: { shape: 'torn', tilt: 3, shift: 0.03, paper: '#FFFFFF' },
     background: newsprint,
-    art: [{ word: 'DICULIK RINDU', font: 'Anton', look: 'ransom', color: '#111111', outline: '#111111', at: 'foot', size: 0.085 }] }),
-  artStyle({ id: 'papan-jadwal', label: 'Papan Jadwal', category: 'casual', paper: '#121212', ink: '#FDE68A', muted: '#FDE68A', photoRadius: 4,
+    art: [{ src: 'scissors', at: 'tr', size: 0.525, dx: -0.03, dy: 0.02, rot: 30, bare: true }, { src: 'glue-tube', at: 'l', y: 0.55, size: 0.329, dx: -0.07, dy: 0, rot: -24, bare: true }, { src: 'paperclips', at: 'r', y: 0.8, size: 0.3, dx: -0.07, dy: 0, rot: 12, bare: true }, { word: 'DICULIK RINDU', font: 'Anton', look: 'ransom', color: '#111111', outline: '#111111', at: 'foot', size: 0.085 }] }),
+  artStyle({ id: 'papan-jadwal', label: 'Papan Jadwal', category: 'casual', paper: '#121212', ink: '#FDE68A', muted: '#FDE68A', pad: 34, gap: 14, photoRadius: 4,
     background: board,
-    art: [{ word: 'TUJUAN: KAMU', font: 'Bungee', look: 'flap', bg: '#262626', color: '#FDE68A', outline: '#FDE68A', at: 'foot', size: 0.08 }] }),
-  artStyle({ id: 'neon-malam', label: 'Neon Malam', category: 'casual', paper: '#2A1F2D', ink: '#FFFFFF', muted: '#F9A8D4', photoRadius: 10,
+    art: [{ src: 'airplane', at: 'tr', size: 0.525, dx: -0.03, dy: 0.02, rot: -12, bare: true }, { src: 'suitcase', at: 'l', y: 0.8, size: 0.38, dx: -0.07, dy: 0, rot: -6, bare: true }, { word: 'TUJUAN: KAMU', font: 'Bungee', look: 'flap', bg: '#262626', color: '#FDE68A', outline: '#FDE68A', at: 'foot', size: 0.08 }] }),
+  artStyle({ id: 'neon-malam', label: 'Neon Malam', category: 'casual', paper: '#2A1F2D', ink: '#FFFFFF', muted: '#F9A8D4', pad: 84, gap: 40, photoRadius: 10,
     photoBorder: ['#F0ABFC', 0.004],
     background: brick,
     overlay: neonOverlay,
-    art: [{ word: 'buka 24 jam buat kamu', font: 'Neonderthaw', look: 'neon', color: '#F472B6', outline: '#F472B6', at: 'foot', size: 0.11 }] }),
-  artStyle({ id: 'papan-kapur', label: 'Papan Kapur', category: 'casual', paper: CHALKBOARD, ink: '#F5F5F0', muted: '#FDE68A', photoRadius: 2,
+    art: [{ src: 'cocktail', at: 'r', y: 0.72, size: 0.188, dx: -0.07, dy: 0, rot: 10, bare: true }, { word: 'buka 24 jam buat kamu', font: 'Neonderthaw', look: 'neon', color: '#F472B6', outline: '#F472B6', at: 'foot', size: 0.11 }] }),
+  artStyle({ id: 'papan-kapur', label: 'Papan Kapur', category: 'casual', paper: CHALKBOARD, ink: '#F5F5F0', muted: '#FDE68A', pad: 66, gap: 32, photoRadius: 2,
     photoBorder: ['rgba(245, 245, 240, 0.8)', 0.004],
     fonts: ['Rock Salt'],
+    photo: { shape: 'polaroid', tilt: 2.5, shift: 0.02, tape: 'rgba(245, 245, 240, 0.7)' },
     background: chalkboard,
     overlay: chalkOverlay,
-    art: [{ word: 'pelajaran hari ini: kita', font: 'Rock Salt', look: 'chalk', bg: CHALKBOARD, color: '#F5F5F0', outline: '#F5F5F0', at: 'foot', size: 0.06 }] }),
-  artStyle({ id: 'arcade', label: 'Arcade', category: 'casual', paper: '#0B0B1E', ink: '#FFFFFF', muted: '#FDE047', photoRadius: 0,
+    art: [{ src: 'apple', at: 'tr', size: 0.296, dx: -0.03, dy: 0.02, rot: 10, bare: true }, { src: 'pencil', at: 'l', y: 0.45, size: 0.4, dx: -0.07, dy: 0, rot: -38, bare: true }, { src: 'ruler', at: 'r', y: 0.72, size: 0.09, dx: -0.07, dy: 0, rot: 14, bare: true }, { word: 'pelajaran hari ini: kita', font: 'Rock Salt', look: 'chalk', bg: CHALKBOARD, color: '#F5F5F0', outline: '#F5F5F0', at: 'foot', size: 0.06 }] }),
+  artStyle({ id: 'arcade', label: 'Arcade', category: 'casual', paper: '#0B0B1E', ink: '#FFFFFF', muted: '#FDE047', pad: 30, gap: 12, photoRadius: 0,
     photoBorder: ['#22D3EE', 0.008],
     fonts: ['Press Start 2P'],
     background: crt,
     overlay: arcadeHud,
-    art: [{ word: 'PLAYER 2 JOINED', font: 'Press Start 2P', look: 'arcade', color: '#FB923C', outline: '#7C2D12', at: 'foot', size: 0.085 }] }),
-  artStyle({ id: 'grafiti', label: 'Grafiti', category: 'casual', paper: '#B9B6AF', ink: '#111111', muted: '#831843', photoRadius: 4,
+    art: [{ src: 'joystick', at: 'tr', size: 0.4, dx: -0.03, dy: 0.02, rot: 14, bare: true }, { src: 'gamepad', at: 'l', y: 0.8, size: 0.5, dx: -0.07, dy: 0, rot: -14, bare: true }, { word: 'PLAYER 2 JOINED', font: 'Press Start 2P', look: 'arcade', color: '#FB923C', outline: '#7C2D12', at: 'foot', size: 0.085 }] }),
+  artStyle({ id: 'grafiti', label: 'Grafiti', category: 'casual', paper: '#B9B6AF', ink: '#111111', muted: '#831843', pad: 74, gap: 36, photoRadius: 4,
     photoBorder: ['#111111', 0.006],
+    photo: { shape: 'rect', tilt: 1.8 },
     background: sprayWall,
     overlay: sprayCrown,
     captionHalo: '#FFFFFF',
-    art: [{ word: 'kita pernah di sini', font: 'Sedgwick Ave Display', look: 'spray', color: '#EC4899', outline: '#111111', at: 'foot', size: 0.1 }] }),
-  artStyle({ id: 'paket', label: 'Paket Kardus', category: 'casual', paper: '#C49A63', ink: '#1F1B16', muted: '#4A2E0F', photoRadius: 0,
-    photo: { shape: 'rect', tilt: 1.2 },
+    art: [{ src: 'spray-red', at: 'tl', size: 0.45, dx: -0.03, dy: 0.02, rot: -10, bare: true }, { src: 'spray-can', at: 'r', y: 0.55, size: 0.24, dx: -0.07, dy: 0, rot: 14, bare: true }, { src: 'sneakers', at: 'l', y: 0.85, size: 0.425, dx: -0.07, dy: 0, rot: -6, bare: true }, { word: 'kita pernah di sini', font: 'Sedgwick Ave Display', look: 'spray', color: '#EC4899', outline: '#111111', at: 'foot', size: 0.1 }] }),
+  artStyle({ id: 'paket', label: 'Paket Kardus', category: 'casual', paper: '#C49A63', ink: '#1F1B16', muted: '#4A2E0F', pad: 66, gap: 30, photoRadius: 0,
+    photo: { shape: 'polaroid', tilt: 3, shift: 0.03 },
     photoBorder: ['#FFFFFF', 0.008],
     fonts: ['Stardos Stencil'],
     background: cardboard,
     overlay: fragile,
-    art: [{ word: 'ISI: KENANGAN', font: 'Stardos Stencil', look: 'stencil', color: '#1F1B16', outline: '#1F1B16', at: 'foot', size: 0.085 }] }),
-  artStyle({ id: 'chat', label: 'Chat', category: 'casual', paper: '#E7E2F7', ink: '#1F1B2E', muted: '#5B21B6', photoRadius: 16,
+    art: [{ src: 'tape-dispenser', at: 'tr', size: 0.45, dx: -0.03, dy: 0.02, rot: 12, bare: true }, { src: 'box-open', at: 'l', y: 0.83, size: 0.425, dx: -0.07, dy: 0, rot: -6, bare: true }, { word: 'ISI: KENANGAN', font: 'Stardos Stencil', look: 'stencil', color: '#1F1B16', outline: '#1F1B16', at: 'foot', size: 0.085 }] }),
+  artStyle({ id: 'chat', label: 'Chat', category: 'casual', paper: '#E7E2F7', ink: '#1F1B2E', muted: '#5B21B6', pad: 70, gap: 36, photoRadius: 16,
     background: chatWall,
     overlay: chatBubbles,
-    art: [{ word: 'lagi apa? 👀', font: 'Righteous', look: 'bubble', bg: '#FFFFFF', color: '#1F1B2E', outline: '#1F1B2E', at: 'foot', size: 0.065 }] }),
-  artStyle({ id: 'road-trip', label: 'Road Trip', category: 'casual', paper: '#EFE9DA', ink: '#1F2937', muted: '#9F1239', photoRadius: 8,
+    art: [{ src: 'phone', at: 'l', y: 0.5, size: 0.242, dx: -0.07, dy: 0, rot: -12, bare: true }, { src: 'emoji-love', at: 'tr', size: 0.3, dx: -0.03, dy: 0.02, rot: 12, bare: true }, { src: 'envelope-hearts', at: 'r', y: 0.8, size: 0.325, dx: -0.07, dy: 0, rot: 10, bare: true }, { word: 'lagi apa? 👀', font: 'Righteous', look: 'bubble', bg: '#FFFFFF', color: '#1F1B2E', outline: '#1F1B2E', at: 'foot', size: 0.065 }] }),
+  artStyle({ id: 'road-trip', label: 'Road Trip', category: 'casual', paper: '#EFE9DA', ink: '#1F2937', muted: '#9F1239', pad: 70, gap: 30, photoRadius: 8,
     photoBorder: ['#FFFFFF', 0.01],
+    photo: { shape: 'polaroid', tilt: 4, shift: 0.04 },
     background: roadMap,
     overlay: route,
-    art: [{ word: 'KM 0 · MENUJU KAMU', font: 'Overpass', look: 'roadsign', bg: '#0F6B3A', color: '#FFFFFF', outline: '#FFFFFF', at: 'foot', size: 0.055 }] }),
-  artStyle({ id: 'perangko', label: 'Album Perangko', category: 'vintage', paper: '#1A1D22', ink: '#F3E9D2', muted: '#D4AF37', photoRadius: 0,
+    art: [{ src: 'camper', at: 'tr', size: 0.425, dx: -0.03, dy: 0.02, rot: 6, bare: true }, { src: 'roadster', at: 'l', y: 0.86, size: 0.525, dx: -0.07, dy: 0, rot: -4, bare: true }, { word: 'KM 0 · MENUJU KAMU', font: 'Overpass', look: 'roadsign', bg: '#0F6B3A', color: '#FFFFFF', outline: '#FFFFFF', at: 'foot', size: 0.055 }] }),
+  artStyle({ id: 'perangko', label: 'Album Perangko', category: 'vintage', paper: '#1A1D22', ink: '#F3E9D2', muted: '#D4AF37', pad: 66, gap: 34, photoRadius: 0,
     photo: { shape: 'stamp', tilt: 1.5, paper: '#FFFDF5' },
     fonts: ['Special Elite'],
     background: stockBook,
     overlay: postmarkOverlay,
-    art: [{ word: 'Republik Rindu', font: 'Cinzel Decorative', look: 'flat', color: '#D4AF37', outline: '#D4AF37', at: 'foot', size: 0.075 }] }),
+    art: [{ src: 'stamp-old', at: 'tr', size: 0.425, dx: -0.03, dy: 0.02, rot: 14, bare: true }, { src: 'mag-plain', at: 'l', y: 0.72, size: 0.45, dx: -0.07, dy: 0, rot: -25, bare: true }, { word: 'Republik Rindu', font: 'Cinzel Decorative', look: 'flat', color: '#D4AF37', outline: '#D4AF37', at: 'foot', size: 0.075 }] }),
   artStyle({ id: 'pameran', label: 'Pameran', category: 'elegan', paper: '#16423F', ink: '#F3E9D2', muted: '#D4AF37', photoRadius: 0, footer: F_PAMERAN,
     photoBorder: ['#C9A227', 0.016],
     background: museumWall,
@@ -1405,89 +1330,92 @@ export const shapeStyles: StyleDef[] = [
     photo: { shape: 'arch', paper: '#FFFFFF' },
     background: cottonCard,
     art: [{ word: 'Untuk Selamanya', font: 'Pinyon Script', look: 'emboss', color: '#B8A07E', outline: '#B8A07E', at: 'foot', size: 0.11 }] }),
-  artStyle({ id: 'diary', label: 'Diary', category: 'manis', paper: '#FFFCF7', ink: '#3B1F2B', muted: '#BE185D', photoRadius: 0,
-    photo: { shape: 'rect', tilt: 2.5, tape: '#F9A8D4' },
+  artStyle({ id: 'diary', label: 'Diary', category: 'manis', paper: '#FFFCF7', ink: '#3B1F2B', muted: '#BE185D', pad: 66, gap: 32, photoRadius: 0,
+    photo: { shape: 'rect', tilt: 3, shift: 0.03, tape: '#F9A8D4' },
     background: dotGrid,
     overlay: doodles,
-    art: [{ word: 'dear diary, hari ini seru!', font: 'Gochi Hand', look: 'highlight', bg: '#FDE68A', color: '#3B1F2B', outline: '#3B1F2B', at: 'foot', size: 0.075, rot: -2 }] }),
+    art: [{ src: 'pencil', at: 'r', y: 0.42, size: 0.4, dx: -0.07, dy: 0, rot: 30, bare: true }, { src: 'envelope-hearts', at: 'l', y: 0.84, size: 0.325, dx: -0.07, dy: 0, rot: -8, bare: true }, { word: 'dear diary, hari ini seru!', font: 'Gochi Hand', look: 'highlight', bg: '#FDE68A', color: '#3B1F2B', outline: '#3B1F2B', at: 'foot', size: 0.075, rot: -2 }] }),
   artStyle({ id: 'papan-kata', label: 'Papan Kata', category: 'manis', paper: '#E9DCC0', ink: '#4A2C0F', muted: '#9A3412', photoRadius: 6,
     photoBorder: ['#FFFFFF', 0.008],
     background: gameBoard,
     art: [{ word: 'KAMU & AKU', font: 'Abril Fatface', look: 'tiles', color: '#3B2A14', outline: '#3B2A14', at: 'foot', size: 0.08 }] }),
-  artStyle({ id: 'cap-bibir', label: 'Cap Bibir', category: 'manis', paper: '#FBE3EC', ink: '#881337', muted: '#BE123C', photoRadius: 8,
+  artStyle({ id: 'cap-bibir', label: 'Cap Bibir', category: 'manis', paper: '#FBE3EC', ink: '#881337', muted: '#BE123C', pad: 64, gap: 32, photoRadius: 8,
     photoBorder: ['#FFFFFF', 0.008],
     fonts: ['Pinyon Script'],
+    photo: { shape: 'polaroid', tilt: 3, shift: 0.02 },
     background: blush,
     overlay: kissOverlay,
-    art: [{ word: 'dicium dari jauh', font: 'Shrikhand', look: 'flat', color: '#BE123C', outline: '#BE123C', at: 'foot', size: 0.08 }] }),
-  artStyle({ id: 'sweater-natal', label: 'Sweater Natal', category: 'musiman', paper: KNIT_RED, ink: '#FFFFFF', muted: '#FDE68A', photoRadius: 6,
+    art: [{ src: 'perfume-set', at: 'tl', size: 0.306, dx: -0.03, dy: 0.02, rot: -8, bare: true }, { word: 'dicium dari jauh', font: 'Shrikhand', look: 'flat', color: '#BE123C', outline: '#BE123C', at: 'foot', size: 0.08 }] }),
+  artStyle({ id: 'sweater-natal', label: 'Sweater Natal', category: 'musiman', paper: KNIT_RED, ink: '#FFFFFF', muted: '#FDE68A', pad: 62, gap: 30, photoRadius: 6,
     photoBorder: ['#F8FAFC', 0.01],
+    photo: { shape: 'rect', tilt: 2 },
     background: sweater,
-    art: [{ word: 'SELAMAT NATAL', font: 'Anton', look: 'knit', color: '#F8FAFC', outline: '#F8FAFC', at: 'foot', size: 0.1 }] }),
-  artStyle({ id: 'jendela-lebaran', label: 'Jendela Lebaran', category: 'musiman', paper: '#0B3B2E', ink: '#F3E9D2', muted: '#E9C46A', photoRadius: 0,
+    art: [{ src: 'candy-cane', at: 'tl', size: 0.204, dx: -0.03, dy: 0.02, rot: -20, bare: true }, { src: 'gingerbread', at: 'r', y: 0.55, size: 0.253, dx: -0.07, dy: 0, rot: 12, bare: true }, { src: 'cocoa-mug', at: 'l', y: 0.84, size: 0.315, dx: -0.07, dy: 0, rot: -4, bare: true }, { word: 'SELAMAT NATAL', font: 'Anton', look: 'knit', color: '#F8FAFC', outline: '#F8FAFC', at: 'foot', size: 0.1 }] }),
+  artStyle({ id: 'jendela-lebaran', label: 'Jendela Lebaran', category: 'musiman', paper: '#0B3B2E', ink: '#F3E9D2', muted: '#E9C46A', pad: 62, gap: 30, photoRadius: 0,
     photo: { shape: 'arch', paper: '#D4AF37' },
     background: emerald,
     overlay: crescent,
-    art: [{ word: 'Minal Aidin wal Faizin', font: 'Cinzel Decorative', look: 'foil', color: '#F2D27A', outline: '#8A6A1F', at: 'foot', size: 0.065 }] }),
-  artStyle({ id: 'balon-ultah', label: 'Balon Ultah', category: 'musiman', paper: '#FDF4FF', ink: '#581C87', muted: '#A21CAF', photoRadius: 14,
+    art: [{ src: 'mosque', at: 'tr', size: 0.45, dx: -0.03, dy: 0.02, rot: 0, bare: true }, { src: 'dates-girl', at: 'l', y: 0.83, size: 0.31, dx: -0.07, dy: 0, rot: 0, bare: true }, { word: 'Minal Aidin wal Faizin', font: 'Cinzel Decorative', look: 'foil', color: '#F2D27A', outline: '#8A6A1F', at: 'foot', size: 0.065 }] }),
+  artStyle({ id: 'balon-ultah', label: 'Balon Ultah', category: 'musiman', paper: '#FDF4FF', ink: '#581C87', muted: '#A21CAF', pad: 64, gap: 34, photoRadius: 14,
     photoBorder: ['#FFFFFF', 0.01],
+    photo: { shape: 'polaroid', tilt: 3, shift: 0.025 },
     background: party,
-    art: [{ word: 'HAPPY BDAY!', font: 'Bagel Fat One', look: 'foil', color: '#F0ABFC', outline: '#A21CAF', at: 'foot', size: 0.11 }] }),
+    art: [{ src: 'balloons', at: 'tr', size: 0.44, dx: -0.03, dy: 0.02, rot: 6, bare: true }, { src: 'cupcake', at: 'r', y: 0.55, size: 0.283, dx: -0.07, dy: 0, rot: 10, bare: true }, { src: 'cake', at: 'l', y: 0.84, size: 0.45, dx: -0.07, dy: 0, rot: -4, bare: true }, { word: 'HAPPY BDAY!', font: 'Bagel Fat One', look: 'foil', color: '#F0ABFC', outline: '#A21CAF', at: 'foot', size: 0.11 }] }),
   // ---------- Manis ----------
-  artStyle({ id: 'permen', label: 'Toko Permen', category: 'manis', paper: '#FFF5FA', ink: '#831843', muted: '#9D174D', photoRadius: 0,
+  artStyle({ id: 'permen', label: 'Toko Permen', category: 'manis', paper: '#FFF5FA', ink: '#831843', muted: '#9D174D', pad: 62, gap: 32, photoRadius: 0,
     photo: { shape: 'wavy', paper: '#FFFFFF' },
     background: candyStripes,
-    overlay: candies,
-    art: [{ word: 'manis banget', font: 'Bagel Fat One', look: 'candy', color: '#F472B6', outline: '#831843', at: 'foot', size: 0.095 }] }),
-  artStyle({ id: 'kado', label: 'Kado', category: 'manis', paper: '#CDEFE3', ink: '#064E3B', muted: '#065F46', photoRadius: 6,
+    art: [{ src: 'lollipop', at: 'tr', size: 0.365, dx: -0.03, dy: 0.02, rot: 22, bare: true }, { src: 'cotton-candy', at: 'l', y: 0.5, size: 0.268, dx: -0.07, dy: 0, rot: -10, bare: true }, { src: 'gummies', at: 'r', y: 0.8, size: 0.311, dx: -0.07, dy: 0, rot: 8, bare: true }, { word: 'manis banget', font: 'Bagel Fat One', look: 'candy', color: '#F472B6', outline: '#831843', at: 'foot', size: 0.095 }] }),
+  artStyle({ id: 'kado', label: 'Kado', category: 'manis', paper: '#CDEFE3', ink: '#064E3B', muted: '#065F46', pad: 62, gap: 30, photoRadius: 6,
     photoBorder: ['#FFFFFF', 0.01],
+    photo: { shape: 'polaroid', tilt: 2.5 },
     background: wrapping,
     overlay: ribbon,
-    art: [{ word: 'untukmu, sayang', font: 'Gochi Hand', look: 'tag', bg: '#FFF1D6', color: '#7F1D1D', outline: '#B45309', at: 'foot', size: 0.07 }] }),
-  artStyle({ id: 'embun', label: 'Jendela Embun', category: 'manis', paper: '#B9B4D6', ink: '#1E1B4B', muted: '#312E81', photoRadius: 14,
+    art: [{ src: 'balloon-heart', at: 'tl', size: 0.22, dx: -0.03, dy: 0.02, rot: -8, bare: true }, { src: 'bow-yellow', at: 'r', y: 0.5, size: 0.375, dx: -0.07, dy: 0, rot: 15, bare: true }, { src: 'gift-red', at: 'l', y: 0.84, size: 0.4, dx: -0.07, dy: 0, rot: -8, bare: true }, { word: 'untukmu, sayang', font: 'Gochi Hand', look: 'tag', bg: '#FFF1D6', color: '#7F1D1D', outline: '#B45309', at: 'foot', size: 0.07 }] }),
+  artStyle({ id: 'embun', label: 'Jendela Embun', category: 'manis', paper: '#B9B4D6', ink: '#1E1B4B', muted: '#312E81', pad: 70, gap: 40, photoRadius: 14,
     background: fogWindow,
     overlay: fogHeart,
     captionHalo: '#E9E7F5',
-    art: [{ word: 'kangen kamu', font: 'Gochi Hand', look: 'fog', color: '#1E1B4B', outline: '#1E1B4B', at: 'foot', size: 0.11 }] }),
+    art: [{ src: 'umbrella', at: 'tr', size: 0.5, dx: -0.03, dy: 0.02, rot: 18, bare: true }, { src: 'mug-steam', at: 'l', y: 0.82, size: 0.244, dx: -0.07, dy: 0, rot: -4, bare: true }, { word: 'kangen kamu', font: 'Gochi Hand', look: 'fog', color: '#1E1B4B', outline: '#1E1B4B', at: 'foot', size: 0.11 }] }),
   // ---------- Elegan ----------
-  artStyle({ id: 'marmer', label: 'Marmer Emas', category: 'elegan', paper: '#F4F2EE', ink: '#3F3A33', muted: '#6B5418', photoRadius: 0,
+  artStyle({ id: 'marmer', label: 'Marmer Emas', category: 'elegan', paper: '#F4F2EE', ink: '#3F3A33', muted: '#6B5418', pad: 80, gap: 44, photoRadius: 0,
     photoBorder: ['#C9A227', 0.008],
     background: marble,
-    art: [{ word: 'Bersama Selamanya', font: 'Pinyon Script', look: 'foil', color: '#E2C26B', outline: '#8A6A1F', at: 'foot', size: 0.1 }] }),
-  artStyle({ id: 'segel-lilin', label: 'Segel Lilin', category: 'elegan', paper: '#1C2541', ink: '#F3E9D2', muted: '#E9D8A6', photoRadius: 0,
+    art: [{ src: 'perfume-set', at: 'tl', size: 0.324, dx: -0.03, dy: 0.02, rot: -8, bare: true }, { src: 'ring-gold', at: 'r', y: 0.76, size: 0.325, dx: -0.07, dy: 0, rot: 16, bare: true }, { word: 'Bersama Selamanya', font: 'Pinyon Script', look: 'foil', color: '#E2C26B', outline: '#8A6A1F', at: 'foot', size: 0.1 }] }),
+  artStyle({ id: 'segel-lilin', label: 'Segel Lilin', category: 'elegan', paper: '#1C2541', ink: '#F3E9D2', muted: '#E9D8A6', pad: 70, gap: 36, photoRadius: 0,
     photoBorder: ['#F3E9D2', 0.012],
     background: velvet,
     overlay: waxSeal,
-    art: [{ word: 'Dengan Cinta', font: 'Pinyon Script', look: 'flat', color: '#F3E9D2', outline: '#F3E9D2', at: 'foot', size: 0.11 }] }),
-  artStyle({ id: 'gatsby', label: 'Gatsby', category: 'elegan', paper: '#0B0B0B', ink: '#F3E9D2', muted: '#D4AF37', photoRadius: 0,
+    art: [{ src: 'sealed-letter', at: 'tr', size: 0.55, dx: -0.03, dy: 0.02, rot: 12, bare: true }, { word: 'Dengan Cinta', font: 'Pinyon Script', look: 'flat', color: '#F3E9D2', outline: '#F3E9D2', at: 'foot', size: 0.11 }] }),
+  artStyle({ id: 'gatsby', label: 'Gatsby', category: 'elegan', paper: '#0B0B0B', ink: '#F3E9D2', muted: '#D4AF37', pad: 76, gap: 40, photoRadius: 0,
     photoBorder: ['#D4AF37', 0.01],
     background: gatsby,
-    art: [{ word: 'MALAM GEMERLAP', font: 'Limelight', look: 'deco', bg: '#0B0B0B', color: '#D4AF37', outline: '#8A6A1F', at: 'foot', size: 0.075 }] }),
+    art: [{ src: 'toast-glasses', at: 'tr', size: 0.425, dx: -0.03, dy: 0.02, rot: 10, bare: true }, { src: 'feather-pink', at: 'l', y: 0.5, size: 0.525, dx: -0.07, dy: 0, rot: -32, bare: true }, { src: 'gramophone', at: 'r', y: 0.82, size: 0.361, dx: -0.07, dy: 0, rot: -6, bare: true }, { word: 'MALAM GEMERLAP', font: 'Limelight', look: 'deco', bg: '#0B0B0B', color: '#D4AF37', outline: '#8A6A1F', at: 'foot', size: 0.075 }] }),
   // ---------- Vintage ----------
-  artStyle({ id: 'telegram', label: 'Telegram', category: 'vintage', paper: '#F1E3B3', ink: '#1F1B16', muted: '#7F1D1D', photoRadius: 0,
+  artStyle({ id: 'telegram', label: 'Telegram', category: 'vintage', paper: '#F1E3B3', ink: '#1F1B16', muted: '#7F1D1D', pad: 60, gap: 28, photoRadius: 0,
     photoBorder: ['#FFFFFF', 0.008],
     fonts: ['Special Elite'],
+    photo: { shape: 'rect', tilt: 1.5, shift: 0.02 },
     background: telegramForm,
     overlay: telegramTape,
-    art: [{ word: 'TERIMA KASIH STOP', font: 'Special Elite', look: 'ticker', color: '#1F1B16', outline: '#1F1B16', at: 'foot', size: 0.06 }] }),
-  artStyle({ id: 'album-sepia', label: 'Album Sepia', category: 'vintage', paper: '#3A2A1E', ink: '#F5EBDD', muted: '#E7D3B5', photoRadius: 0,
+    art: [{ src: 'pocket-watch', at: 'tr', size: 0.244, dx: -0.03, dy: 0.02, rot: 16, bare: true }, { src: 'rotary-phone', at: 'r', y: 0.5, size: 0.375, dx: -0.07, dy: 0, rot: -8, bare: true }, { src: 'typewriter', at: 'l', y: 0.84, size: 0.475, dx: -0.07, dy: 0, rot: -4, bare: true }, { word: 'TERIMA KASIH STOP', font: 'Special Elite', look: 'ticker', color: '#1F1B16', outline: '#1F1B16', at: 'foot', size: 0.06 }] }),
+  artStyle({ id: 'album-sepia', label: 'Album Sepia', category: 'vintage', paper: '#3A2A1E', ink: '#F5EBDD', muted: '#E7D3B5', pad: 74, gap: 42, photoRadius: 0,
     photo: { shape: 'rect', tilt: 1.5, mounts: '#C8B08A' },
     background: albumPage,
-    art: [{ word: "liburan kita '26", font: 'Gochi Hand', look: 'flat', color: '#F5EBDD', outline: '#F5EBDD', at: 'foot', size: 0.095, rot: -3 }] }),
+    art: [{ src: 'old-key', at: 'r', y: 0.5, size: 0.475, dx: -0.07, dy: 0, rot: 40, bare: true }, { src: 'treasure-map', at: 'l', y: 0.82, size: 0.408, dx: -0.07, dy: 0, rot: -8, bare: true }, { word: "liburan kita '26", font: 'Gochi Hand', look: 'flat', color: '#F5EBDD', outline: '#F5EBDD', at: 'foot', size: 0.095, rot: -3 }] }),
   // ---------- Musiman ----------
-  artStyle({ id: 'tahun-baru', label: 'Tahun Baru', category: 'musiman', paper: '#0B1033', ink: '#FFFFFF', muted: '#FDE68A', photoRadius: 10,
+  artStyle({ id: 'tahun-baru', label: 'Tahun Baru', category: 'musiman', paper: '#0B1033', ink: '#FFFFFF', muted: '#FDE68A', pad: 66, gap: 34, photoRadius: 10,
     photoBorder: ['#FDE68A', 0.006],
     background: nightParty,
     overlay: fireworks,
-    art: [{ word: 'Selamat Tahun Baru', font: 'Shrikhand', look: 'glitter', color: '#E9C46A', outline: '#7A5A12', at: 'foot', size: 0.08 }] }),
-  artStyle({ id: 'merdeka', label: '17 Agustus', category: 'musiman', paper: '#FFF8F5', ink: '#7F1D1D', muted: '#B91C1C', photoRadius: 6,
+    art: [{ src: 'clock', at: 'tr', size: 0.35, dx: -0.03, dy: 0.02, rot: 10, bare: true }, { src: 'champagne', at: 'l', y: 0.55, size: 0.152, dx: -0.07, dy: 0, rot: -18, bare: true }, { src: 'party-horn', at: 'r', y: 0.82, size: 0.307, dx: -0.07, dy: 0, rot: -10, bare: true }, { word: 'Selamat Tahun Baru', font: 'Shrikhand', look: 'glitter', color: '#E9C46A', outline: '#7A5A12', at: 'foot', size: 0.08 }] }),
+  artStyle({ id: 'merdeka', label: '17 Agustus', category: 'musiman', paper: '#FFF8F5', ink: '#7F1D1D', muted: '#B91C1C', pad: 60, gap: 28, photoRadius: 6,
     photoBorder: ['#DC2626', 0.008],
     background: merahPutih,
     overlay: benderaKecil,
-    art: [{ word: 'MERDEKA!', font: 'Bungee', look: 'retro', color: '#DC2626', outline: '#7F1D1D', at: 'foot', size: 0.1 }] }),
-  artStyle({ id: 'imlek', label: 'Imlek', category: 'musiman', paper: '#B91C1C', ink: '#FFFFFF', muted: '#FDE68A', photoRadius: 4,
+    art: [{ src: 'bamboo', at: 'r', y: 0.55, size: 0.367, dx: -0.07, dy: 0, rot: 6, bare: true }, { src: 'flags-id', at: 'l', y: 0.84, size: 0.428, dx: -0.07, dy: 0, rot: -6, bare: true }, { word: 'MERDEKA!', font: 'Bungee', look: 'retro', color: '#DC2626', outline: '#7F1D1D', at: 'foot', size: 0.1 }] }),
+  artStyle({ id: 'imlek', label: 'Imlek', category: 'musiman', paper: '#B91C1C', ink: '#FFFFFF', muted: '#FDE68A', pad: 62, gap: 30, photoRadius: 4,
     photoBorder: ['#FCD34D', 0.01],
     background: imlekRed,
-    overlay: lanterns,
-    art: [{ word: 'Gong Xi Fa Cai', font: 'Kaushan Script', look: 'sticker', color: '#FCD34D', outline: '#7F1D1D', at: 'foot', size: 0.1 }] }),
+    art: [{ src: 'lantern-red', at: 'tr', size: 0.256, dx: -0.03, dy: 0.02, rot: 6, bare: true }, { src: 'dragon-gold', at: 'l', y: 0.55, size: 0.5, dx: -0.07, dy: 0, rot: -8, bare: true }, { src: 'orange', at: 'r', y: 0.84, size: 0.264, dx: -0.07, dy: 0, rot: -6, bare: true }, { word: 'Gong Xi Fa Cai', font: 'Kaushan Script', look: 'sticker', color: '#FCD34D', outline: '#7F1D1D', at: 'foot', size: 0.1 }] }),
 ];

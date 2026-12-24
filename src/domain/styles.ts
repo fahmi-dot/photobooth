@@ -41,6 +41,10 @@ export type StyleDef = {
   captionHalo?: string;
   /** solid outline around every photo, as [color, width as a fraction of the ornament unit] */
   photoBorder?: [string, number];
+  /** margin around the photos in px at export size (default 40): wider shows more of the scene */
+  pad?: number;
+  /** space between photos in px (default 24 in strips, 22 in LDR rows) */
+  gap?: number;
   /** photo shape (torn paper, stamp, polaroid, arch...), tilt and tape; plain rectangle when left out */
   photo?: PhotoLook;
   /** fonts a background or overlay paints with, loaded with the art */

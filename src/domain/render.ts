@@ -227,7 +227,8 @@ export async function renderPhoto(
 ): Promise<HTMLCanvasElement> {
   const photoW = 720;
   const photoH = 540;
-  const pad = 40;
+  const st = getStyle(theme);
+  const pad = st.pad ?? 40;
   const hasCaption = e.text.trim().length > 0 || e.includeDate;
   const footerH = hasCaption ? 96 : 48;
 
@@ -240,7 +241,6 @@ export async function renderPhoto(
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('render');
 
-  const st = getStyle(theme);
   const cell = (frame: HTMLCanvasElement, x: number, y: number, w: number, h: number, i: number) =>
     drawShapedPhoto(ctx, (c) => c.drawImage(frame, x, y), { x, y, w, h }, st.photo, i, st.photoRadius, st.photoBorder);
   await Promise.all([loadCaptionFont(e.fontStyle), loadStyleArt(theme)]);
@@ -295,8 +295,9 @@ export async function renderStrip(
 ): Promise<HTMLCanvasElement> {
   const photoW = STRIP_PHOTO_W;
   const photoH = STRIP_PHOTO_H;
-  const pad = 40;
-  const gap = 24;
+  const st = getStyle(theme);
+  const pad = st.pad ?? 40;
+  const gap = st.gap ?? 24;
   const hasCaption = e.text.trim().length > 0 || e.includeDate;
   const footerH = hasCaption ? 108 : 54;
 
@@ -311,7 +312,6 @@ export async function renderStrip(
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('render');
 
-  const st = getStyle(theme);
   const cell = (frame: HTMLCanvasElement, x: number, y: number, w: number, h: number, i: number) =>
     drawShapedPhoto(ctx, (c) => c.drawImage(frame, x, y), { x, y, w, h }, st.photo, i, st.photoRadius, st.photoBorder);
   await Promise.all([loadCaptionFont(e.fontStyle), loadStyleArt(theme)]);
@@ -347,9 +347,10 @@ export async function renderLdrStrip(
 ): Promise<HTMLCanvasElement> {
   const photoW = 540;
   const photoH = 405;
-  const pad = 40;
+  const st = getStyle(theme);
+  const pad = st.pad ?? 40;
   const colGap = 20;
-  const rowGap = 22;
+  const rowGap = st.gap ?? 22;
   const count = Math.min(mine.length, theirs.length);
   const hasCaption = e.text.trim().length > 0 || e.includeDate;
   const footerH = hasCaption ? 108 : 54;
@@ -365,7 +366,6 @@ export async function renderLdrStrip(
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('render');
 
-  const st = getStyle(theme);
   const cell = (frame: HTMLCanvasElement, x: number, y: number, w: number, h: number, i: number) =>
     drawShapedPhoto(ctx, (c) => c.drawImage(frame, x, y), { x, y, w, h }, st.photo, i, st.photoRadius, st.photoBorder);
   await Promise.all([loadCaptionFont(e.fontStyle), loadStyleArt(theme)]);

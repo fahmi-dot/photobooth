@@ -11,6 +11,8 @@ export type PhotoLook = {
   shape: PhotoShape;
   /** degrees; photos alternate +tilt / -tilt */
   tilt?: number;
+  /** sideways nudge as a fraction of the photo width; photos alternate left/right, like a loose collage */
+  shift?: number;
   /** backing paper or rim color (torn, stamp, polaroid; a rim for arch/oval/cloud/wavy) */
   paper?: string;
   /** washi tape color across the top edge of each photo */
@@ -171,7 +173,7 @@ export function drawShapedPhoto(
   const seed = index * 17 + 3;
   const paper = look?.paper ?? '#FFFFFF';
   ctx.save();
-  ctx.translate(cx, cy);
+  ctx.translate(cx + (look?.shift ? (index % 2 ? 1 : -1) * look.shift * w : 0), cy);
   if (look?.tilt) ctx.rotate((((index % 2 ? -1 : 1) * look.tilt) * Math.PI) / 180);
 
   // backing paper
