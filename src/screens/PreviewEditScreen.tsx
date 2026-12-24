@@ -206,6 +206,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
     s.edits.text,
     s.edits.fontStyle,
     s.edits.includeDate,
+    s.edits.ldrSeam,
     s.edits.dateText,
     s.edits.frame,
     s.edits.framePos,
@@ -526,6 +527,16 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
           <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="tab-panel">
             {tab === 'gaya' && (
               <>
+                {s.mode === 'ldr' && (
+                  <label className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={s.edits.ldrSeam === 'stitch'}
+                      onChange={(e) => d({ type: 'ldrSeam', value: e.target.checked ? 'stitch' : 'cut' })}
+                    />
+                    <span>Jahit foto berdua (benang di tengah)</span>
+                  </label>
+                )}
                 <div className="style-chips" role="group" aria-label="Kategori gaya">
                   {[...CATEGORIES.filter((c) => c.id === 'polos' || pickable.some((st) => st.category === c.id)), ...(fittingFrames.length > 0 ? [{ id: 'bingkai' as const, label: 'Bingkai' }] : [])].map((c) => (
                     <button

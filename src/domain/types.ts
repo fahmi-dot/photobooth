@@ -65,6 +65,8 @@ export type EditState = {
   frame: CustomFrame | null;
   /** one entry per frame hole */
   framePos: FramePos[];
+  /** LDR rows: 'cut' puts the two photos edge to edge, 'stitch' sews them together with thread */
+  ldrSeam?: 'cut' | 'stitch';
 };
 
 export type CustomFrame = {

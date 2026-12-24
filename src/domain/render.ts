@@ -97,6 +97,44 @@ function drawCoverImage(
   ctx.drawImage(img, sx, sy, cropW, cropH, dx, dy, dw, dh);
 }
 
+/** A sewn seam down x = sx: separate slanted stitches of red thread across the join, with needle holes. */
+export function drawStitches(ctx: CanvasRenderingContext2D, sx: number, y: number, h: number): void {
+  const step = 34;
+  const reach = 17;
+  const slant = 12;
+  const n = Math.max(2, Math.floor((h - 20) / step));
+  const y0 = y + (h - (n - 1) * step) / 2;
+  ctx.save();
+  // the join itself: a faint fold where the two pieces meet
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+  ctx.fillRect(sx - 1, y, 2, h);
+  ctx.lineCap = 'round';
+  const stitch = (color: string, width: number, dx: number, dy: number) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    for (let k = 0; k < n; k++) {
+      const cy = y0 + k * step;
+      ctx.beginPath();
+      ctx.moveTo(sx - reach + dx, cy - slant / 2 + dy);
+      ctx.lineTo(sx + reach + dx, cy + slant / 2 + dy);
+      ctx.stroke();
+    }
+  };
+  ctx.fillStyle = 'rgba(25, 10, 5, 0.6)';
+  for (let k = 0; k < n; k++) {
+    const cy = y0 + k * step;
+    for (const [px, py] of [[sx - reach, cy - slant / 2], [sx + reach, cy + slant / 2]]) {
+      ctx.beginPath();
+      ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  stitch('rgba(0, 0, 0, 0.35)', 7, 1.5, 2.5);
+  stitch('#B4232A', 6, 0, 0);
+  stitch('rgba(255, 200, 200, 0.7)', 1.6, -0.6, -1.4);
+  ctx.restore();
+}
+
 async function renderFilteredFrame(slot: PhotoSlot, w: number, h: number, filter: FilterId): Promise<HTMLCanvasElement> {
   const c = document.createElement('canvas');
   c.width = w;
@@ -383,6 +421,8 @@ export async function renderLdrStrip(
       (c) => {
         c.drawImage(leftFrame, pad, y);
         c.drawImage(rightFrame, pad + photoW, y);
+        // drawn inside the photo's shape and tilt, so the seam follows the photo
+        if (e.ldrSeam === 'stitch') drawStitches(c, pad + photoW, y, photoH);
       },
       { x: pad, y, w: contentW, h: photoH },
       st.photo,

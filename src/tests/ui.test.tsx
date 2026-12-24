@@ -226,6 +226,21 @@ describe('UI screens', () => {
     localStorage.clear();
   });
 
+  it('the stitch option shows only for LDR, is off by default and sets ldrSeam', () => {
+    const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
+    const label = 'Jahit foto berdua (benang di tengah)';
+    const solo = mount(<PreviewEditScreen s={{ ...initialState(), screen: 'preview', slots: [slot] }} d={() => {}} nav={() => {}} />);
+    expect(solo.textContent).not.toContain(label);
+    const dispatched: unknown[] = [];
+    const s: SessionState = { ...initialState(), screen: 'preview', mode: 'ldr', slots: [slot], partnerSlots: [slot] };
+    const el = mount(<PreviewEditScreen s={s} d={(a) => dispatched.push(a)} nav={() => {}} />);
+    const box = Array.from(el.querySelectorAll('label')).find((l) => l.textContent === label)!.querySelector('input')!;
+    expect(box.checked).toBe(false);
+    act(() => box.click());
+    expect(dispatched).toContainEqual({ type: 'ldrSeam', value: 'stitch' });
+    expect(reducer(s, { type: 'ldrSeam', value: 'stitch' }).edits.ldrSeam).toBe('stitch');
+  });
+
   it('the last frame left on cannot be switched off', () => {
     for (const st of STYLES.slice(1)) expect(setStyleShown(st.id, false)).toBe(true);
     expect(setStyleShown(STYLES[0].id, false)).toBe(false);

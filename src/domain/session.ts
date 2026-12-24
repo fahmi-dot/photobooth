@@ -73,6 +73,7 @@ export type Action =
   | { type: 'text'; value: string }
   | { type: 'fontStyle'; value: CaptionFontStyle }
   | { type: 'date'; value: boolean }
+  | { type: 'ldrSeam'; value: 'cut' | 'stitch' }
   | { type: 'resetEdits' }
   | { type: 'format'; value: OutputFormat }
   | { type: 'error'; value: string | null }
@@ -243,6 +244,8 @@ export function reducer(s: SessionState, a: Action): SessionState {
       return { ...s, edits: { ...s.edits, fontStyle: a.value } };
     case 'date':
       return { ...s, edits: { ...s.edits, includeDate: a.value } };
+    case 'ldrSeam':
+      return { ...s, edits: { ...s.edits, ldrSeam: a.value } };
     case 'resetEdits':
       return {
         ...s,
