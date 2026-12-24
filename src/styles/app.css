@@ -2819,3 +2819,123 @@ input[type=password] {
 .shot-review-actions button {
   min-width: 9rem;
 }
+
+/* Home mode cards: tall, illustration on top */
+.mode-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.tile-label.mode-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  min-height: 330px;
+  overflow: hidden;
+}
+
+.mode-card input[type="radio"] {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+}
+
+.mode-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 190px;
+  padding: 1rem;
+  background-color: var(--paper);
+  background-image: radial-gradient(rgba(22, 22, 20, 0.12) 1.2px, transparent 1.2px);
+  background-size: 14px 14px;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.mode-art svg {
+  width: 100%;
+  max-width: 240px;
+  height: 100%;
+  transition: transform 0.25s ease;
+}
+
+.mode-card:hover .mode-art svg,
+.mode-card.selected .mode-art svg {
+  transform: rotate(-2deg) scale(1.04);
+}
+
+.mode-card.selected .mode-art {
+  background-color: #CFE7A2;
+}
+
+.mode-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.9rem 1rem 1.1rem;
+}
+
+.mode-body strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.45rem;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.mode-body small {
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.mode-points {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.mode-points li {
+  position: relative;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+  color: var(--ink);
+}
+
+.mode-points li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--lime);
+  border: 1.5px solid var(--ink);
+}
+
+@media (max-width: 599px) {
+  .mode-options {
+    grid-template-columns: 1fr;
+  }
+
+  .tile-label.mode-card {
+    min-height: 0;
+  }
+
+  .mode-art {
+    height: 150px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-art svg {
+    transition: none;
+  }
+}

@@ -2,14 +2,18 @@ import React, { useEffect, useState } from 'react';
 import { listCameras } from '../domain/camera';
 import type { Action } from '../domain/session';
 import type { SessionState } from '../domain/types';
+import { LdrArt, SingleArt, StripArt } from '../components/ModeArt';
 import {
   CameraIcon,
   LockIcon,
-  SingleFrameIcon,
-  StripFrameIcon,
-  TimerIcon,
   UsersIcon,
 } from '../components/Icons';
+
+const MODES: { id: SessionState['mode']; title: string; sub: string; points: string[]; Art: () => React.ReactElement }[] = [
+  { id: 'single', title: 'Foto tunggal', sub: '1 pose berbingkai', points: ['Cepat, sekali jepret', 'Pas untuk foto profil'], Art: SingleArt },
+  { id: 'strip', title: 'Strip foto', sub: '3 atau 4 pose berurutan', points: ['Ala photobox', 'Strip atau kolase 2x2'], Art: StripArt },
+  { id: 'ldr', title: 'Photobooth LDR', sub: 'Foto bareng jarak jauh', points: ['Video langsung berdua', 'Cukup bagikan kode room'], Art: LdrArt },
+];
 
 interface Props {
   s: SessionState;
@@ -92,51 +96,23 @@ export const HomeScreen: React.FC<Props> = ({
         <fieldset className="group">
           <legend>Pilih mode sesi</legend>
           <div className="options mode-options" role="radiogroup" aria-label="Mode foto">
-            <label className={s.mode === 'single' ? 'selected tile-label mode-card' : 'tile-label mode-card'}>
-              <input
-                type="radio"
-                name="mode"
-                checked={s.mode === 'single'}
-                onChange={() => d({ type: 'mode', mode: 'single' })}
-              />
-              <span className="tile-icon">
-                <SingleFrameIcon size={24} />
-              </span>
-              <span className="tile-copy">
-                <strong>Foto tunggal</strong>
-                <small>1 pose berbingkai</small>
-              </span>
-            </label>
-            <label className={s.mode === 'strip' ? 'selected tile-label mode-card' : 'tile-label mode-card'}>
-              <input
-                type="radio"
-                name="mode"
-                checked={s.mode === 'strip'}
-                onChange={() => d({ type: 'mode', mode: 'strip' })}
-              />
-              <span className="tile-icon">
-                <StripFrameIcon size={24} />
-              </span>
-              <span className="tile-copy">
-                <strong>Strip foto</strong>
-                <small>3 atau 4 pose berurutan</small>
-              </span>
-            </label>
-            <label className={s.mode === 'ldr' ? 'selected tile-label mode-card' : 'tile-label mode-card'}>
-              <input
-                type="radio"
-                name="mode"
-                checked={s.mode === 'ldr'}
-                onChange={() => d({ type: 'mode', mode: 'ldr' })}
-              />
-              <span className="tile-icon">
-                <UsersIcon size={24} />
-              </span>
-              <span className="tile-copy">
-                <strong>Photobooth LDR</strong>
-                <small>Foto bareng jarak jauh</small>
-              </span>
-            </label>
+            {MODES.map((m) => (
+              <label key={m.id} className={s.mode === m.id ? 'selected tile-label mode-card' : 'tile-label mode-card'}>
+                <input type="radio" name="mode" checked={s.mode === m.id} onChange={() => d({ type: 'mode', mode: m.id })} />
+                <span className="mode-art">
+                  <m.Art />
+                </span>
+                <span className="mode-body">
+                  <strong>{m.title}</strong>
+                  <small>{m.sub}</small>
+                  <ul className="mode-points">
+                    {m.points.map((pt) => (
+                      <li key={pt}>{pt}</li>
+                    ))}
+                  </ul>
+                </span>
+              </label>
+            ))}
           </div>
         </fieldset>
 
@@ -204,10 +180,10 @@ export const HomeScreen: React.FC<Props> = ({
           </fieldset>
         )}
 
-        <fieldset className="group">
-          <legend>Pengaturan kamera &amp; timer</legend>
-          <div className="studio-setup-grid">
-            {!singleDeviceOnly && (
+        {!singleDeviceOnly && (
+          <fieldset className="group">
+            <legend>Kamera</legend>
+            <div className="studio-setup-grid">
               <div className="segmented-field">
                 <span className="segmented-label">Kamera</span>
                 <div className="segmented-control" role="group" aria-label="Pilih kamera">
@@ -229,41 +205,15 @@ export const HomeScreen: React.FC<Props> = ({
                   </button>
                 </div>
               </div>
-            )}
-
-            <div className="segmented-field">
-              <span className="segmented-label">
-                <TimerIcon size={15} />
-                <span>Timer</span>
-              </span>
-              <div className="segmented-control" role="group" aria-label="Pilih durasi timer">
-                <button
-                  type="button"
-                  className={`seg-btn ${s.countdownSeconds === 3 ? 'active' : ''}`}
-                  aria-pressed={s.countdownSeconds === 3}
-                  onClick={() => d({ type: 'countdown', seconds: 3 })}
-                >
-                  3 detik
-                </button>
-                <button
-                  type="button"
-                  className={`seg-btn ${s.countdownSeconds === 5 ? 'active' : ''}`}
-                  aria-pressed={s.countdownSeconds === 5}
-                  onClick={() => d({ type: 'countdown', seconds: 5 })}
-                >
-                  5 detik
-                </button>
-              </div>
             </div>
+          </fieldset>
+        )}
 
-          </div>
-
-          <small className="camera-hint">
-            {singleDeviceOnly
-              ? '1 kamera terdeteksi — kamera hanya aktif saat sesi foto berlangsung.'
-              : 'Kamera hanya aktif saat sesi foto berlangsung.'}
-          </small>
-        </fieldset>
+        <small className="camera-hint">
+          {singleDeviceOnly
+            ? '1 kamera terdeteksi — kamera hanya aktif saat sesi foto berlangsung.'
+            : 'Kamera hanya aktif saat sesi foto berlangsung.'}
+        </small>
 
         <div className="action-footer sticky-mobile-cta">
           <button
