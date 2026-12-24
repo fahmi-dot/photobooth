@@ -834,4 +834,19 @@ export const stickerStyles: StyleDef[] = [
   // ---------- Musiman ----------
   artStyle({ id: 'sunflower', label: 'Bunga Matahari', category: 'musiman', paper: '#FFF8DC', ink: '#3A2A05', muted: '#7A4F00', background: plain('#FFF8DC'),
     art: [{ src: 'sunflower-corner', at: 'tl', size: 0.75, dx: -0.06, dy: -0.06, plain: true }, { src: 'sunflower-spray', at: 'side', size: 0.24, dx: -0.04, plain: true }, { src: 'sunflower-corner', at: 'br', size: 0.75, dx: -0.06, dy: -0.06, rot: 180, plain: true }] }),
+  // watercolor flower corners on plain paper, the Bunga Matahari way
+  artStyle({ id: 'mawar', label: 'Mawar', category: 'elegan', paper: '#FFF1F2', ink: '#4C1D24', muted: '#9F4B5A', background: plain('#FFF1F2'),
+    art: [{ src: 'rose-spray', at: 'tl', size: 0.5, dx: -0.04, dy: -0.03, rot: -8, plain: true }, { src: 'rose-peony', at: 'side', size: 0.2, dx: -0.04, plain: true }, { src: 'rose-spray', at: 'br', size: 0.44, dx: -0.04, dy: -0.03, rot: 172, plain: true }] }),
+  artStyle({ id: 'sakura', label: 'Sakura', category: 'manis', paper: '#FFF5F7', ink: '#4A2530', muted: '#A0566B', background: plain('#FFF5F7'),
+    art: [{ src: 'sakura-branch', at: 'tl', size: 0.5, dx: -0.06, dy: -0.06, rot: 0, plain: true }, { src: 'sakura-branch', at: 'br', size: 0.38, dx: -0.06, dy: -0.06, rot: 180, plain: true }] }),
+  artStyle({ id: 'tulip', label: 'Tulip', category: 'manis', paper: '#FFF7ED', ink: '#3F2412', muted: '#9A4A1C', background: plain('#FFF7ED'),
+    art: [{ src: 'tulip-pink', at: 'bl', size: 0.24, dx: -0.03, dy: -0.02, rot: 4, plain: true }, { src: 'tulip-orange', at: 'br', size: 0.28, dx: -0.03, dy: -0.02, rot: -4, plain: true }, { src: 'tulip-pink', at: 'tr', size: 0.26, dx: -0.03, dy: -0.04, rot: 170, plain: true }] }),
+  artStyle({ id: 'peony', label: 'Peony', category: 'elegan', paper: '#FDF6F0', ink: '#3B2420', muted: '#9C5C4C', background: plain('#FDF6F0'),
+    art: [{ src: 'peony-red', at: 'tl', size: 0.36, dx: -0.06, dy: -0.06, rot: -10, plain: true }, { src: 'peony-arc', at: 'br', size: 0.36, dx: -0.07, dy: -0.06, rot: 0, plain: true }] }),
+  artStyle({ id: 'lavender', label: 'Lavender', category: 'elegan', paper: '#F7F5FF', ink: '#2E2449', muted: '#6D5BA8', background: plain('#F7F5FF'),
+    art: [{ src: 'lavender-posy', at: 'tl', size: 0.46, dx: -0.06, dy: -0.06, rot: -12, plain: true }, { src: 'lavender-blue', at: 'side', size: 0.22, dx: -0.05, plain: true }, { src: 'lavender-posy', at: 'br', size: 0.36, dx: -0.06, dy: -0.06, rot: 168, plain: true }] }),
+  artStyle({ id: 'eukaliptus', label: 'Eukaliptus', category: 'elegan', paper: '#F3F8F2', ink: '#1E3324', muted: '#4D7259', background: plain('#F3F8F2'),
+    art: [{ src: 'eucalyptus-branch', at: 'tl', size: 0.3, dx: -0.05, dy: -0.06, rot: -30, plain: true }, { src: 'eucalyptus-branch', at: 'side', size: 0.18, dx: -0.05, plain: true }, { src: 'eucalyptus-branch', at: 'br', size: 0.3, dx: -0.05, dy: -0.06, rot: 150, plain: true }] }),
+  artStyle({ id: 'bunga-liar', label: 'Bunga Liar', category: 'manis', paper: '#FEFCEE', ink: '#33300F', muted: '#7C6A1A', background: plain('#FEFCEE'),
+    art: [{ src: 'wildflower-yellow', at: 'tl', size: 0.34, dx: -0.04, dy: -0.04, rot: -14, plain: true }, { src: 'wildflower-row', at: 'br', size: 0.32, dx: -0.06, dy: -0.04, rot: 0, plain: true }] }),
 ];
