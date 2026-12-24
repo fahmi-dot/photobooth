@@ -13,6 +13,7 @@ import type {
   StickerPlacement,
   StripLayout,
   ThemeId,
+  LdrSeam,
 } from './types';
 
 export const today = (): string => {
@@ -73,7 +74,7 @@ export type Action =
   | { type: 'text'; value: string }
   | { type: 'fontStyle'; value: CaptionFontStyle }
   | { type: 'date'; value: boolean }
-  | { type: 'ldrSeam'; value: 'cut' | 'stitch' }
+  | { type: 'ldrSeam'; value: LdrSeam }
   | { type: 'resetEdits' }
   | { type: 'format'; value: OutputFormat }
   | { type: 'error'; value: string | null }

@@ -53,6 +53,8 @@ export type PhotoSlot = {
   height: number;
 };
 
+export type LdrSeam = 'cut' | 'stitch' | 'staple' | 'tape';
+
 export type EditState = {
   filter: FilterId;
   theme: ThemeId;
@@ -65,8 +67,8 @@ export type EditState = {
   frame: CustomFrame | null;
   /** one entry per frame hole */
   framePos: FramePos[];
-  /** LDR rows: 'cut' puts the two photos edge to edge, 'stitch' sews them together with thread */
-  ldrSeam?: 'cut' | 'stitch';
+  /** LDR rows: how the two photos are joined at the middle (cut: just edge to edge) */
+  ldrSeam?: LdrSeam;
 };
 
 export type CustomFrame = {

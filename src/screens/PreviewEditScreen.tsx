@@ -8,7 +8,7 @@ import { listFrames } from '../domain/gallery';
 import { complete } from '../domain/session';
 import type { Action } from '../domain/session';
 import { STICKERS } from '../domain/stickers';
-import type { CaptionFontStyle, CustomFrame, PhotoSlot, SessionState, StickerColor, ThemeId } from '../domain/types';
+import type { CaptionFontStyle, CustomFrame, LdrSeam, PhotoSlot, SessionState, StickerColor, ThemeId } from '../domain/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { StickerImage } from '../components/StickerImage';
 import { DrawingBoard } from '../components/DrawingBoard';
@@ -34,6 +34,14 @@ const STICKER_COLORS: { id: StickerColor; label: string }[] = [
   { id: 'lime', label: 'Lime' },
 ];
 
+
+/** how the two LDR photos in a row are joined */
+const SEAM_CHOICES: { id: LdrSeam; label: string }[] = [
+  { id: 'cut', label: 'Sambung polos' },
+  { id: 'stitch', label: 'Benang' },
+  { id: 'staple', label: 'Staples' },
+  { id: 'tape', label: 'Selotip' },
+];
 
 const FONT_STYLES: { id: CaptionFontStyle; label: string }[] = [
   { id: 'hand', label: 'Tulisan tangan' },
@@ -528,14 +536,16 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
             {tab === 'gaya' && (
               <>
                 {s.mode === 'ldr' && (
-                  <label className="checkbox-label">
-                    <input
-                      type="checkbox"
-                      checked={s.edits.ldrSeam === 'stitch'}
-                      onChange={(e) => d({ type: 'ldrSeam', value: e.target.checked ? 'stitch' : 'cut' })}
-                    />
-                    <span>Jahit foto berdua (benang di tengah)</span>
-                  </label>
+                  <div className="style-chips" role="group" aria-label="Sambungan foto berdua">
+                    {SEAM_CHOICES.map((c) => {
+                      const on = (s.edits.ldrSeam ?? 'cut') === c.id;
+                      return (
+                        <button key={c.id} type="button" className={`style-chip ${on ? 'selected' : ''}`} aria-pressed={on} onClick={() => d({ type: 'ldrSeam', value: c.id })}>
+                          {c.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
                 <div className="style-chips" role="group" aria-label="Kategori gaya">
                   {[...CATEGORIES.filter((c) => c.id === 'polos' || pickable.some((st) => st.category === c.id)), ...(fittingFrames.length > 0 ? [{ id: 'bingkai' as const, label: 'Bingkai' }] : [])].map((c) => (
