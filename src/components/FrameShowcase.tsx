@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { drawOverlay } from '../domain/render';
 import { initialState } from '../domain/session';
 import { footerExtra, getStyle, loadStyleArt } from '../domain/styles';
+import { drawShapedPhoto } from '../domain/photoShapes';
 import { seeded } from '../domain/paint';
 
 /** Real frames from the style registry, shown with cartoon "photos" so Home shows what a result looks like. */
@@ -86,13 +87,10 @@ function person(c: CanvasRenderingContext2D, cx: number, base: number, r: number
   c.restore();
 }
 
-function cartoonPhoto(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, seed: number, radius: number) {
+function cartoonPhoto(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, seed: number) {
   const rnd = seeded(seed);
   const [a, b] = SKY[seed % SKY.length];
   c.save();
-  c.beginPath();
-  c.roundRect(x, y, w, h, radius);
-  c.clip();
   const g = c.createLinearGradient(x, y, x + w, y + h);
   g.addColorStop(0, a);
   g.addColorStop(1, b);
@@ -118,7 +116,10 @@ function drawStrip(canvas: HTMLCanvasElement, id: string, caption: string, seed:
   c.save();
   st.background(c, W, h);
   c.restore();
-  for (let i = 0; i < 3; i++) cartoonPhoto(c, PAD, PAD + i * (CELL_H + GAP), W - PAD * 2, CELL_H, seed + i, st.photoRadius * 0.67);
+  for (let i = 0; i < 3; i++) {
+    const r = { x: PAD, y: PAD + i * (CELL_H + GAP), w: W - PAD * 2, h: CELL_H };
+    drawShapedPhoto(c, (cc) => cartoonPhoto(cc, r.x, r.y, r.w, r.h, seed + i), r, st.photo, i, st.photoRadius * 0.67, st.photoBorder);
+  }
   c.save();
   st.decorate(c, W, h);
   c.restore();

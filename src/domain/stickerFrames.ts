@@ -92,9 +92,9 @@ const cacheKey = (src: string, plain?: boolean) => (plain ? `${src}#plain` : src
 const isBare = (spot: ArtSpot) => 'src' in spot && (spot.plain || spot.bare);
 
 /** Load art and fonts before drawing; a missing file is skipped, never blocks (3 s cap). */
-export function loadArt(spots: ArtSpot[]): Promise<void> {
+export function loadArt(spots: ArtSpot[], extraFonts: WordFont[] = []): Promise<void> {
   const jobs: Promise<unknown>[] = [];
-  const fonts = new Set<WordFont>();
+  const fonts = new Set<WordFont>(extraFonts);
   for (const spot of spots) {
     if ('word' in spot) fonts.add(spot.font);
     if (!('src' in spot)) continue;

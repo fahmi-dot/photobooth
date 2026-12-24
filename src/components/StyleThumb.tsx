@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { getStyle, loadStyleArt } from '../domain/styles';
+import { drawShapedPhoto } from '../domain/photoShapes';
 
 const W = 360;
 const H = 540;
@@ -23,11 +24,12 @@ export const StyleThumb: React.FC<{ id: string }> = ({ id }) => {
     ctx.save();
     st.background(ctx, W, H);
     ctx.restore();
-    ctx.fillStyle = 'rgba(160, 160, 160, 0.55)';
     for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.roundRect(26, 26 + i * 150, W - 52, 136, Math.min(st.photoRadius, 8));
-      ctx.fill();
+      const r = { x: 26, y: 26 + i * 150, w: W - 52, h: 136 };
+      drawShapedPhoto(ctx, (c) => {
+        c.fillStyle = '#B9B4AA';
+        c.fillRect(r.x, r.y, r.w, r.h);
+      }, r, st.photo, i, Math.min(st.photoRadius, 8));
     }
     ctx.save();
     st.decorate(ctx, W, H);

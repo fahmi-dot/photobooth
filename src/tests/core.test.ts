@@ -3,6 +3,7 @@ import { initialState, reducer, complete, validRoute } from '../domain/session';
 import { applyFilter, drawBackground, drawStickers, drawTheme, stripGeometry } from '../domain/render';
 import { CATEGORIES, footerExtra, getStyle, STYLES } from '../domain/styles';
 import { artStyle } from '../domain/stickerFrames';
+import { drawShapedPhoto } from '../domain/photoShapes';
 import { STICKERS, stickerUrl } from '../domain/stickers';
 import { drawingSvg } from '../domain/drawing';
 import { genRoomCode, guestResultAction, mapPeerError, normalizeRoomCode, PEER_PREFIX } from '../domain/ldr';
@@ -551,6 +552,42 @@ describe('frame engine', () => {
 
   it('pattern frames have no caption panel: the caption gets a halo instead', () => {
     for (const st of STYLES.filter((s) => s.category === 'pola')) expect(st.captionHalo, st.id).toBe(st.paper);
+  });
+});
+
+describe('photo shapes', () => {
+  const recorder = () => {
+    const calls: Array<[string, unknown[]]> = [];
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (t, k: string) => (k in t ? t[k] : (...args: unknown[]) => void calls.push([k, args])),
+      set: (t, k: string, v) => ((t[k] = v), true),
+    }) as unknown as CanvasRenderingContext2D;
+    return { ctx, calls };
+  };
+
+  it('tilted photos alternate direction and the photo is painted inside the clip', () => {
+    const rot = (i: number) => {
+      const { ctx, calls } = recorder();
+      let painted = false;
+      drawShapedPhoto(ctx, () => (painted = true), { x: 0, y: 0, w: 640, h: 480 }, { shape: 'polaroid', tilt: 4 }, i);
+      expect(painted).toBe(true);
+      expect(calls.findIndex(([k]) => k === 'clip')).toBeGreaterThan(-1);
+      return calls.find(([k]) => k === 'rotate')![1][0] as number;
+    };
+    expect(rot(0)).toBeCloseTo((4 * Math.PI) / 180);
+    expect(rot(1)).toBeCloseTo((-4 * Math.PI) / 180);
+  });
+
+  it('stamps punch their perforations with an even-odd fill', () => {
+    const { ctx, calls } = recorder();
+    drawShapedPhoto(ctx, () => {}, { x: 0, y: 0, w: 640, h: 480 }, { shape: 'stamp' }, 0);
+    expect(calls).toContainEqual(['fill', ['evenodd']]);
+  });
+
+  it('a plain rectangle keeps the old rounded clip', () => {
+    const { ctx, calls } = recorder();
+    drawShapedPhoto(ctx, () => {}, { x: 10, y: 20, w: 640, h: 480 }, undefined, 0, 12);
+    expect(calls).toContainEqual(['roundRect', [-320, -240, 640, 480, 12]]);
   });
 });
 

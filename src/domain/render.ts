@@ -1,6 +1,7 @@
 import type { CaptionFontStyle, EditState, FilterId, OutputFormat, PhotoSlot, StripLayout, ThemeId } from './types';
 import { stickerUrl } from './stickers';
 import { footerExtra, getStyle, loadStyleArt } from './styles';
+import { drawShapedPhoto } from './photoShapes';
 import { clampPan, coverRect, DEFAULT_FRAME_POS, type FramePos, type Hole } from './frames';
 
 export function applyFilter(ctx: CanvasRenderingContext2D, f: FilterId, w: number, h: number): void {
@@ -179,33 +180,6 @@ export function drawOverlay(
   ctx.restore();
 }
 
-function drawRoundedFrame(
-  ctx: CanvasRenderingContext2D,
-  frame: HTMLCanvasElement,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  radius: number,
-  border?: [string, number],
-) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, radius);
-  ctx.clip();
-  ctx.drawImage(frame, x, y);
-  ctx.restore();
-  if (!border) return;
-  const bw = Math.max(2, border[1] * 720);
-  ctx.save();
-  ctx.strokeStyle = border[0];
-  ctx.lineWidth = bw;
-  ctx.beginPath();
-  ctx.roundRect(x - bw / 2, y - bw / 2, w + bw, h + bw, radius);
-  ctx.stroke();
-  ctx.restore();
-}
-
 function loadStickerImages(e: EditState): Promise<(HTMLImageElement | null)[]> {
   return Promise.all(
     e.stickers.map(
@@ -266,12 +240,14 @@ export async function renderPhoto(
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('render');
 
-  const { photoRadius: radius, photoBorder: border } = getStyle(theme);
+  const st = getStyle(theme);
+  const cell = (frame: HTMLCanvasElement, x: number, y: number, w: number, h: number, i: number) =>
+    drawShapedPhoto(ctx, (c) => c.drawImage(frame, x, y), { x, y, w, h }, st.photo, i, st.photoRadius, st.photoBorder);
   await Promise.all([loadCaptionFont(e.fontStyle), loadStyleArt(theme)]);
   drawBackground(ctx, theme, totalW, totalH);
 
   const frame = await renderFilteredFrame(slot, photoW, photoH, e.filter);
-  drawRoundedFrame(ctx, frame, pad, pad, photoW, photoH, radius, border);
+  cell(frame, pad, pad, photoW, photoH, 0);
 
   drawTheme(ctx, theme, totalW, totalH);
 
@@ -335,14 +311,16 @@ export async function renderStrip(
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('render');
 
-  const { photoRadius: radius, photoBorder: border } = getStyle(theme);
+  const st = getStyle(theme);
+  const cell = (frame: HTMLCanvasElement, x: number, y: number, w: number, h: number, i: number) =>
+    drawShapedPhoto(ctx, (c) => c.drawImage(frame, x, y), { x, y, w, h }, st.photo, i, st.photoRadius, st.photoBorder);
   await Promise.all([loadCaptionFont(e.fontStyle), loadStyleArt(theme)]);
   drawBackground(ctx, theme, totalW, totalH);
 
   for (let i = 0; i < slots.length; i++) {
     const { x, y } = cells[i];
     const frame = await renderFilteredFrame(slots[i], photoW, photoH, e.filter);
-    drawRoundedFrame(ctx, frame, x, y, photoW, photoH, radius, border);
+    cell(frame, x, y, photoW, photoH, i);
   }
 
   drawTheme(ctx, theme, totalW, totalH);
@@ -387,7 +365,9 @@ export async function renderLdrStrip(
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('render');
 
-  const { photoRadius: radius, photoBorder: border } = getStyle(theme);
+  const st = getStyle(theme);
+  const cell = (frame: HTMLCanvasElement, x: number, y: number, w: number, h: number, i: number) =>
+    drawShapedPhoto(ctx, (c) => c.drawImage(frame, x, y), { x, y, w, h }, st.photo, i, st.photoRadius, st.photoBorder);
   await Promise.all([loadCaptionFont(e.fontStyle), loadStyleArt(theme)]);
   drawBackground(ctx, theme, totalW, totalH);
 
@@ -397,17 +377,8 @@ export async function renderLdrStrip(
       renderFilteredFrame(mine[i], photoW, photoH, e.filter),
       renderFilteredFrame(theirs[i], photoW, photoH, e.filter),
     ]);
-    drawRoundedFrame(ctx, leftFrame, pad, y, photoW, photoH, radius, border);
-    drawRoundedFrame(
-      ctx,
-      rightFrame,
-      pad + photoW + colGap,
-      y,
-      photoW,
-      photoH,
-      radius,
-      border,
-    );
+    cell(leftFrame, pad, y, photoW, photoH, i * 2);
+    cell(rightFrame, pad + photoW + colGap, y, photoW, photoH, i * 2 + 1);
   }
 
   drawTheme(ctx, theme, totalW, totalH);

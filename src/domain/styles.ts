@@ -1,9 +1,11 @@
 import { seeded, fill, unit, type Paint } from './paint';
 
 export { seeded };
-import { loadArt, stickerStyles, type ArtSpot } from './stickerFrames';
+import { loadArt, stickerStyles, type ArtSpot, type WordFont } from './stickerFrames';
+import type { PhotoLook } from './photoShapes';
 import { patternStyles } from './patterns';
 import { conceptStyles } from './conceptFrames';
+import { shapeStyles } from './shapeFrames';
 export type StyleCategory = 'klasik' | 'polos' | 'pola' | 'casual' | 'manis' | 'elegan' | 'vintage' | 'musiman';
 
 export const CATEGORIES: { id: StyleCategory; label: string }[] = [
@@ -39,6 +41,10 @@ export type StyleDef = {
   captionHalo?: string;
   /** solid outline around every photo, as [color, width as a fraction of the ornament unit] */
   photoBorder?: [string, number];
+  /** photo shape (torn paper, stamp, polaroid, arch...), tilt and tape; plain rectangle when left out */
+  photo?: PhotoLook;
+  /** fonts a background or overlay paints with, loaded with the art */
+  fonts?: WordFont[];
 };
 
 /** Height in px of a style's title band for a canvas of width w. */
@@ -253,10 +259,11 @@ const POLOS: Array<[string, string, string]> = [
 const polos = POLOS.map(([id, label, paper]) => solidStyle(`solid-${id}`, label, paper));
 
 export function loadStyleArt(id: string): Promise<void> {
-  return loadArt(getStyle(id).art ?? []);
+  const st = getStyle(id);
+  return loadArt(st.art ?? [], st.fonts);
 }
 
-export const STYLES: StyleDef[] = [...klasik, ...polos, ...patternStyles, ...stickerStyles, ...conceptStyles];
+export const STYLES: StyleDef[] = [...klasik, ...polos, ...patternStyles, ...stickerStyles, ...conceptStyles, ...shapeStyles];
 
 const BY_ID = new Map(STYLES.map((st) => [st.id, st]));
 
