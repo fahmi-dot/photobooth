@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { initialState, reducer, complete, validRoute } from '../domain/session';
-import { applyFilter, drawBackground, drawStickers, drawTheme, STYLE_META, stripGeometry } from '../domain/render';
+import { applyFilter, drawBackground, drawStickers, drawTheme, stripGeometry } from '../domain/render';
+import { CATEGORIES, getStyle, STYLES } from '../domain/styles';
 import { STICKERS, stickerUrl } from '../domain/stickers';
 import { drawingSvg } from '../domain/drawing';
-import type { ThemeId } from '../domain/types';
 import { genRoomCode, guestResultAction, mapPeerError, normalizeRoomCode, PEER_PREFIX } from '../domain/ldr';
 import { runCountdown, type CountdownEvent } from '../domain/countdown';
 import { mapCameraError } from '../domain/camera';
@@ -350,14 +350,17 @@ describe('filters', () => {
     return { ctx: ctx as unknown as CanvasRenderingContext2D, spy: ctx, imageData };
   }
 
-  it('draws every style without throwing', () => {
-    const ids = Object.keys(STYLE_META) as ThemeId[];
-    expect(ids.sort()).toEqual(['contact', 'editorial', 'film', 'noir', 'scrapbook', 'seoul']);
-    for (const t of ids) {
-      const { ctx, spy } = createStubCtx();
-      expect(() => drawBackground(ctx, t, 720, 960)).not.toThrow();
-      expect(() => drawTheme(ctx, t, 720, 960)).not.toThrow();
-      expect(spy.save).toHaveBeenCalled();
+  it('draws every style without throwing at single and strip sizes', () => {
+    for (const { id } of STYLES) {
+      for (const [w, h] of [
+        [800, 624],
+        [720, 1800],
+      ]) {
+        const { ctx, spy } = createStubCtx();
+        expect(() => drawBackground(ctx, id, w, h), id).not.toThrow();
+        expect(() => drawTheme(ctx, id, w, h), id).not.toThrow();
+        expect(spy.save).toHaveBeenCalled();
+      }
     }
   });
 
@@ -461,23 +464,11 @@ describe('editorial theme', () => {
     expect(css).toMatch(/\.placed-sticker img \{[^}]*width: 100%;[^}]*height: 100%;/);
   });
 
-  it('output caption colors meet AA on each style background', async () => {
-    const { STYLE_META } = await import('../domain/render');
-    const bgs: Record<string, string[]> = {
-      seoul: ['#FFFFFF'],
-      film: ['#121212'],
-      scrapbook: ['#E7D3B8'],
-      editorial: ['#ECE7DC'],
-      noir: ['#141412'],
-      contact: ['#111111'],
-    };
-    for (const [id, list] of Object.entries(bgs)) {
-      const meta = STYLE_META[id as keyof typeof STYLE_META];
-      for (const bg of list) {
-        for (const fg of [meta.ink, meta.muted]) {
-          const [a, b] = [lum(bg), lum(fg)].sort((x, y) => y - x);
-          expect((a + 0.05) / (b + 0.05), id + ' ' + fg + ' on ' + bg).toBeGreaterThanOrEqual(4.5);
-        }
+  it('output caption colors meet AA on each style background', () => {
+    for (const st of [...STYLES, getStyle('solid:#808080'), getStyle('solid:#3A7BD5')]) {
+      for (const fg of [st.ink, st.muted]) {
+        const [a, b] = [lum(st.paper), lum(fg)].sort((x, y) => y - x);
+        expect((a + 0.05) / (b + 0.05), st.id + ' ' + fg + ' on ' + st.paper).toBeGreaterThanOrEqual(4.5);
       }
     }
   });
@@ -643,5 +634,33 @@ describe('custom frame edit state', () => {
     const reset = reducer(withFrame(), { type: 'resetEdits' });
     expect(reset.edits.frame).toBeNull();
     expect(reset.edits.framePos).toEqual([]);
+  });
+});
+
+describe('style registry', () => {
+  it('has unique ids and keeps the 6 classic styles', () => {
+    const ids = STYLES.map((st) => st.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(STYLES.filter((st) => st.category === 'klasik').map((st) => st.id)).toEqual([
+      'seoul',
+      'film',
+      'scrapbook',
+      'editorial',
+      'noir',
+      'contact',
+    ]);
+  });
+
+  it('every style belongs to a known category', () => {
+    const cats = CATEGORIES.map((c) => c.id);
+    for (const st of STYLES) expect(cats, st.id).toContain(st.category);
+  });
+
+  it('unknown ids fall back to seoul; solid ids build a plain style', () => {
+    expect(getStyle('nope').id).toBe('seoul');
+    const own = getStyle('solid:#112233');
+    expect(own.paper).toBe('#112233');
+    expect(own.category).toBe('polos');
+    expect(getStyle('solid:#zzz').id).toBe('seoul');
   });
 });

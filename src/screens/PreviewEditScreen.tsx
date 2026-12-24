@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { renderFramed, renderLdrStrip, renderPhoto, renderStrip, STYLE_META } from '../domain/render';
+import { renderFramed, renderLdrStrip, renderPhoto, renderStrip } from '../domain/render';
+import { getStyle, STYLES } from '../domain/styles';
 import { clampPan, type FramePos } from '../domain/frames';
 import { listFrames } from '../domain/gallery';
 import { complete } from '../domain/session';
@@ -31,7 +32,7 @@ const STICKER_COLORS: { id: StickerColor; label: string }[] = [
   { id: 'lime', label: 'Lime' },
 ];
 
-const STYLE_IDS = Object.keys(STYLE_META) as ThemeId[];
+const STYLE_IDS = STYLES.filter((st) => st.category === 'klasik').map((st) => st.id);
 
 const FONT_STYLES: { id: CaptionFontStyle; label: string }[] = [
   { id: 'hand', label: 'Tulisan tangan' },
@@ -522,7 +523,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
                         }}
                       >
                         <span className={`style-swatch style-${id}`} aria-hidden="true" />
-                        <span>{STYLE_META[id].label}</span>
+                        <span>{getStyle(id).label}</span>
                       </button>
                     );
                   })}

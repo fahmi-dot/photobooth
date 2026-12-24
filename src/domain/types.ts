@@ -6,7 +6,8 @@ export type ShotCount = 1 | 2 | 3 | 4;
 export type StripLayout = 'strip' | 'grid';
 export type Facing = 'user' | 'environment';
 export type FilterId = 'normal' | 'warm' | 'cool' | 'bw' | 'film' | 'flash';
-export type ThemeId = 'seoul' | 'film' | 'scrapbook' | 'editorial' | 'noir' | 'contact';
+/** id from the style registry (src/domain/styles.ts) or `solid:#RRGGBB` */
+export type ThemeId = string;
 export type CaptionFontStyle = 'hand' | 'bold' | 'type';
 export type OutputFormat = 'png' | 'jpeg';
 

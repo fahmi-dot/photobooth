@@ -1,15 +1,7 @@
 import type { CaptionFontStyle, EditState, FilterId, OutputFormat, PhotoSlot, StripLayout, ThemeId } from './types';
 import { stickerUrl } from './stickers';
+import { getStyle } from './styles';
 import { clampPan, coverRect, DEFAULT_FRAME_POS, type FramePos, type Hole } from './frames';
-
-export const STYLE_META: Record<ThemeId, { label: string; ink: string; muted: string; photoRadius: number }> = {
-  seoul: { label: 'Seoul Clean', ink: '#1F2335', muted: '#6B7085', photoRadius: 0 },
-  film: { label: 'Film 35mm', ink: '#F5F5F5', muted: '#FF8A1F', photoRadius: 0 },
-  scrapbook: { label: 'Scrapbook', ink: '#3B2F2F', muted: '#6B5444', photoRadius: 2 },
-  editorial: { label: 'Editorial', ink: '#161614', muted: '#3F6212', photoRadius: 0 },
-  noir: { label: 'Lime Noir', ink: '#F2EFE6', muted: '#A3E635', photoRadius: 0 },
-  contact: { label: 'Contact Sheet', ink: '#F2EFE6', muted: '#A3E635', photoRadius: 0 },
-};
 
 export function applyFilter(ctx: CanvasRenderingContext2D, f: FilterId, w: number, h: number): void {
   if (f === 'normal') return;
@@ -116,152 +108,15 @@ async function renderFilteredFrame(slot: PhotoSlot, w: number, h: number, filter
   return c;
 }
 
-// Deterministic pseudo-random so the same session always renders the same paper texture/edges.
-function seeded(seed: number) {
-  let s = seed;
-  return () => {
-    s = (s * 1103515245 + 12345) & 0x7fffffff;
-    return s / 0x7fffffff;
-  };
-}
-
 export function drawBackground(ctx: CanvasRenderingContext2D, t: ThemeId, w: number, h: number): void {
   ctx.save();
-  ctx.fillStyle = { seoul: '#FFFFFF', film: '#121212', scrapbook: '#E7D3B8', editorial: '#ECE7DC', noir: '#141412', contact: '#111111' }[t];
-  ctx.fillRect(0, 0, w, h);
-
-  if (t === 'scrapbook' || t === 'editorial') {
-    const rnd = seeded(7);
-    ctx.fillStyle = t === 'scrapbook' ? 'rgba(90, 60, 30, 0.12)' : 'rgba(22, 22, 20, 0.07)';
-    for (let i = 0; i < (w * h) / 3000; i++) {
-      ctx.beginPath();
-      ctx.arc(rnd() * w, rnd() * h, 0.6 + rnd() * 1.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else if (t === 'noir') {
-    // Lime light spill from the bottom-right, like the reference's green window light.
-    const g = ctx.createRadialGradient(w, h, 10, w, h, Math.max(w, h) * 0.7);
-    g.addColorStop(0, 'rgba(163, 230, 53, 0.22)');
-    g.addColorStop(1, 'rgba(163, 230, 53, 0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-  }
+  getStyle(t).background(ctx, w, h);
   ctx.restore();
 }
 
 export function drawTheme(ctx: CanvasRenderingContext2D, t: ThemeId, w: number, h: number): void {
   ctx.save();
-  if (t === 'seoul') {
-    ctx.strokeStyle = '#1F2335';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(14, 14, w - 28, h - 28);
-    ctx.fillStyle = 'rgba(31, 35, 53, 0.55)';
-    ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText('OUR.SHOOTS', w - 26, h - 24);
-  } else if (t === 'film') {
-    ctx.fillStyle = '#F2F2F2';
-    for (let y = 14; y < h - 20; y += 34) {
-      ctx.beginPath();
-      ctx.roundRect(9, y, 14, 20, 3);
-      ctx.roundRect(w - 23, y, 14, 20, 3);
-      ctx.fill();
-    }
-    ctx.fillStyle = '#FF8A1F';
-    ctx.font = '700 13px "Courier New", monospace';
-    ctx.fillText('OUR.SHOOTS 400', 34, h - 14);
-  } else if (t === 'scrapbook') {
-    // Torn edge: darker kraft band between the canvas edge and a jagged inner line.
-    const rnd = seeded(11);
-    const inset = () => 10 + rnd() * 10;
-    ctx.beginPath();
-    ctx.rect(0, 0, w, h);
-    ctx.moveTo(inset(), inset());
-    for (let x = 20; x < w; x += 18) ctx.lineTo(x, inset());
-    for (let y = 20; y < h; y += 18) ctx.lineTo(w - inset(), y);
-    for (let x = w - 20; x > 0; x -= 18) ctx.lineTo(x, h - inset());
-    for (let y = h - 20; y > 0; y -= 18) ctx.lineTo(inset(), y);
-    ctx.closePath();
-    ctx.fillStyle = '#C9AC85';
-    ctx.fill('evenodd');
-    ctx.fillStyle = 'rgba(255, 236, 170, 0.8)';
-    for (const [x, rot] of [
-      [70, -0.5],
-      [w - 70, 0.5],
-    ]) {
-      ctx.save();
-      ctx.translate(x, 30);
-      ctx.rotate(rot);
-      ctx.fillRect(-55, -14, 110, 28);
-      ctx.restore();
-    }
-  } else if (t === 'editorial') {
-    ctx.fillStyle = '#161614';
-    ctx.font = '400 22px Anton, "Arial Narrow", sans-serif';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText('OUR.SHOOTS', 40, 31);
-    ctx.fillRect(170, 22, w - 210, 1.5);
-    ctx.fillRect(40, h - 16, w - 80, 1.5);
-    ctx.fillStyle = 'rgba(236, 231, 220, 0.85)';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.18)';
-    ctx.shadowBlur = 6;
-    ctx.translate(w - 56, 46);
-    ctx.rotate(0.6);
-    ctx.fillRect(-48, -13, 96, 26);
-  } else if (t === 'noir') {
-    ctx.fillStyle = '#F2EFE6';
-    ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText('OUR.SHOOTS', 40, 22);
-    ctx.fillStyle = '#A3E635';
-    ctx.fillRect(40, 28, 36, 3);
-    ctx.strokeStyle = '#A3E635';
-    ctx.lineWidth = 3;
-    const L = 28;
-    const i = 14;
-    ctx.beginPath();
-    for (const [x, y, dx, dy] of [
-      [i, i, 1, 1],
-      [w - i, i, -1, 1],
-      [i, h - i, 1, -1],
-      [w - i, h - i, -1, -1],
-    ]) {
-      ctx.moveTo(x + dx * L, y);
-      ctx.lineTo(x, y);
-      ctx.lineTo(x, y + dy * L);
-    }
-    ctx.stroke();
-  } else if (t === 'contact') {
-    ctx.fillStyle = '#ECE7DC';
-    for (let x = 14; x < w - 20; x += 30) {
-      ctx.beginPath();
-      ctx.roundRect(x, 9, 16, 12, 2);
-      ctx.roundRect(x, h - 21, 16, 12, 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = '#A3E635';
-    ctx.font = '700 12px "Courier New", monospace';
-    ctx.save();
-    ctx.translate(26, h / 2);
-    ctx.rotate(-Math.PI / 2);
-    ctx.textAlign = 'center';
-    ctx.fillText('OUR.SHOOTS  ▸ 24A', 0, 0);
-    ctx.restore();
-    // Grease-pencil circle marking the pick, as on a real contact sheet.
-    ctx.strokeStyle = 'rgba(163, 230, 53, 0.9)';
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.ellipse(w - 64, 64, 44, 32, -0.3, 0.2, Math.PI * 2.05);
-    ctx.stroke();
-  } else {
-    ctx.strokeStyle = '#FF4FD8';
-    ctx.lineWidth = 4;
-    ctx.shadowColor = '#FF4FD8';
-    ctx.shadowBlur = 18;
-    ctx.strokeRect(16, 16, w - 32, h - 32);
-    ctx.strokeRect(16, 16, w - 32, h - 32);
-  }
+  getStyle(t).decorate(ctx, w, h);
   ctx.restore();
 }
 
@@ -291,7 +146,7 @@ export function drawOverlay(
   const hasDate = e.includeDate && e.dateText.trim().length > 0;
   if (!cleanText && !hasDate) return;
 
-  const meta = STYLE_META[theme];
+  const meta = getStyle(theme);
   const f = CAPTION_FONTS[e.fontStyle] ?? CAPTION_FONTS.bold;
   ctx.save();
   ctx.textAlign = 'center';
@@ -390,7 +245,7 @@ export async function renderPhoto(
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('render');
 
-  const radius = STYLE_META[theme].photoRadius;
+  const radius = getStyle(theme).photoRadius;
   drawBackground(ctx, theme, totalW, totalH);
   await loadCaptionFont(e.fontStyle);
 
@@ -456,7 +311,7 @@ export async function renderStrip(
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('render');
 
-  const radius = STYLE_META[theme].photoRadius;
+  const radius = getStyle(theme).photoRadius;
   drawBackground(ctx, theme, totalW, totalH);
   await loadCaptionFont(e.fontStyle);
 
@@ -507,7 +362,7 @@ export async function renderLdrStrip(
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('render');
 
-  const radius = STYLE_META[theme].photoRadius;
+  const radius = getStyle(theme).photoRadius;
   drawBackground(ctx, theme, totalW, totalH);
   await loadCaptionFont(e.fontStyle);
 
