@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { FrameCatalog } from '../components/FrameCatalog';
 import { PinDialog } from '../components/PinDialog';
 import { DownloadIcon, LockIcon } from '../components/Icons';
 import {
@@ -182,6 +183,8 @@ export const GalleryScreen: React.FC<{ onClose: () => void }> = ({ onClose }) =>
             ))}
           </ul>
         )}
+
+        <FrameCatalog />
       </div>
 
       <ConfirmDialog

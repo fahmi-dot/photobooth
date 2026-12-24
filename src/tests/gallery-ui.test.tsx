@@ -34,6 +34,7 @@ import { OperatorAccess } from '../components/OperatorAccess';
 import { GalleryScreen } from '../screens/GalleryScreen';
 import { deleteFrame, deleteResult, setPin } from '../domain/gallery';
 import { initialState, validRoute } from '../domain/session';
+import { CATEGORIES, STYLES } from '../domain/styles';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -184,6 +185,17 @@ describe('GalleryScreen', () => {
   it('shows the security note', async () => {
     const el = await mount(<GalleryScreen onClose={() => {}} />);
     expect(el.textContent).toContain('Foto tersimpan tanpa enkripsi di browser perangkat ini.');
+  });
+
+  it('lists every built-in frame, grouped by category', async () => {
+    const el = await mount(<GalleryScreen onClose={() => {}} />);
+    const catalog = el.querySelector('[aria-label="Daftar frame bawaan"]')!;
+    expect(catalog.querySelectorAll('[data-style-id]')).toHaveLength(STYLES.length);
+    expect(catalog.textContent).toContain(`${STYLES.length} frame`);
+    for (const cat of CATEGORIES) {
+      const n = STYLES.filter((st) => st.category === cat.id).length;
+      if (n) expect(catalog.textContent).toContain(`${cat.label} · ${n}`);
+    }
   });
 
   it('lists custom frames with hole count and deletes after confirm', async () => {

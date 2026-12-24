@@ -2170,6 +2170,35 @@ input[type="text"] {
   margin-top: 2rem;
 }
 
+/* Operator catalog of built-in frames */
+.catalog-group h3 {
+  margin: 1.25rem 0 0.6rem;
+  font-family: var(--font-display);
+}
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog-grid li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  text-align: center;
+}
+
+.catalog-grid .style-thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+}
+
 .gallery-empty {
   margin-top: 1rem;
   font-family: var(--font-display);

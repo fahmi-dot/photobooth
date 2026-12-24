@@ -65,7 +65,9 @@ export type WordFont =
   | 'Anton'
   | 'Sedgwick Ave Display'
   | 'Stardos Stencil'
-  | 'Overpass';
+  | 'Overpass'
+  | 'Limelight'
+  | 'Kaushan Script';
 
 /**
  * sticker: white halo die-cut lettering. retro: stacked 3D extrude. flat: ink only (typewriter, print).
@@ -109,7 +111,19 @@ export type WordLook =
   /** green highway sign; bg is the sign color */
   | 'roadsign'
   /** chat bubble with a tail; bg is the bubble color */
-  | 'bubble';
+  | 'bubble'
+  /** candy-cane stripes inside a white and colored outline */
+  | 'candy'
+  /** gold glitter: sparkles over a base color */
+  | 'glitter'
+  /** gift tag on a string; bg is the tag color */
+  | 'tag'
+  /** written with a finger on a fogged window */
+  | 'fog'
+  /** telegram ticker tape, typed letter by letter */
+  | 'ticker'
+  /** art deco inline: gold letters with a hairline cut through them; bg is the cut color */
+  | 'deco';
 
 // ---------- loading ----------
 
@@ -296,7 +310,7 @@ function wordLines(word: string) {
 
 type WordSpot = Extract<ArtSpot, { word: string }>;
 
-const PADDED: WordLook[] = ['label', 'tape', 'stamp', 'note', 'dymo', 'highlight', 'roadsign', 'bubble'];
+const PADDED: WordLook[] = ['label', 'tape', 'stamp', 'note', 'dymo', 'highlight', 'roadsign', 'bubble', 'tag', 'ticker'];
 /** looks drawn letter by letter, each in its own cell */
 const CELLED: WordLook[] = ['ransom', 'tiles', 'flap'];
 const RANSOM_FONTS: WordFont[] = ['Abril Fatface', 'Bungee', 'Special Elite', 'Rye', 'Anton', 'Permanent Marker', 'Lobster'];
@@ -365,13 +379,13 @@ function drawWord(c: CanvasRenderingContext2D, spot: WordSpot, px: number, bw: n
   const lines = wordLines(spot.word);
   const top = -((lines.length - 1) * px * 0.98) / 2;
   const pass = (paint: (line: string, y: number) => void) => lines.forEach((line, i) => paint(line, top + i * px * 0.98));
-  const stroke = (width: number, style: string) =>
+  const stroke = (width: number, style: string | CanvasGradient) =>
     pass((line, y) => {
       c.lineWidth = width;
       c.strokeStyle = style;
       c.strokeText(line, 0, y);
     });
-  const ink = (style: string | CanvasGradient) =>
+  const ink = (style: string | CanvasGradient | CanvasPattern) =>
     pass((line, y) => {
       c.fillStyle = style;
       c.fillText(line, 0, y);
@@ -572,6 +586,132 @@ function drawWord(c: CanvasRenderingContext2D, spot: WordSpot, px: number, bw: n
     ink(color);
     return;
   }
+  if (look === 'candy') {
+    stroke(px * 0.26, '#FFFFFF');
+    stroke(px * 0.12, outline);
+    ink(texture(c, px, (g, s) => {
+      g.fillStyle = '#FFFFFF';
+      g.fillRect(0, 0, s, s);
+      g.fillStyle = color;
+      for (let k = -1; k < 2; k++) {
+        g.beginPath();
+        g.moveTo(k * s, s);
+        g.lineTo(k * s + s * 0.5, s);
+        g.lineTo(k * s + s * 1.5, 0);
+        g.lineTo(k * s + s, 0);
+        g.fill();
+      }
+    }) ?? color);
+    return;
+  }
+  if (look === 'glitter') {
+    c.save();
+    c.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    c.shadowBlur = px * 0.15;
+    c.shadowOffsetY = px * 0.05;
+    stroke(px * 0.06, outline);
+    c.restore();
+    ink(color);
+    const sparkle = texture(c, px, (g, s) => {
+      const rnd = seeded(7);
+      for (let i = 0; i < 40; i++) {
+        g.fillStyle = rnd() > 0.5 ? 'rgba(255, 255, 255, 0.9)' : 'rgba(120, 80, 0, 0.45)';
+        g.fillRect(rnd() * s, rnd() * s, 1 + rnd() * 2, 1 + rnd() * 2);
+      }
+    });
+    if (sparkle) ink(sparkle);
+    return;
+  }
+  if (look === 'tag') {
+    c.save();
+    c.shadowColor = 'rgba(0, 0, 0, 0.25)';
+    c.shadowBlur = px * 0.2;
+    c.shadowOffsetY = px * 0.06;
+    c.fillStyle = spot.bg ?? '#F5E6C8';
+    const cut = bh * 0.32;
+    c.beginPath();
+    c.moveTo(-bw / 2 + cut, -bh / 2);
+    c.lineTo(bw / 2, -bh / 2);
+    c.lineTo(bw / 2, bh / 2);
+    c.lineTo(-bw / 2 + cut, bh / 2);
+    c.lineTo(-bw / 2 - px * 0.15, 0);
+    c.closePath();
+    c.fill();
+    c.restore();
+    c.fillStyle = 'rgba(0, 0, 0, 0.25)';
+    dot(c, -bw / 2 + px * 0.12, 0, px * 0.08);
+    c.strokeStyle = outline;
+    c.lineWidth = Math.max(1.5, px * 0.03);
+    c.beginPath();
+    c.moveTo(-bw / 2 + px * 0.12, 0);
+    c.bezierCurveTo(-bw / 2 - px * 0.4, -px * 0.3, -bw / 2 - px * 0.6, px * 0.2, -bw / 2 - px * 0.9, -px * 0.1);
+    c.stroke();
+    c.save();
+    c.translate(px * 0.12, 0);
+    ink(color);
+    c.restore();
+    return;
+  }
+  if (look === 'fog') {
+    const rnd = seeded(spot.word.length * 11);
+    c.save();
+    c.globalAlpha = 0.3;
+    for (let i = 0; i < 4; i++) {
+      c.save();
+      c.translate((rnd() - 0.5) * px * 0.04, (rnd() - 0.5) * px * 0.04);
+      stroke(px * 0.06, color);
+      ink(color);
+      c.restore();
+    }
+    c.strokeStyle = color;
+    c.lineCap = 'round';
+    for (let i = 0; i < Math.max(3, spot.word.length / 3); i++) {
+      const x = (rnd() - 0.5) * bw * 0.85;
+      c.lineWidth = px * 0.035;
+      c.beginPath();
+      c.moveTo(x, px * 0.2);
+      c.lineTo(x + (rnd() - 0.5) * px * 0.05, px * (0.4 + rnd() * 0.5));
+      c.stroke();
+    }
+    c.restore();
+    return;
+  }
+  if (look === 'ticker') {
+    c.save();
+    c.shadowColor = 'rgba(0, 0, 0, 0.25)';
+    c.shadowBlur = px * 0.15;
+    c.shadowOffsetY = px * 0.05;
+    c.fillStyle = spot.bg ?? '#FBF7EC';
+    c.fillRect(-bw / 2, -bh / 2, bw, bh);
+    c.restore();
+    // typed: each letter a little off its line and unevenly inked
+    const rnd = seeded(spot.word.length * 5 + 1);
+    const text = spot.word.replace(/\n/g, ' ');
+    let x = -(c.measureText(text)?.width || px * text.length * 0.6) / 2;
+    c.textAlign = 'left';
+    for (const ch of text) {
+      c.globalAlpha = 0.65 + rnd() * 0.35;
+      c.fillStyle = color;
+      c.fillText(ch, x, (rnd() - 0.5) * px * 0.08);
+      x += c.measureText(ch)?.width || px * 0.6;
+    }
+    c.globalAlpha = 1;
+    return;
+  }
+  if (look === 'deco') {
+    const g = c.createLinearGradient(0, -bh / 2, 0, bh / 2);
+    g.addColorStop(0, '#FDF0B5');
+    g.addColorStop(0.5, color);
+    g.addColorStop(1, outline);
+    stroke(px * 0.1, g);
+    ink(g);
+    c.save();
+    c.lineWidth = Math.max(1, px * 0.025);
+    c.strokeStyle = spot.bg ?? '#0B0B0B';
+    pass((line, y) => c.strokeText(line, 0, y));
+    c.restore();
+    return;
+  }
   if (look === 'knit') {
     if (!knit(c, spot, px, bw, bh)) ink(color);
     return;
@@ -656,6 +796,18 @@ function drawWord(c: CanvasRenderingContext2D, spot: WordSpot, px: number, bw: n
   stroke(px * 0.34, '#FFFFFF');
   stroke(px * 0.15, outline);
   ink(color);
+}
+
+/** A small repeating fill (stripes, glitter) for lettering; null without a canvas (tests). */
+function texture(c: CanvasRenderingContext2D, px: number, paint: (g: CanvasRenderingContext2D, size: number) => void) {
+  if (typeof document === 'undefined' || typeof c.createPattern !== 'function') return null;
+  const size = Math.max(8, Math.round(px * 0.35));
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = size;
+  const g = tile.getContext('2d');
+  if (!g) return null;
+  paint(g, size);
+  return c.createPattern(tile, 'repeat');
 }
 
 /** The celled looks: ransom scraps, word-game tiles, split-flap cards. */

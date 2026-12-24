@@ -15,6 +15,8 @@ export type PhotoLook = {
   paper?: string;
   /** washi tape color across the top edge of each photo */
   tape?: string;
+  /** color of triangular album corner mounts holding each photo */
+  mounts?: string;
 };
 
 type C = CanvasRenderingContext2D;
@@ -123,6 +125,32 @@ function tapeStrip(c: C, w: number, h: number, color: string, seed: number) {
   c.restore();
 }
 
+/** Triangular paper corners, like an old photo album. */
+function cornerMounts(c: C, w: number, h: number, color: string) {
+  const s = Math.min(w, h) * 0.16;
+  c.save();
+  c.shadowColor = 'rgba(0, 0, 0, 0.35)';
+  c.shadowBlur = s * 0.12;
+  c.shadowOffsetY = s * 0.04;
+  c.fillStyle = color;
+  for (const [sx, sy] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ]) {
+    const x = (sx * w) / 2 + sx * s * 0.08;
+    const y = (sy * h) / 2 + sy * s * 0.08;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x - sx * s, y);
+    c.lineTo(x, y - sy * s);
+    c.closePath();
+    c.fill();
+  }
+  c.restore();
+}
+
 /**
  * Draws one photo cell in the style's shape. paint draws the photo (or a placeholder) filling r in
  * canvas coordinates. radius and border apply to the plain rectangle.
@@ -203,5 +231,6 @@ export function drawShapedPhoto(
     ctx.stroke();
   }
   if (look?.tape) tapeStrip(ctx, w, h, look.tape, seed);
+  if (look?.mounts) cornerMounts(ctx, w, h, look.mounts);
   ctx.restore();
 }
