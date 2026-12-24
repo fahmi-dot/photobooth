@@ -256,7 +256,7 @@ describe('UI screens', () => {
     expect(tabs).toEqual(['Gaya', 'Coret', 'Stiker', 'Teks']);
     const panel = el.querySelector('[role="tabpanel"]')!;
     const chips = Array.from(panel.querySelectorAll('[aria-label="Kategori gaya"] button')).map((b) => b.textContent?.trim());
-    expect(chips).toEqual(['Klasik', 'Polos', 'Pola', 'Manis', 'Vintage', 'Musiman']);
+    expect(chips).toEqual(['Klasik', 'Polos', 'Pola', 'Casual', 'Manis', 'Elegan', 'Vintage', 'Musiman']);
     expect(panel.querySelectorAll('.style-choice')).toHaveLength(6);
     expect(el.textContent).not.toContain('Ketebalan border');
     expect(el.textContent).not.toContain('Motif latar');

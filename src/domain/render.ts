@@ -1,6 +1,6 @@
 import type { CaptionFontStyle, EditState, FilterId, OutputFormat, PhotoSlot, StripLayout, ThemeId } from './types';
 import { stickerUrl } from './stickers';
-import { getStyle } from './styles';
+import { getStyle, loadStyleArt } from './styles';
 import { clampPan, coverRect, DEFAULT_FRAME_POS, type FramePos, type Hole } from './frames';
 
 export function applyFilter(ctx: CanvasRenderingContext2D, f: FilterId, w: number, h: number): void {
@@ -247,7 +247,7 @@ export async function renderPhoto(
 
   const radius = getStyle(theme).photoRadius;
   drawBackground(ctx, theme, totalW, totalH);
-  await loadCaptionFont(e.fontStyle);
+  await Promise.all([loadCaptionFont(e.fontStyle), loadStyleArt(theme)]);
 
   const frame = await renderFilteredFrame(slot, photoW, photoH, e.filter);
   drawRoundedFrame(ctx, frame, pad, pad, photoW, photoH, radius);
@@ -313,7 +313,7 @@ export async function renderStrip(
 
   const radius = getStyle(theme).photoRadius;
   drawBackground(ctx, theme, totalW, totalH);
-  await loadCaptionFont(e.fontStyle);
+  await Promise.all([loadCaptionFont(e.fontStyle), loadStyleArt(theme)]);
 
   for (let i = 0; i < slots.length; i++) {
     const { x, y } = cells[i];
@@ -364,7 +364,7 @@ export async function renderLdrStrip(
 
   const radius = getStyle(theme).photoRadius;
   drawBackground(ctx, theme, totalW, totalH);
-  await loadCaptionFont(e.fontStyle);
+  await Promise.all([loadCaptionFont(e.fontStyle), loadStyleArt(theme)]);
 
   for (let i = 0; i < count; i++) {
     const y = pad + i * (photoH + rowGap);

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { getStyle } from '../domain/styles';
+import { getStyle, loadStyleArt } from '../domain/styles';
 
 const W = 360;
 const H = 540;
@@ -10,6 +10,14 @@ export const StyleThumb: React.FC<{ id: string }> = ({ id }) => {
   useEffect(() => {
     const ctx = ref.current?.getContext('2d');
     if (!ctx) return; // no canvas (tests): the label alone still identifies the style
+    let live = true;
+    void loadStyleArt(id).then(() => live && draw(ctx));
+    return () => {
+      live = false;
+    };
+  }, [id]);
+
+  const draw = (ctx: CanvasRenderingContext2D) => {
     const st = getStyle(id);
     ctx.clearRect(0, 0, W, H);
     ctx.save();
@@ -24,6 +32,6 @@ export const StyleThumb: React.FC<{ id: string }> = ({ id }) => {
     ctx.save();
     st.decorate(ctx, W, H);
     ctx.restore();
-  }, [id]);
+  };
   return <canvas ref={ref} className="style-thumb" width={W} height={H} aria-hidden="true" />;
 };
