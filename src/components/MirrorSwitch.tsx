@@ -1,6 +1,8 @@
+import { MirrorIcon } from './Icons';
+
 type Props = { on: boolean; disabled?: boolean; onChange: (on: boolean) => void };
 
-/** One Mirror toggle, shown once the camera is live so the effect is visible while choosing. */
+/** One Mirror toggle, styled like the Grid and Timer toolbar buttons. */
 export function MirrorSwitch({ on, disabled, onChange }: Props) {
   return (
     <button
@@ -10,7 +12,8 @@ export function MirrorSwitch({ on, disabled, onChange }: Props) {
       disabled={disabled}
       onClick={() => onChange(!on)}
     >
-      Mirror
+      <MirrorIcon size={16} />
+      <span>Mirror</span>
     </button>
   );
 }

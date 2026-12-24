@@ -134,3 +134,11 @@ export const TimerIcon: React.FC<IconProps> = ({ size = 18, className }) => (
     <path d="M10 2h4" />
   </svg>
 );
+
+export const MirrorIcon: React.FC<IconProps> = ({ size = 18, className }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+    <line x1="12" y1="3" x2="12" y2="21" strokeDasharray="2 3" />
+    <path d="M9 6 3 18h6z" />
+    <path d="M15 6l6 12h-6z" />
+  </svg>
+);

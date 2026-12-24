@@ -300,6 +300,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
           <span>{status}</span>
         </span>
         <div className="top-actions">
+          <MirrorSwitch on={s.mirror} disabled={!!countdown} onChange={(on) => d({ type: 'mirror', on })} />
           <button
             type="button"
             className={`secondary ${showGrid ? 'active-chip' : ''}`}
@@ -468,10 +469,6 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
               return <MiniCapturedThumb key={idx} slot={slot} index={idx} isCurrent={isCurrent} />;
             })}
           </div>
-        )}
-
-        {cameraReady && !cameraError && (
-          <MirrorSwitch on={s.mirror} disabled={!!countdown} onChange={(on) => d({ type: 'mirror', on })} />
         )}
 
         {hasMultipleCameras && !cameraError && (
