@@ -8,6 +8,8 @@ import { listFrames } from '../domain/gallery';
 import { complete } from '../domain/session';
 import type { Action } from '../domain/session';
 import { STICKERS } from '../domain/stickers';
+import { ldrLink } from '../domain/ldrLink';
+import { SharedCursor } from '../components/SharedCursor';
 import type { CaptionFontStyle, CustomFrame, LdrSeam, PhotoSlot, SessionState, StickerColor, ThemeId } from '../domain/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { StickerImage } from '../components/StickerImage';
@@ -384,6 +386,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
                   className="preview-canvas-wrap"
                   style={{ aspectRatio: `${canvasSize.w} / ${canvasSize.h}` }}
                 >
+                  {s.mode === 'ldr' && ldrLink.open && <SharedCursor area="edit" target={stageRef} />}
                   <img
                     src={previewUrl}
                     className="preview-image"

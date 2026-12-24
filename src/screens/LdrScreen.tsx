@@ -4,9 +4,9 @@ import Peer, { type DataConnection, type MediaConnection } from 'peerjs';
 import { captureFrame, mapCameraError, openCamera, stopCamera } from '../domain/camera';
 import { runCountdown } from '../domain/countdown';
 import {
+  createDecisionGate,
   genRoomCode,
   guestResultAction,
-  LDR_GAP_MS,
   mapPeerError,
   normalizeRoomCode,
   PEER_CONFIG,
@@ -17,6 +17,8 @@ import { canvasToBlob, renderLdrStrip, renderStrip } from '../domain/render';
 import { complete, reducer, type Action } from '../domain/session';
 import type { PhotoSlot, SessionState } from '../domain/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { SharedCursor } from '../components/SharedCursor';
+import { ldrLink } from '../domain/ldrLink';
 import { AlertIcon, CameraIcon, CopyIcon, DownloadIcon, UsersIcon } from '../components/Icons';
 
 interface Props {
@@ -24,8 +26,6 @@ interface Props {
   d: React.Dispatch<Action>;
   nav: (screen: SessionState['screen'], routeState?: SessionState) => void;
 }
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
   const localVideoRef = useRef<HTMLVideoElement>(null);
@@ -46,6 +46,8 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
   const theirShotsRef = useRef<Array<PhotoSlot | null>>([]);
   const expectedShotsRef = useRef(0);
   const composingRef = useRef(false);
+  const gateRef = useRef(createDecisionGate());
+  const roomRef = useRef<HTMLDivElement>(null);
 
   const [phase, setPhase] = useState<'lobby' | 'room'>('lobby');
   const [isHost, setIsHost] = useState(false);
@@ -63,6 +65,9 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
   const [resultUrl, setResultUrl] = useState('');
   const [copyStatus, setCopyStatus] = useState('');
   const [confirmLeave, setConfirmLeave] = useState(false);
+  /** the shot just taken, waiting for Ulang or Lanjut (decided by either side, settled by the host) */
+  const [review, setReview] = useState<{ index: number; total: number; url: string } | null>(null);
+  const [askSent, setAskSent] = useState(false);
 
   const attachStreams = useCallback(() => {
     if (localVideoRef.current && camRef.current) {
@@ -99,7 +104,8 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
     };
   }, [resultBlob]);
 
-  const cleanupPeerAndCamera = useCallback(() => {
+  /** Camera and video call off; the data link stays (it lives on into the editor). */
+  const stopMedia = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
     try {
@@ -108,6 +114,21 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
       // ignore
     }
     callRef.current = null;
+    if (camRef.current) {
+      stopCamera(camRef.current);
+      camRef.current = null;
+    }
+    remoteStreamRef.current = null;
+  }, []);
+
+  const cleanupPeerAndCamera = useCallback(() => {
+    stopMedia();
+    // a link handed to the editor is closed by the app when the pair leaves, not here
+    if (ldrLink.owns(connRef.current) && ldrLink.open) {
+      connRef.current = null;
+      peerRef.current = null;
+      return;
+    }
     try {
       connRef.current?.close();
     } catch {
@@ -120,12 +141,7 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
       // ignore
     }
     peerRef.current = null;
-    if (camRef.current) {
-      stopCamera(camRef.current);
-      camRef.current = null;
-    }
-    remoteStreamRef.current = null;
-  }, []);
+  }, [stopMedia]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -184,12 +200,22 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
     }
   }, [d]);
 
+  const decide = (retake: boolean) => {
+    if (!review) return;
+    if (isHostRef.current) gateRef.current.decide(review.index, retake);
+    else {
+      setAskSent(true);
+      connRef.current?.send({ type: 'decideAsk', index: review.index, retake } satisfies LdrMessage);
+    }
+  };
+
   const runSession = useCallback(
     async (shots: 2 | 3 | 4, countdownSec: 3 | 5) => {
       if (!localVideoRef.current) return;
       setRunning(true);
       setResultBlob(null);
       myShotsRef.current = [];
+      gateRef.current.reset();
       const controller = new AbortController();
       abortRef.current = controller;
 
@@ -219,12 +245,29 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
           if (controller.signal.aborted || !mountedRef.current || !localVideoRef.current) return;
 
           const shot = await captureFrame(localVideoRef.current, stateRef.current.mirror);
-          myShotsRef.current.push(shot);
           setCountdown('');
 
-          if (i < shots - 1) {
-            await sleep(LDR_GAP_MS);
+          // Review like a solo session: Ulang or Lanjut. The host's word is final, so both stay in step.
+          const url = URL.createObjectURL(shot.blob);
+          setAskSent(false);
+          setReview({ index: i, total: shots, url });
+          setStatus(`Cek foto ${i + 1}. Pilih Ulang atau Lanjut.`);
+          let retake: boolean;
+          try {
+            retake = await new Promise<boolean>((resolve, reject) => {
+              controller.signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+              gateRef.current.wait(i).then(resolve);
+            });
+          } finally {
+            URL.revokeObjectURL(url);
+            if (mountedRef.current) setReview(null);
           }
+          if (isHostRef.current) connRef.current?.send({ type: 'decide', index: i, retake } satisfies LdrMessage);
+          if (retake) {
+            i--;
+            continue;
+          }
+          myShotsRef.current.push(shot);
         }
 
         if (controller.signal.aborted || !mountedRef.current) return;
@@ -261,6 +304,7 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
   const wireConnection = useCallback(
     (conn: DataConnection) => {
       conn.on('open', () => {
+        if (peerRef.current) ldrLink.adopt(peerRef.current, conn);
         if (!mountedRef.current) return;
         setPartnerConnected(true);
         setStatus(
@@ -272,6 +316,7 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
 
       conn.on('close', () => {
         if (!mountedRef.current) return;
+        abortRef.current?.abort();
         setPartnerConnected(false);
         setRemoteVideoReady(false);
         remoteStreamRef.current = null;
@@ -295,7 +340,11 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
         const msg = raw as LdrMessage;
         if (!msg || typeof msg !== 'object') return;
 
-        if (msg.type === 'start') {
+        if (msg.type === 'decideAsk') {
+          if (isHostRef.current) gateRef.current.decide(msg.index, msg.retake);
+        } else if (msg.type === 'decide') {
+          if (!isHostRef.current) gateRef.current.decide(msg.index, msg.retake);
+        } else if (msg.type === 'start') {
           expectedShotsRef.current = msg.shots;
           theirShotsRef.current = [];
           await runSession(msg.shots, msg.countdownSeconds ?? 3);
@@ -504,10 +553,13 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
 
   const handleOpenEditor = () => {
     const latest = stateRef.current;
-    cleanupPeerAndCamera();
     if (latest.mode === 'ldr' && latest.slots.every(Boolean) && latest.partnerSlots.every(Boolean)) {
-      nav('preview', latest);
+      stopMedia();
+      nav('preview', latest); // the app brings the partner along
     } else if (resultBlob) {
+      // own photos missing: edit the joined picture alone
+      ldrLink.close();
+      cleanupPeerAndCamera();
       const slot: PhotoSlot = {
         id: `ldr-guest-${Date.now()}`,
         blob: resultBlob,
@@ -605,7 +657,8 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
           )}
         </div>
       ) : (
-        <div className="card ldr-room-card">
+        <div className="card ldr-room-card" ref={roomRef}>
+          {partnerConnected && <SharedCursor area="room" target={roomRef} />}
           <div className="ldr-room-header">
             <div className="ldr-code-badge">
               <span>Kode room:</span>
@@ -658,6 +711,23 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
             {countdown !== '' && (
               <div className="countdown-overlay" aria-live="assertive">
                 <span>{countdown}</span>
+              </div>
+            )}
+
+            {review && (
+              <div className="shot-review" role="dialog" aria-label="Cek hasil foto">
+                <img src={review.url} alt="Foto yang baru kamu ambil" />
+                <div className="shot-review-actions">
+                  <button type="button" className="secondary" disabled={askSent} onClick={() => decide(true)}>
+                    Ulang
+                  </button>
+                  <button type="button" className="primary" disabled={askSent} onClick={() => decide(false)}>
+                    {review.index + 1 < review.total ? `Lanjut foto ${review.index + 2}` : 'Selesai'}
+                  </button>
+                </div>
+                <small className="shot-review-note">
+                  {askSent ? 'Menunggu host…' : 'Pilihanmu berlaku untuk kalian berdua.'}
+                </small>
               </div>
             )}
           </div>

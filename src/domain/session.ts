@@ -4,6 +4,7 @@ import type {
   CaptionFontStyle,
   CaptureMode,
   CustomFrame,
+  EditState,
   FilterId,
   OutputFormat,
   PhotoSlot,
@@ -21,7 +22,7 @@ export const today = (): string => {
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 };
 
-const newId = (prefix: string) =>
+export const newId = (prefix: string) =>
   typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${prefix}-${Date.now()}-${Math.random()}`;
 
 export const initialState = (): SessionState => ({
@@ -66,11 +67,14 @@ export type Action =
   | { type: 'theme'; value: ThemeId }
   | { type: 'frame'; frame: CustomFrame | null }
   | { type: 'framePos'; index: number; pos: FramePos }
-  | { type: 'addSticker'; stickerId: StickerId }
+  /** uid: set by the sender in an LDR session so both sides name the sticker the same */
+  | { type: 'addSticker'; stickerId: StickerId; uid?: string }
   | { type: 'updateSticker'; uid: string; patch: Partial<Omit<StickerPlacement, 'uid' | 'stickerId'>> }
   | { type: 'removeSticker'; uid: string }
   | { type: 'clearStickers' }
-  | { type: 'addDrawing'; src: string }
+  | { type: 'addDrawing'; src: string; uid?: string }
+  /** the partner's edits, taken over when an LDR pair opens the editor together */
+  | { type: 'syncEdits'; edits: EditState }
   | { type: 'text'; value: string }
   | { type: 'fontStyle'; value: CaptionFontStyle }
   | { type: 'date'; value: boolean }
@@ -181,7 +185,7 @@ export function reducer(s: SessionState, a: Action): SessionState {
       if (s.edits.stickers.length >= 16) return s;
       const offset = (s.edits.stickers.length % 5) * 0.06 - 0.12;
       const next: StickerPlacement = {
-        uid: newId('stk'),
+        uid: a.uid ?? newId('stk'),
         ...(a.type === 'addSticker'
           ? { stickerId: a.stickerId, color: stickerDefaultColor(a.stickerId) }
           : { stickerId: 'drawing' as const, src: a.src, color: 'black' as const }),
@@ -263,6 +267,8 @@ export function reducer(s: SessionState, a: Action): SessionState {
       return { ...s, facing: a.value, mirror: a.value === 'user' };
     case 'mirror':
       return { ...s, mirror: a.on };
+    case 'syncEdits':
+      return { ...s, edits: a.edits };
     case 'finalize':
       return { ...s, finalized: complete(s) };
     case 'restart':

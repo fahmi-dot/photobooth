@@ -1,7 +1,8 @@
-import React, { useEffect, useReducer, useRef } from 'react';
+import React, { useEffect, useReducer, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { initialState, reducer, validRoute } from './domain/session';
-import { normalizeRoomCode } from './domain/ldr';
+import { initialState, newId, reducer, validRoute, type Action } from './domain/session';
+import { isSyncedAction, normalizeRoomCode, withStickerUid } from './domain/ldr';
+import { ldrLink } from './domain/ldrLink';
 import type { SessionState } from './domain/types';
 
 import { HomeScreen } from './screens/HomeScreen';
@@ -23,18 +24,75 @@ const STEPS: { id: SessionState['screen']; label: string }[] = [
 ];
 
 function App() {
-  const [state, dispatch] = useReducer(reducer, undefined, initialState);
+  const [state, localDispatch] = useReducer(reducer, undefined, initialState);
   const stateRef = useRef(state);
   stateRef.current = state;
+  const [pairNotice, setPairNotice] = useState('');
 
-  const nav = (screen: SessionState['screen'], routeState: SessionState = stateRef.current) => {
+  const pairActive = () => stateRef.current.mode === 'ldr' && ldrLink.open;
+
+  // LDR pair: shared edits go to the partner too, so both editors show the same photo
+  const dispatch = (a: Action) => {
+    const action = withStickerUid(a, () => newId('stk'));
+    localDispatch(action);
+    if (pairActive() && isSyncedAction(action)) ldrLink.send({ type: 'edit', action });
+  };
+
+  const go = (screen: SessionState['screen'], routeState: SessionState = stateRef.current) => {
     const target = validRoute(screen, routeState, screen === 'capture' || screen === 'ldr') ? screen : 'home';
     const path = target === 'home' ? '/' : `/${target}`;
     if (location.pathname !== path) {
       history.pushState({}, '', path);
     }
-    dispatch({ type: 'navigate', screen: target });
+    localDispatch({ type: 'navigate', screen: target });
   };
+
+  // LDR pair: editor and result are visited together; leaving for Beranda ends the pair
+  const nav = (screen: SessionState['screen'], routeState: SessionState = stateRef.current) => {
+    if (pairActive()) {
+      if (screen === 'preview' || screen === 'result') ldrLink.send({ type: 'goto', screen, edits: routeState.edits });
+      else if (screen === 'home') ldrLink.close();
+    }
+    go(screen, routeState);
+  };
+
+  useEffect(() => {
+    const off = ldrLink.on((msg) => {
+      if (stateRef.current.mode !== 'ldr') return;
+      if (msg.type === 'edit') {
+        localDispatch(msg.action);
+      } else if (msg.type === 'goto') {
+        let next = stateRef.current;
+        const steps: Action[] = [
+          ...(msg.edits ? [{ type: 'syncEdits' as const, edits: msg.edits }] : []),
+          ...(msg.screen === 'result' ? [{ type: 'finalize' as const }] : []),
+        ];
+        steps.forEach((a) => {
+          next = reducer(next, a);
+          localDispatch(a);
+        });
+        go(msg.screen, next);
+      } else if (msg.type === 'bye') {
+        setPairNotice('Pasangan sudah keluar. Kamu tetap bisa lanjut sendiri.');
+      }
+    });
+    const offClose = ldrLink.onClose(() => {
+      const sc = stateRef.current.screen;
+      if (sc === 'preview' || sc === 'result') setPairNotice((n) => n || 'Koneksi dengan pasangan terputus. Kamu tetap bisa lanjut sendiri.');
+    });
+    return () => {
+      off();
+      offClose();
+    };
+  }, []);
+
+  // back on Beranda (button, browser back or idle reset): the pair session is over
+  useEffect(() => {
+    if (state.screen === 'home') {
+      if (ldrLink.open) ldrLink.close();
+      setPairNotice('');
+    }
+  }, [state.screen]);
 
   useEffect(() => {
     const syncRoute = (isInitial: boolean) => {
@@ -146,6 +204,14 @@ function App() {
         </div>
       </header>
       <main className="container">{renderScreen()}</main>
+      {pairNotice && (
+        <div className="global-error pair-notice" role="status">
+          <p>{pairNotice}</p>
+          <button type="button" onClick={() => setPairNotice('')}>
+            Tutup
+          </button>
+        </div>
+      )}
       {state.error && state.screen !== 'capture' && state.screen !== 'ldr' && (
         <div className="global-error" role="alert">
           <p>{state.error}</p>
