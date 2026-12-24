@@ -50,7 +50,7 @@ function App() {
   // LDR pair: editor and result are visited together; leaving for Beranda ends the pair
   const nav = (screen: SessionState['screen'], routeState: SessionState = stateRef.current) => {
     if (pairActive()) {
-      if (screen === 'preview' || screen === 'result') ldrLink.send({ type: 'goto', screen, edits: routeState.edits });
+      if (screen === 'preview' || screen === 'result') ldrLink.send({ type: 'goto', screen, edits: routeState.edits, sessionId: routeState.sessionId });
       else if (screen === 'home') ldrLink.close();
     }
     go(screen, routeState);
@@ -64,7 +64,7 @@ function App() {
       } else if (msg.type === 'goto') {
         let next = stateRef.current;
         const steps: Action[] = [
-          ...(msg.edits ? [{ type: 'syncEdits' as const, edits: msg.edits }] : []),
+          ...(msg.edits ? [{ type: 'syncEdits' as const, edits: msg.edits, sessionId: msg.sessionId }] : []),
           ...(msg.screen === 'result' ? [{ type: 'finalize' as const }] : []),
         ];
         steps.forEach((a) => {

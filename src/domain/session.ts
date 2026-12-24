@@ -73,8 +73,8 @@ export type Action =
   | { type: 'removeSticker'; uid: string }
   | { type: 'clearStickers' }
   | { type: 'addDrawing'; src: string; uid?: string }
-  /** the partner's edits, taken over when an LDR pair opens the editor together */
-  | { type: 'syncEdits'; edits: EditState }
+  /** the partner's edits (and session id: one pair = one saved photo per device), taken over when an LDR pair moves on together */
+  | { type: 'syncEdits'; edits: EditState; sessionId?: string }
   | { type: 'text'; value: string }
   | { type: 'fontStyle'; value: CaptionFontStyle }
   | { type: 'date'; value: boolean }
@@ -268,7 +268,7 @@ export function reducer(s: SessionState, a: Action): SessionState {
     case 'mirror':
       return { ...s, mirror: a.on };
     case 'syncEdits':
-      return { ...s, edits: a.edits };
+      return { ...s, edits: a.edits, sessionId: a.sessionId ?? s.sessionId };
     case 'finalize':
       return { ...s, finalized: complete(s) };
     case 'restart':

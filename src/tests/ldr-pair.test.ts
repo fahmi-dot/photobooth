@@ -64,6 +64,12 @@ describe('LDR edit sync', () => {
     const edits = { ...initialState().edits, theme: 'kado', text: 'kita' };
     expect(reducer(initialState(), { type: 'syncEdits', edits }).edits).toEqual(edits);
   });
+
+  it('the pair shares one session id, so a device holding both sides saves one photo, not two', () => {
+    const host = initialState();
+    const guest = reducer(initialState(), { type: 'syncEdits', edits: host.edits, sessionId: host.sessionId });
+    expect(guest.sessionId).toBe(host.sessionId);
+  });
 });
 
 describe('ldrLink', () => {

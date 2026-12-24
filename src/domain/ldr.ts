@@ -36,7 +36,7 @@ export type LdrMessage =
   /** one edit, applied on both sides */
   | { type: 'edit'; action: Action }
   /** go to this screen together; edits = the sender's, so both start the same */
-  | { type: 'goto'; screen: 'preview' | 'result'; edits?: EditState }
+  | { type: 'goto'; screen: 'preview' | 'result'; edits?: EditState; sessionId?: string }
   /** partner left the session */
   | { type: 'bye' };
 
