@@ -59,7 +59,9 @@ export const HomeScreen: React.FC<Props> = ({
                 <span className="ready-lamp" role="img" aria-label="Siap foto" />
                 <span>Studio Foto OUR.SHOOTS</span>
               </span>
-              <h1>Yuk, buat foto seru!</h1>
+              <h1>
+                Yuk, buat foto <span className="hero-pop">seru!</span>
+              </h1>
               <p className="hero-lead">
                 Pose solo, strip ala photobox, atau bareng jarak jauh.
               </p>

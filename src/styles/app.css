@@ -2942,3 +2942,66 @@ input[type=password] {
     animation: none;
   }
 }
+
+/* Bolder Home hero: lime halftone panel, retro offset shadow, sunburst behind the sample strips */
+.home-studio .studio-hero-banner {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 6px 6px 0 var(--ink);
+  background-color: #DDEFB8;
+  background-image:
+    radial-gradient(circle at 78% 52%, rgba(255, 255, 255, 0.55) 0 22%, transparent 23%),
+    repeating-conic-gradient(from 0deg at 78% 52%, rgba(163, 230, 53, 0.55) 0deg 9deg, transparent 9deg 18deg),
+    radial-gradient(rgba(22, 22, 20, 0.14) 1.3px, transparent 1.4px);
+  background-size: 100% 100%, 100% 100%, 13px 13px;
+}
+
+.home-studio .hero-copy h1 {
+  font-size: clamp(2.6rem, 5vw, 4.3rem);
+  line-height: 0.95;
+  letter-spacing: 0;
+}
+
+.hero-pop {
+  display: inline-block;
+  margin-left: 0.1em;
+  padding: 0.02em 0.22em 0.06em;
+  background: #F472B6;
+  color: #FFFFFF;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: rotate(-4deg);
+  -webkit-text-stroke: 1.5px var(--ink);
+}
+
+.home-studio .hero-kicker {
+  padding: 0.3rem 0.65rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--lime);
+}
+
+.home-studio .hero-lead {
+  color: var(--ink);
+  font-size: 1.45rem;
+}
+
+.home-studio .privacy {
+  align-self: flex-start;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--border-strong);
+}
+
+@media (max-width: 599px) {
+  .home-studio .studio-hero-banner {
+    box-shadow: 4px 4px 0 var(--ink);
+    background-image: radial-gradient(rgba(22, 22, 20, 0.14) 1.3px, transparent 1.4px);
+    background-size: 13px 13px;
+  }
+}
