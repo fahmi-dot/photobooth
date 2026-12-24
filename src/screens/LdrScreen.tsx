@@ -55,6 +55,7 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
   const [status, setStatus] = useState('Siapkan room untuk mulai.');
   const [partnerConnected, setPartnerConnected] = useState(false);
   const [remoteVideoReady, setRemoteVideoReady] = useState(false);
+  const [partnerMirror, setPartnerMirror] = useState(false);
   const [running, setRunning] = useState(false);
   const [countdown, setCountdown] = useState<number | string>('');
   const [flash, setFlash] = useState(false);
@@ -85,6 +86,10 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
       attachStreams();
     }
   }, [phase, attachStreams]);
+
+  useEffect(() => {
+    if (connRef.current?.open) connRef.current.send({ type: 'mirror', on: s.mirror } satisfies LdrMessage);
+  }, [s.mirror]);
 
   useEffect(() => {
     if (!resultBlob) {
@@ -262,6 +267,7 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
       conn.on('open', () => {
         if (!mountedRef.current) return;
         setPartnerConnected(true);
+        conn.send({ type: 'mirror', on: stateRef.current.mirror } satisfies LdrMessage);
         setStatus(
           isHostRef.current
             ? 'Pasangan sudah masuk! Siap foto.'
@@ -273,6 +279,7 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
         if (!mountedRef.current) return;
         setPartnerConnected(false);
         setRemoteVideoReady(false);
+        setPartnerMirror(false);
         remoteStreamRef.current = null;
         if (remoteVideoRef.current) {
           remoteVideoRef.current.srcObject = null;
@@ -294,7 +301,9 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
         const msg = raw as LdrMessage;
         if (!msg || typeof msg !== 'object') return;
 
-        if (msg.type === 'start') {
+        if (msg.type === 'mirror') {
+          setPartnerMirror(msg.on === true);
+        } else if (msg.type === 'start') {
           expectedShotsRef.current = msg.shots;
           theirShotsRef.current = [];
           await runSession(msg.shots, msg.countdownSeconds ?? 3);
@@ -640,6 +649,7 @@ export const LdrScreen: React.FC<Props> = ({ s, d, nav }) => {
             <div className="vwrap">
               <video
                 ref={remoteVideoRef}
+                className={partnerMirror ? 'mirrored' : undefined}
                 autoPlay
                 playsInline
                 aria-label="Kamera pasangan"
