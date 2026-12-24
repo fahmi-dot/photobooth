@@ -52,5 +52,5 @@ it('first open under StrictMode shows the camera, not a camera error', async () 
     await new Promise((r) => setTimeout(r, 120));
   });
   expect(container.querySelector('.error-overlay')).toBeNull();
-  expect(container.querySelector('[aria-label="Mirror kamera"]')).not.toBeNull();
+  expect(container.querySelector('.mirror-toggle')).not.toBeNull();
 });

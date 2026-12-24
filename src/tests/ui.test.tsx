@@ -134,17 +134,18 @@ describe('UI screens', () => {
 
   it('Home has no mirror toggle; it lives on the camera screens', () => {
     const el = mount(<HomeScreen s={initialState()} d={() => {}} nav={() => {}} fullscreen={() => {}} isFullscreen={false} fullStatus="" />);
-    expect(el.querySelector('[aria-label="Mirror kamera"]')).toBeNull();
+    expect(el.querySelector('.mirror-toggle')).toBeNull();
   });
 
-  it('MirrorSwitch reports the chosen setting and marks it pressed', () => {
+  it('MirrorSwitch is one Mirror button that is pressed while mirroring and flips on click', () => {
     const picks: boolean[] = [];
     const el = mount(<MirrorSwitch on onChange={(on) => picks.push(on)} />);
-    const [on, off] = Array.from(el.querySelectorAll('[aria-label="Mirror kamera"] button'));
-    expect(on.getAttribute('aria-pressed')).toBe('true');
-    expect(off.getAttribute('aria-pressed')).toBe('false');
+    const buttons = el.querySelectorAll('button');
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].textContent).toBe('Mirror');
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
     act(() => {
-      (off as HTMLButtonElement).click();
+      buttons[0].click();
     });
     expect(picks).toEqual([false]);
   });
