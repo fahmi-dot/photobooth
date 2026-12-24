@@ -62,7 +62,13 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
   const [showGrid, setShowGrid] = useState(false);
   const [shotAnnouncement, setShotAnnouncement] = useState('');
 
+  /** bumped by every camera open and by unmount, so a slower, superseded open (StrictMode's double
+   * effect, a quick tab switch) can neither replace the live stream nor report its interrupted play() */
+  const openIdRef = useRef(0);
+
   const start = useCallback(async (facing: Facing = stateRef.current.facing) => {
+    const id = ++openIdRef.current;
+    const stale = () => id !== openIdRef.current || !mountedRef.current;
     setCameraError(null);
     setCaptureError(null);
     setCameraReady(false);
@@ -70,7 +76,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
 
     try {
       const c = await openCamera(facing);
-      if (!mountedRef.current) {
+      if (stale()) {
         stopCamera(c);
         return;
       }
@@ -86,7 +92,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
       }
 
       const devices = await listCameras();
-      if (mountedRef.current) {
+      if (!stale()) {
         if (devices.length > 0) {
           setHasMultipleCameras(devices.length > 1);
         }
@@ -95,7 +101,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
         d({ type: 'error', value: null });
       }
     } catch (e) {
-      if (!mountedRef.current) return;
+      if (stale()) return;
       const mapped = mapCameraError(e);
       setCameraError(mapped);
       setCameraReady(false);
@@ -106,10 +112,11 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
   const selectFacing = async (nextFacing: Facing) => {
     if (countdown || !hasMultipleCameras || nextFacing === s.facing) return;
     setSwitchError(null);
+    const id = ++openIdRef.current;
 
     try {
       const c = await openCamera(nextFacing);
-      if (!mountedRef.current) {
+      if (id !== openIdRef.current || !mountedRef.current) {
         stopCamera(c);
         return;
       }
@@ -125,7 +132,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
       setCameraReady(true);
       setStatus('Kamera siap');
     } catch {
-      if (!mountedRef.current) return;
+      if (id !== openIdRef.current || !mountedRef.current) return;
       setSwitchError('Kamera tidak dapat diganti. Kamera sebelumnya tetap digunakan.');
     }
   };
@@ -136,6 +143,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
 
     const handleVisibility = () => {
       if (document.hidden) {
+        openIdRef.current++;
         abortRef.current?.abort();
         setCountdown('');
         if (camRef.current) {
@@ -152,6 +160,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       mountedRef.current = false;
+      openIdRef.current++;
       abortRef.current?.abort();
       if (camRef.current) {
         stopCamera(camRef.current);
