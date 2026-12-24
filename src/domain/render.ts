@@ -285,6 +285,30 @@ export function drawStickers(
   });
 }
 
+const WATERMARK = 'OUR.SHOOTS';
+
+/**
+ * The brand mark in the bottom-right corner of every export, on top of everything (stickers too).
+ * Light letters with a dark edge, so it reads on any frame or photo.
+ */
+export async function drawWatermark(ctx: CanvasRenderingContext2D, w: number, h: number): Promise<void> {
+  const size = Math.round(Math.max(16, Math.min(w, h) * 0.028));
+  await Promise.resolve(globalThis.document?.fonts?.load?.(`${size}px Anton`)).catch(() => undefined);
+  const inset = Math.round(Math.min(w, h) * 0.04) + 4;
+  ctx.save();
+  ctx.font = `${size}px Anton, "Arial Narrow", sans-serif`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${Math.round(size * 0.08)}px`;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(2, size * 0.18);
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.strokeText(WATERMARK, w - inset, h - inset);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.fillText(WATERMARK, w - inset, h - inset);
+  ctx.restore();
+}
+
 async function renderPlacedStickers(ctx: CanvasRenderingContext2D, e: EditState, totalW: number, totalH: number) {
   if (!e.stickers || e.stickers.length === 0) return;
   drawStickers(ctx, e, totalW, totalH, await loadStickerImages(e));
@@ -333,6 +357,7 @@ export async function renderPhoto(
   if (options?.includeStickers !== false) {
     await renderPlacedStickers(ctx, e, totalW, totalH);
   }
+  await drawWatermark(ctx, totalW, totalH);
   return c;
 }
 
@@ -408,6 +433,7 @@ export async function renderStrip(
   if (options?.includeStickers !== false) {
     await renderPlacedStickers(ctx, e, totalW, totalH);
   }
+  await drawWatermark(ctx, totalW, totalH);
   return c;
 }
 
@@ -477,6 +503,7 @@ export async function renderLdrStrip(
   if (options?.includeStickers !== false) {
     await renderPlacedStickers(ctx, e, totalW, totalH);
   }
+  await drawWatermark(ctx, totalW, totalH);
   return c;
 }
 
@@ -524,6 +551,7 @@ export async function renderFramed(
   if (options?.includeStickers !== false) {
     await renderPlacedStickers(ctx, e, frame.width, frame.height);
   }
+  await drawWatermark(ctx, frame.width, frame.height);
   return c;
 }
 
