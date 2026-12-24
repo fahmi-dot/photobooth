@@ -307,7 +307,7 @@ button:disabled {
 
 /* Home Studio Screen */
 .home-studio {
-  max-width: 880px;
+  max-width: 1040px;
   margin: 0 auto;
 }
 
@@ -377,97 +377,6 @@ button:disabled {
 }
 
 /* Stylized Hero Showcase */
-.hero-showcase {
-  position: relative;
-  width: 132px;
-  height: 112px;
-  flex-shrink: 0;
-}
-
-.showcase-card {
-  position: absolute;
-  border-radius: 8px;
-  background: #fff;
-  border: 1px solid var(--ink);
-  box-shadow: var(--shadow-card);
-  padding: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.showcase-card.back {
-  width: 66px;
-  right: 8px;
-  top: 4px;
-  transform: rotate(9deg);
-}
-
-.showcase-tape {
-  position: absolute;
-  top: -6px;
-  left: 50%;
-  transform: translateX(-50%) rotate(-5deg);
-  width: 28px;
-  height: 10px;
-  border-radius: 2px;
-  background: rgba(253, 224, 71, 0.92);
-  border: 1px solid rgba(202, 138, 4, 0.35);
-}
-
-.showcase-card.front {
-  width: 74px;
-  left: 4px;
-  bottom: 2px;
-  background: var(--ink);
-  border-color: var(--ink);
-  transform: rotate(-7deg);
-  padding: 6px 12px 14px;
-}
-
-.showcase-film-holes {
-  position: absolute;
-  top: 6px;
-  bottom: 6px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.showcase-film-holes.left { left: 4px; }
-.showcase-film-holes.right { right: 4px; }
-
-.showcase-film-holes span {
-  width: 4px;
-  height: 6px;
-  border-radius: 1px;
-  background: var(--surface);
-}
-
-.showcase-photo {
-  border-radius: 4px;
-  height: 28px;
-}
-
-.showcase-photo.p1 { background: var(--primary); }
-.showcase-photo.p2 { background: var(--accent); }
-.showcase-photo.p3 {
-  height: 46px;
-  background: var(--ink);
-}
-
-.showcase-tag {
-  position: absolute;
-  bottom: 3px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-size: 7px;
-  font-weight: 800;
-  color: #F59E0B;
-  letter-spacing: 0.08em;
-}
-
 .feature-pills {
   display: flex;
   flex-wrap: wrap;
@@ -2097,10 +2006,6 @@ input[type="text"] {
     font-size: 4.5rem;
   }
 
-  .hero-showcase {
-    display: none;
-  }
-
   .options,
   .radio-group,
   .ldr-lobby-grid,
@@ -2400,17 +2305,6 @@ legend,
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.showcase-card {
-  border-radius: 2px;
-  filter: grayscale(1);
-}
-
-.showcase-tape {
-  background: rgba(236, 231, 220, 0.9);
-  border: none;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
 button {
@@ -2936,6 +2830,72 @@ input[type=password] {
 
 @media (prefers-reduced-motion: reduce) {
   .mode-art svg {
+    transition: none;
+  }
+}
+
+/* Home hero: real frames fanned out as sample results */
+.frame-showcase {
+  position: relative;
+  flex: 0 0 380px;
+  height: 300px;
+}
+
+.showcase-strip {
+  position: absolute;
+  top: 8px;
+  left: 46%;
+  width: 116px;
+  height: auto;
+  border-radius: 3px;
+  box-shadow: 0 10px 24px rgba(22, 22, 20, 0.28);
+  opacity: 0;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.showcase-strip.s0 {
+  transform: translate(-160%, 14px) rotate(-11deg);
+}
+
+.showcase-strip.s1 {
+  z-index: 2;
+  transform: translate(-50%, 0) rotate(2deg);
+}
+
+.showcase-strip.s2 {
+  transform: translate(62%, 18px) rotate(12deg);
+}
+
+.showcase-strip.shown {
+  opacity: 1;
+}
+
+.showcase-strip.s0.shown {
+  transform: translate(-156%, 6px) rotate(-9deg);
+}
+
+.showcase-strip.s2.shown {
+  transform: translate(58%, 10px) rotate(10deg);
+}
+
+@media (max-width: 599px) {
+  .studio-hero-banner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .frame-showcase {
+    flex-basis: auto;
+    height: 230px;
+  }
+
+  .showcase-strip {
+    width: 92px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase-strip {
     transition: none;
   }
 }

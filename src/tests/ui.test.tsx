@@ -374,6 +374,13 @@ describe('UI screens', () => {
     expect(board.querySelector('path')).toBeNull();
   });
 
+  it('Home shows sample results drawn with real frames', () => {
+    const el = mount(<HomeScreen s={initialState()} d={() => {}} nav={() => {}} />);
+    const showcase = el.querySelector('.frame-showcase');
+    expect(showcase?.getAttribute('aria-label')).toBe('Contoh hasil: frame Good Vibes, Strawberry Milk, Komik');
+    expect(showcase?.querySelectorAll('canvas')).toHaveLength(3);
+  });
+
   it('Home has no fullscreen button', () => {
     const el = mount(<HomeScreen s={initialState()} d={() => {}} nav={() => {}} />);
     expect(el.textContent).not.toContain('Layar penuh');

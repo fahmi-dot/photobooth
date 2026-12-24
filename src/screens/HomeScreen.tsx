@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { listCameras } from '../domain/camera';
 import type { Action } from '../domain/session';
 import type { SessionState } from '../domain/types';
+import { FrameShowcase } from '../components/FrameShowcase';
 import { LdrArt, SingleArt, StripArt } from '../components/ModeArt';
 import {
   CameraIcon,
@@ -67,23 +68,7 @@ export const HomeScreen: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="hero-showcase" aria-hidden="true">
-            <div className="showcase-card back">
-              <div className="showcase-tape" />
-              <div className="showcase-photo p1" />
-              <div className="showcase-photo p2" />
-            </div>
-            <div className="showcase-card front">
-              <div className="showcase-film-holes left">
-                <span /><span /><span />
-              </div>
-              <div className="showcase-film-holes right">
-                <span /><span /><span />
-              </div>
-              <div className="showcase-photo p3" />
-              <span className="showcase-tag">★ 35MM</span>
-            </div>
-          </div>
+          <FrameShowcase />
         </div>
 
         {/* <div className="feature-pills" aria-label="Fitur studio">
