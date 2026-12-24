@@ -11,7 +11,7 @@ export type ThemeId = string;
 export type CaptionFontStyle = 'hand' | 'bold' | 'type';
 export type OutputFormat = 'png' | 'jpeg';
 
-export type StickerId =
+export type DoodleId =
   | 'circle'
   | 'arrow'
   | 'star'
@@ -29,7 +29,12 @@ export type StickerId =
   | 'corners'
   | 'zigzag'
   | 'eyes'
-  | 'camera'
+  | 'camera';
+
+export type StickerId =
+  | DoodleId
+  /** a doodle drawn on a torn paper scrap */
+  | `torn-${DoodleId}`
   | 'paper-heart'
   | 'paper-star'
   | 'paper-note'

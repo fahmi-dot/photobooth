@@ -89,6 +89,25 @@ const smile = `<g fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap=
 const textBars = (y0: number, n: number) =>
   Array.from({ length: n }, (_, i) => `<rect x="${i % 2 ? 54 : 16}" y="${y0 + Math.floor(i / 2) * 6}" width="30" height="2.6" fill="#8A857A"/>`).join('');
 
+const TORN_PAPERS: Array<[string, string]> = [
+  ['#FFFFFF', lines(8, 100, 7, 0, 100, '#BFDBFE')],
+  ['#FDE68A', ''],
+  ['#C8A27A', ''],
+  ['#FBCFE8', ''],
+  ['#D9F99D', ''],
+  ['#EFEBE1', ''],
+  ['#BAE6FD', ''],
+];
+const TORN_SIDES = ['tb', 'rl', 'trbl', 'b', 'tr', 'bl'];
+
+/** A doodle sticker (its own full svg) drawn on a torn scrap; paper, tilt and torn sides vary by index. */
+export function tornDoodle(doodle: string, i: number): string {
+  const [paper, ruled] = TORN_PAPERS[i % TORN_PAPERS.length];
+  const rot = ((i * 37) % 15) - 7;
+  const inner = doodle.replace(/ width="100" height="100"/, ' x="15" y="15" width="70" height="70"');
+  return scrap(13, 13, 74, 74, rot, TORN_SIDES[i % TORN_SIDES.length], 101 + i * 13, paper, ruled + `<g transform="rotate(${-rot} 50 50)">${inner}</g>`);
+}
+
 export const PAPER_ART: Record<string, string> = {
   'paper-heart': sheet(heart(), () => 1.8, 11, '#F9A8D4'),
   'paper-star': sheet(star(), () => 1.6, 23, '#FDE047'),

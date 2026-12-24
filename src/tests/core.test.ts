@@ -384,6 +384,17 @@ describe('filters', () => {
     expect(decodeURIComponent(stickerUrl('paper-heart', 'black'))).toMatch(/fill="#FBF8F1"[\s\S]*fill="#F9A8D4"/);
   });
 
+  it('every doodle also comes on a torn paper scrap, in the chosen ink color', () => {
+    const torn = STICKERS.filter((s) => s.group === 'torn');
+    expect(torn.map((s) => s.id)).toEqual(STICKERS.filter((s) => s.group === 'doodle').map((s) => `torn-${s.id}`));
+    const svg = decodeURIComponent(stickerUrl('torn-heart', 'black'));
+    expect(svg).toContain('fill="#FBF8F1"');
+    expect(svg).toContain('feDisplacementMap');
+    expect(svg).toContain('stroke="#161614"');
+    expect(svg).not.toContain('NaN');
+    expect(decodeURIComponent(stickerUrl('torn-heart', 'lime'))).toContain('stroke="#A3E635"');
+  });
+
   it('18 unique doodle line stickers, each black or lime by default', () => {
     const doodles = STICKERS.filter((s) => s.group === 'doodle');
     expect(doodles).toHaveLength(18);

@@ -1,14 +1,24 @@
-import type { StickerColor, StickerId } from './types';
+import type { DoodleId, StickerColor, StickerId } from './types';
 import { decorMarkup, type Kind } from './decorArt';
-import { PAPER_ART } from './paperStickers';
+import { PAPER_ART, tornDoodle } from './paperStickers';
 
-export type StickerGroup = 'doodle' | 'paper' | 'retro';
+export type StickerGroup = 'doodle' | 'torn' | 'paper' | 'retro';
 
 /** art: a finished full-color SVG (paper and retro stickers); those ignore the color choice. */
-export type StickerMeta = { id: StickerId; label: string; color: StickerColor; shapes: string; group: StickerGroup; art?: string };
+export type StickerMeta = {
+  id: StickerId;
+  label: string;
+  color: StickerColor;
+  shapes: string;
+  group: StickerGroup;
+  art?: string;
+  /** torn: the doodle this paper scrap carries */
+  doodle?: DoodleId;
+};
 
 export const STICKER_GROUPS: { id: StickerGroup; label: string }[] = [
   { id: 'doodle', label: 'Coretan tangan' },
+  { id: 'torn', label: 'Coretan di sobekan kertas' },
   { id: 'paper', label: 'Sobekan kertas' },
   { id: 'retro', label: 'Ilustrasi' },
 ];
@@ -69,7 +79,7 @@ const petals = Array.from({ length: 6 }, (_, i) => {
   return dot(+(50 + 23 * Math.cos(a)).toFixed(1), +(50 + 23 * Math.sin(a)).toFixed(1), 13);
 }).join('');
 
-const DOODLES: Omit<StickerMeta, 'group'>[] = [
+const DOODLES: Array<Omit<StickerMeta, 'group' | 'id'> & { id: DoodleId }> = [
   { id: 'circle', label: 'Lingkaran', color: LIME, shapes: p('M50 14 C78 12 90 34 86 56 C82 80 56 90 34 82 C14 74 10 46 24 28 C34 16 52 12 64 18') },
   { id: 'arrow', label: 'Panah', color: INK, shapes: p('M14 78 C30 40 56 30 82 30', 'M68 18 L84 30 L70 44') },
   { id: 'star', label: 'Bintang', color: INK, shapes: p('M50 12 L60 38 L88 39 L66 56 L74 84 L50 68 L26 84 L34 56 L12 39 L40 38 Z') },
@@ -117,6 +127,7 @@ const retroSvg = (kind: Kind, color: string) =>
 
 export const STICKERS: StickerMeta[] = [
   ...DOODLES.map((m) => ({ ...m, group: 'doodle' as const })),
+  ...DOODLES.map((m) => ({ ...m, id: `torn-${m.id}` as StickerId, label: `${m.label} di Kertas`, color: INK, group: 'torn' as const, doodle: m.id })),
   ...PAPER.map(([id, label]) => ({ id, label, color: INK, shapes: '', group: 'paper' as const, art: PAPER_ART[id] })),
   ...RETRO.map(([kind, color, label]) => ({
     id: `retro-${kind}` as StickerId,
@@ -131,7 +142,10 @@ export const STICKERS: StickerMeta[] = [
 // The editor shows it as <img>, the canvas loads the same data URL.
 export function stickerUrl(id: StickerId, color: StickerColor): string {
   const i = STICKERS.findIndex((m) => m.id === id);
-  const svg = i < 0 ? '' : (STICKERS[i].art ?? doodleSvg([{ shapes: STICKERS[i].shapes, color, width: 5 }], 3 + i * 7));
+  const m = STICKERS[i];
+  const doodle = (k: number) => doodleSvg([{ shapes: STICKERS[k].shapes, color, width: 5 }], 3 + k * 7);
+  const svg =
+    i < 0 ? '' : (m.art ?? (m.doodle ? tornDoodle(doodle(STICKERS.findIndex((d) => d.id === m.doodle)), i) : doodle(i)));
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
