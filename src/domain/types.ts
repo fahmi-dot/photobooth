@@ -53,7 +53,7 @@ export type PhotoSlot = {
   height: number;
 };
 
-export type LdrSeam = 'cut' | 'stitch' | 'staple' | 'tape';
+export type LdrSeam = 'cut' | 'stitch' | 'tape';
 
 export type EditState = {
   filter: FilterId;

@@ -226,11 +226,16 @@ export function drawShapedPhoto(
     const bw = Math.max(2, border[1] * 720);
     ctx.strokeStyle = border[0];
     ctx.lineWidth = bw;
+    // shapes without an outline (torn, stamp, polaroid) get no border; stroking anyway would redraw
+    // whatever path the photo's painter left behind
     if (shape === 'rect') {
       ctx.beginPath();
       ctx.roundRect(-w / 2 - bw / 2, -h / 2 - bw / 2, w + bw, h + bw, radius);
-    } else if (OUTLINES[shape]) OUTLINES[shape]!(ctx, w, h);
-    ctx.stroke();
+      ctx.stroke();
+    } else if (OUTLINES[shape]) {
+      OUTLINES[shape]!(ctx, w, h);
+      ctx.stroke();
+    }
   }
   if (look?.tape) tapeStrip(ctx, w, h, look.tape, seed);
   if (look?.mounts) cornerMounts(ctx, w, h, look.mounts);

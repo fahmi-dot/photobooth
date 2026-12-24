@@ -39,7 +39,6 @@ const STICKER_COLORS: { id: StickerColor; label: string }[] = [
 const SEAM_CHOICES: { id: LdrSeam; label: string }[] = [
   { id: 'cut', label: 'Sambung polos' },
   { id: 'stitch', label: 'Benang' },
-  { id: 'staple', label: 'Staples' },
   { id: 'tape', label: 'Selotip' },
 ];
 

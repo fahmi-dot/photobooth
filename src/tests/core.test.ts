@@ -589,6 +589,12 @@ describe('photo shapes', () => {
     drawShapedPhoto(ctx, () => {}, { x: 10, y: 20, w: 640, h: 480 }, undefined, 0, 12);
     expect(calls).toContainEqual(['roundRect', [-320, -240, 640, 480, 12]]);
   });
+
+  it('a border never re-strokes the path the photo painter left (polaroid has no outline)', () => {
+    const { ctx, calls } = recorder();
+    drawShapedPhoto(ctx, (c) => c.stroke(), { x: 0, y: 0, w: 640, h: 480 }, { shape: 'polaroid' }, 0, 8, ['#FFFFFF', 0.01]);
+    expect(calls.filter(([k]) => k === 'stroke')).toHaveLength(1);
+  });
 });
 
 describe('stripGeometry', () => {

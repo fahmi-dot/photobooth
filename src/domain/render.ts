@@ -135,42 +135,10 @@ export function drawStitches(ctx: CanvasRenderingContext2D, sx: number, y: numbe
   ctx.restore();
 }
 
-/** Metal staples across the join, each with a shine and two punched leg holes. */
-export function drawStaples(ctx: CanvasRenderingContext2D, sx: number, y: number, h: number): void {
-  const len = 74;
-  ctx.save();
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-  ctx.fillRect(sx - 1, y, 2, h);
-  for (const [f, tilt] of [[0.2, -6], [0.45, 4], [0.68, -3]] as const) {
-    ctx.save();
-    ctx.translate(sx, y + h * f);
-    ctx.rotate((tilt * Math.PI) / 180);
-    ctx.fillStyle = 'rgba(20, 20, 25, 0.55)';
-    for (const px of [-len / 2, len / 2]) {
-      ctx.beginPath();
-      ctx.arc(px, 0, 4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-    ctx.shadowBlur = 5;
-    ctx.shadowOffsetY = 3;
-    const g = ctx.createLinearGradient(0, -6, 0, 6);
-    g.addColorStop(0, '#F8FAFC');
-    g.addColorStop(0.45, '#A3ACB9');
-    g.addColorStop(1, '#5B6472');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.roundRect(-len / 2, -5.5, len, 11, 5.5);
-    ctx.fill();
-    ctx.restore();
-  }
-  ctx.restore();
-}
-
 /** Strips of translucent tape across the join, with jagged torn ends. */
 export function drawTape(ctx: CanvasRenderingContext2D, sx: number, y: number, h: number): void {
-  const len = 230;
-  const wide = 66;
+  const len = 130;
+  const wide = 40;
   ctx.save();
   ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
   ctx.fillRect(sx - 1, y, 2, h);
@@ -198,7 +166,7 @@ export function drawTape(ctx: CanvasRenderingContext2D, sx: number, y: number, h
   ctx.restore();
 }
 
-const SEAMS = { stitch: drawStitches, staple: drawStaples, tape: drawTape };
+const SEAMS = { stitch: drawStitches, tape: drawTape };
 
 async function renderFilteredFrame(slot: PhotoSlot, w: number, h: number, filter: FilterId): Promise<HTMLCanvasElement> {
   const c = document.createElement('canvas');

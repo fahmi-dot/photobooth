@@ -235,10 +235,10 @@ describe('UI screens', () => {
     const s: SessionState = { ...initialState(), screen: 'preview', mode: 'ldr', slots: [slot], partnerSlots: [slot] };
     const el = mount(<PreviewEditScreen s={s} d={(a) => dispatched.push(a)} nav={() => {}} />);
     const chips = Array.from(el.querySelectorAll<HTMLButtonElement>(`${group} button`));
-    expect(chips.map((b) => b.textContent)).toEqual(['Sambung polos', 'Benang', 'Staples', 'Selotip']);
+    expect(chips.map((b) => b.textContent)).toEqual(['Sambung polos', 'Benang', 'Selotip']);
     expect(chips[0].getAttribute('aria-pressed')).toBe('true');
     act(() => chips[2].click());
-    expect(dispatched).toContainEqual({ type: 'ldrSeam', value: 'staple' });
+    expect(dispatched).toContainEqual({ type: 'ldrSeam', value: 'tape' });
     expect(reducer(s, { type: 'ldrSeam', value: 'tape' }).edits.ldrSeam).toBe('tape');
   });
 
