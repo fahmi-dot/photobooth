@@ -29,7 +29,22 @@ export type StickerId =
   | 'corners'
   | 'zigzag'
   | 'eyes'
-  | 'camera';
+  | 'camera'
+  | 'paper-heart'
+  | 'paper-star'
+  | 'paper-note'
+  | 'paper-kraft'
+  | 'paper-news'
+  | 'paper-grid'
+  | 'paper-sticky'
+  | 'retro-heart'
+  | 'retro-spark'
+  | 'retro-smiley'
+  | 'retro-daisy'
+  | 'retro-burst'
+  | 'retro-star'
+  | 'retro-asterisk'
+  | 'retro-squiggle';
 
 export type StickerColor = 'black' | 'white' | 'lime';
 

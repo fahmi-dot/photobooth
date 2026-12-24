@@ -357,20 +357,37 @@ describe('filters', () => {
   });
 
   it('doodles look hand-drawn: each has its own wobble seed and a sketchy second pass', () => {
-    const seeds = STICKERS.map((s) => /seed="(\d+)"/.exec(stickerUrl(s.id, 'black') && decodeURIComponent(stickerUrl(s.id, 'black')))?.[1]);
+    const doodles = STICKERS.filter((s) => s.group === 'doodle');
+    const seeds = doodles.map((s) => /seed="(\d+)"/.exec(stickerUrl(s.id, 'black') && decodeURIComponent(stickerUrl(s.id, 'black')))?.[1]);
     expect(seeds.every(Boolean)).toBe(true);
     expect(new Set(seeds).size).toBe(18);
-    for (const s of STICKERS) {
+    for (const s of doodles) {
       const svg = decodeURIComponent(stickerUrl(s.id, 'black'));
       expect(svg).toContain('feDisplacementMap');
       expect(svg).toMatch(/transform="rotate\(/);
     }
   });
 
+  it('torn paper and Home illustration stickers: full-color art that ignores the color choice', () => {
+    expect(new Set(STICKERS.map((s) => s.id)).size).toBe(STICKERS.length);
+    const paper = STICKERS.filter((s) => s.group === 'paper');
+    const retro = STICKERS.filter((s) => s.group === 'retro');
+    expect(paper).toHaveLength(7);
+    expect(retro.map((s) => s.id)).toEqual(['retro-heart', 'retro-spark', 'retro-smiley', 'retro-daisy', 'retro-burst', 'retro-star', 'retro-asterisk', 'retro-squiggle']);
+    for (const s of [...paper, ...retro]) {
+      const svg = decodeURIComponent(stickerUrl(s.id, 'black').split(',').slice(1).join(','));
+      expect(svg).toMatch(/^<svg[^>]* width="100" height="100"/);
+      expect(stickerUrl(s.id, 'white')).toBe(stickerUrl(s.id, 'lime'));
+      expect(svg).not.toContain('NaN');
+    }
+    // torn: the white paper core sits under the colored sheet
+    expect(decodeURIComponent(stickerUrl('paper-heart', 'black'))).toMatch(/fill="#FBF8F1"[\s\S]*fill="#F9A8D4"/);
+  });
+
   it('18 unique doodle line stickers, each black or lime by default', () => {
-    expect(STICKERS).toHaveLength(18);
-    expect(new Set(STICKERS.map((s) => s.id)).size).toBe(18);
-    for (const s of STICKERS) {
+    const doodles = STICKERS.filter((s) => s.group === 'doodle');
+    expect(doodles).toHaveLength(18);
+    for (const s of doodles) {
       expect(['black', 'lime']).toContain(s.color);
       const svg = decodeURIComponent(stickerUrl(s.id, s.color).split(',').slice(1).join(','));
       expect(svg).toMatch(/^<svg[^>]* width="100" height="100" viewBox="0 0 100 100"/);

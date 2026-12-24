@@ -1,6 +1,17 @@
 import type { StickerColor, StickerId } from './types';
+import { decorMarkup, type Kind } from './decorArt';
+import { PAPER_ART } from './paperStickers';
 
-export type StickerMeta = { id: StickerId; label: string; color: StickerColor; shapes: string };
+export type StickerGroup = 'doodle' | 'paper' | 'retro';
+
+/** art: a finished full-color SVG (paper and retro stickers); those ignore the color choice. */
+export type StickerMeta = { id: StickerId; label: string; color: StickerColor; shapes: string; group: StickerGroup; art?: string };
+
+export const STICKER_GROUPS: { id: StickerGroup; label: string }[] = [
+  { id: 'doodle', label: 'Coretan tangan' },
+  { id: 'paper', label: 'Sobekan kertas' },
+  { id: 'retro', label: 'Ilustrasi' },
+];
 
 const INK = 'black' as const;
 const LIME = 'lime' as const;
@@ -58,7 +69,7 @@ const petals = Array.from({ length: 6 }, (_, i) => {
   return dot(+(50 + 23 * Math.cos(a)).toFixed(1), +(50 + 23 * Math.sin(a)).toFixed(1), 13);
 }).join('');
 
-export const STICKERS: StickerMeta[] = [
+const DOODLES: Omit<StickerMeta, 'group'>[] = [
   { id: 'circle', label: 'Lingkaran', color: LIME, shapes: p('M50 14 C78 12 90 34 86 56 C82 80 56 90 34 82 C14 74 10 46 24 28 C34 16 52 12 64 18') },
   { id: 'arrow', label: 'Panah', color: INK, shapes: p('M14 78 C30 40 56 30 82 30', 'M68 18 L84 30 L70 44') },
   { id: 'star', label: 'Bintang', color: INK, shapes: p('M50 12 L60 38 L88 39 L66 56 L74 84 L50 68 L26 84 L34 56 L12 39 L40 38 Z') },
@@ -79,10 +90,48 @@ export const STICKERS: StickerMeta[] = [
   { id: 'camera', label: 'Kamera', color: INK, shapes: p('M14 34 L32 34 L38 24 L62 24 L68 34 L86 34 L86 78 L14 78 Z') + dot(50, 55, 14) },
 ];
 
+const PAPER: Array<[StickerId, string]> = [
+  ['paper-heart', 'Sobekan Hati'],
+  ['paper-star', 'Sobekan Bintang'],
+  ['paper-note', 'Kertas Bergaris'],
+  ['paper-kraft', 'Kertas Cokelat'],
+  ['paper-news', 'Sobekan Koran'],
+  ['paper-grid', 'Kertas Kotak'],
+  ['paper-sticky', 'Kertas Tempel'],
+];
+
+// same shapes and colors as the floating stickers on Home
+const RETRO: Array<[Kind, string, string]> = [
+  ['heart', '#F472B6', 'Hati Retro'],
+  ['spark', '#A3E635', 'Kilau Retro'],
+  ['smiley', '#FDE047', 'Senyum Retro'],
+  ['daisy', '#F9A8D4', 'Aster'],
+  ['burst', '#FDE047', 'Matahari Retro'],
+  ['star', '#FB923C', 'Bintang Retro'],
+  ['asterisk', '#A78BFA', 'Asterisk'],
+  ['squiggle', '#60A5FA', 'Gelombang'],
+];
+
+const retroSvg = (kind: Kind, color: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="-4 -4 112 112">${decorMarkup(kind, color)}</svg>`;
+
+export const STICKERS: StickerMeta[] = [
+  ...DOODLES.map((m) => ({ ...m, group: 'doodle' as const })),
+  ...PAPER.map(([id, label]) => ({ id, label, color: INK, shapes: '', group: 'paper' as const, art: PAPER_ART[id] })),
+  ...RETRO.map(([kind, color, label]) => ({
+    id: `retro-${kind}` as StickerId,
+    label,
+    color: INK,
+    shapes: '',
+    group: 'retro' as const,
+    art: retroSvg(kind, color),
+  })),
+];
+
 // The editor shows it as <img>, the canvas loads the same data URL.
 export function stickerUrl(id: StickerId, color: StickerColor): string {
   const i = STICKERS.findIndex((m) => m.id === id);
-  const svg = i < 0 ? '' : doodleSvg([{ shapes: STICKERS[i].shapes, color, width: 5 }], 3 + i * 7);
+  const svg = i < 0 ? '' : (STICKERS[i].art ?? doodleSvg([{ shapes: STICKERS[i].shapes, color, width: 5 }], 3 + i * 7));
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
