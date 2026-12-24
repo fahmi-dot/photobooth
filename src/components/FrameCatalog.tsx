@@ -38,15 +38,19 @@ export const FrameCatalog: React.FC<{ onPreview?: (open: boolean) => void }> = (
                     <StyleThumb id={st.id} />
                     <small>{st.label}</small>
                   </button>
-                  <label className="catalog-switch">
-                    <input
-                      type="checkbox"
-                      checked={!hidden.has(st.id)}
-                      onChange={(e) => toggle(st.id, e.target.checked)}
-                      aria-label={`Tampilkan ${st.label} ke pengunjung`}
-                    />
-                    <span>{hidden.has(st.id) ? 'Nonaktif' : 'Aktif'}</span>
-                  </label>
+                  <button
+                    type="button"
+                    role="switch"
+                    className="catalog-switch"
+                    aria-checked={!hidden.has(st.id)}
+                    aria-label={`Tampilkan ${st.label} ke pengunjung`}
+                    onClick={() => toggle(st.id, hidden.has(st.id))}
+                  >
+                    <span className="catalog-switch-track" aria-hidden="true">
+                      <span className="catalog-switch-knob" />
+                    </span>
+                    <span className="catalog-switch-text">{hidden.has(st.id) ? 'Sembunyi' : 'Tampil'}</span>
+                  </button>
                 </li>
               ))}
             </ul>

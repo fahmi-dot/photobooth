@@ -3,7 +3,6 @@ import { canvasToBlob, renderFramed, renderLdrStrip, renderPhoto, renderStrip } 
 import type { Action } from '../domain/session';
 import type { PhotoSlot, SessionState } from '../domain/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { hasPin, saveResult } from '../domain/gallery';
 import { useIdleReset } from '../domain/useIdleReset';
 import {
   AlertIcon,
@@ -53,12 +52,6 @@ export const ResultScreen: React.FC<Props> = ({
       .then((canvas) => {
         if (!active) return;
         setPreviewUrl(canvas.toDataURL());
-        // No PIN yet = no operator: saving would let the first visitor to set a PIN see everything.
-        if (!hasPin()) return;
-        // Same id per session (incl. retakes): re-renders overwrite the record instead of duplicating it.
-        canvasToBlob(canvas, 'png')
-          .then((blob) => saveResult({ id: s.sessionId, createdAt: Date.now(), mode: s.mode, blob }))
-          .catch((err) => console.warn('gallery save failed', err));
       })
       .catch(() => {
         if (active) {
@@ -191,7 +184,7 @@ export const ResultScreen: React.FC<Props> = ({
           </div>
           <p className="privacy-note">
             <LockIcon size={15} />
-            <span>Foto tersimpan lokal di perangkat ini.</span>
+            <span>Foto tidak disimpan di perangkat ini. Unduh sebelum selesai.</span>
           </p>
           <div className="result-stage">
             {renderFailed ? (

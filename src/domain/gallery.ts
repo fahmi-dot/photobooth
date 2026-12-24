@@ -1,8 +1,7 @@
-import type { CaptureMode, CustomFrame } from './types';
-
-export type GalleryItem = { id: string; createdAt: number; mode: CaptureMode; blob: Blob };
+import type { CustomFrame } from './types';
 
 const DB_NAME = 'ourshoots';
+/** visitor results used to be kept here; the store stays only so old photos can be wiped */
 const STORE = 'results';
 const FRAMES = 'frames';
 const PIN_KEY = 'ourshoots.pinHash';
@@ -39,20 +38,8 @@ async function run<T>(
   }
 }
 
-export async function saveResult(item: GalleryItem): Promise<void> {
-  await run('readwrite', (s) => s.put(item));
-}
-
-export async function listResults(): Promise<GalleryItem[]> {
-  const items = await run<GalleryItem[]>('readonly', (s) => s.getAll());
-  return items.sort((a, b) => b.createdAt - a.createdAt);
-}
-
-export async function deleteResult(id: string): Promise<void> {
-  await run('readwrite', (s) => s.delete(id));
-}
-
-export async function clearResults(): Promise<void> {
+/** Visitor photos are never stored; this wipes any that an older version of the app saved. */
+export async function forgetVisitorPhotos(): Promise<void> {
   await run('readwrite', (s) => s.clear());
 }
 

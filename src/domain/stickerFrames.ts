@@ -75,7 +75,6 @@ export type WordFont =
  */
 export type WordLook =
   | 'sticker'
-  | 'retro'
   | 'flat'
   | 'masthead'
   | 'label'
@@ -88,38 +87,20 @@ export type WordLook =
   | 'tiles'
   /** split-flap departure board */
   | 'flap'
-  /** glowing neon tube */
-  | 'neon'
   /** rough chalk on a board; bg is the board color */
   | 'chalk'
   /** embossed label-maker tape; bg is the tape color */
   | 'dymo'
-  /** blind-pressed into the paper */
-  | 'emboss'
-  /** shiny foil balloon letters */
-  | 'foil'
   /** marker scribble over a highlighter swipe; bg is the highlighter */
   | 'highlight'
   /** knitted into a sweater, stitch by stitch */
   | 'knit'
-  /** arcade title: warm gradient over a hard drop shadow */
-  | 'arcade'
-  /** spray paint with an outline and drips */
-  | 'spray'
   /** sprayed through a stencil: a little overspray around it */
   | 'stencil'
   /** green highway sign; bg is the sign color */
   | 'roadsign'
-  /** chat bubble with a tail; bg is the bubble color */
-  | 'bubble'
-  /** candy-cane stripes inside a white and colored outline */
-  | 'candy'
-  /** gold glitter: sparkles over a base color */
-  | 'glitter'
   /** gift tag on a string; bg is the tag color */
   | 'tag'
-  /** written with a finger on a fogged window */
-  | 'fog'
   /** telegram ticker tape, typed letter by letter */
   | 'ticker'
   /** art deco inline: gold letters with a hairline cut through them; bg is the cut color */
@@ -154,12 +135,8 @@ const cacheKey = (src: string, plain?: boolean) => (plain ? `${src}#plain` : src
 const isBare = (spot: ArtSpot) => 'src' in spot && (spot.plain || spot.bare);
 
 /** Load art and fonts before drawing; a missing file is skipped, never blocks (3 s cap). */
-/** A photo or illustration loaded as is (see loadArt's images); undefined until it has loaded. */
-export const artImage = (src: string): CanvasImageSource | undefined => artCache.get(cacheKey(src, true)) ?? undefined;
-
-export function loadArt(spots: ArtSpot[], extraFonts: WordFont[] = [], images: string[] = []): Promise<void> {
+export function loadArt(spots: ArtSpot[], extraFonts: WordFont[] = []): Promise<void> {
   const jobs: Promise<unknown>[] = [];
-  spots = [...spots, ...images.map((src): ArtSpot => ({ src, at: 'tl', size: 0, plain: true }))];
   const fonts = new Set<WordFont>(extraFonts);
   for (const spot of spots) {
     if ('word' in spot) {
@@ -314,7 +291,7 @@ function wordLines(word: string) {
 
 type WordSpot = Extract<ArtSpot, { word: string }>;
 
-const PADDED: WordLook[] = ['label', 'tape', 'stamp', 'note', 'dymo', 'highlight', 'roadsign', 'bubble', 'tag', 'ticker'];
+const PADDED: WordLook[] = ['label', 'tape', 'stamp', 'note', 'dymo', 'highlight', 'roadsign', 'tag', 'ticker'];
 /** looks drawn letter by letter, each in its own cell */
 const CELLED: WordLook[] = ['ransom', 'tiles', 'flap'];
 const RANSOM_FONTS: WordFont[] = ['Abril Fatface', 'Bungee', 'Special Elite', 'Rye', 'Anton', 'Permanent Marker', 'Lobster'];
@@ -399,20 +376,6 @@ function drawWord(c: CanvasRenderingContext2D, spot: WordSpot, px: number, bw: n
     drawCells(c, spot, px);
     return;
   }
-  if (look === 'neon') {
-    c.save();
-    c.shadowColor = color;
-    for (const blur of [px * 0.6, px * 0.3, px * 0.12]) {
-      c.shadowBlur = blur;
-      stroke(px * 0.05, color);
-    }
-    c.restore();
-    stroke(px * 0.02, '#FFFFFF');
-    c.globalAlpha = 0.9;
-    ink('#FFF7FB');
-    c.globalAlpha = 1;
-    return;
-  }
   if (look === 'chalk') {
     const rnd = seeded(spot.word.length * 13);
     c.save();
@@ -455,45 +418,6 @@ function drawWord(c: CanvasRenderingContext2D, spot: WordSpot, px: number, bw: n
     ink(color);
     return;
   }
-  if (look === 'emboss') {
-    const d = Math.max(1, px * 0.03);
-    c.save();
-    c.translate(d, d);
-    ink('rgba(255, 255, 255, 0.85)');
-    c.restore();
-    c.save();
-    c.translate(-d, -d);
-    ink('rgba(60, 40, 20, 0.35)');
-    c.restore();
-    ink(color);
-    return;
-  }
-  if (look === 'foil') {
-    const g = c.createLinearGradient(-bw / 2, -bh / 2, bw / 2, bh / 2);
-    g.addColorStop(0, '#FFFFFF');
-    g.addColorStop(0.18, color);
-    g.addColorStop(0.45, outline);
-    g.addColorStop(0.62, color);
-    g.addColorStop(0.8, '#FFFFFF');
-    g.addColorStop(1, color);
-    c.save();
-    c.shadowColor = 'rgba(0, 0, 0, 0.3)';
-    c.shadowBlur = px * 0.2;
-    c.shadowOffsetY = px * 0.08;
-    stroke(px * 0.1, outline);
-    c.restore();
-    ink(g);
-    // a soft highlight near the top of each letter
-    c.save();
-    c.globalAlpha = 0.35;
-    c.translate(-px * 0.02, -px * 0.05);
-    ink('#FFFFFF');
-    c.restore();
-    c.globalAlpha = 0.55;
-    ink(g);
-    c.globalAlpha = 1;
-    return;
-  }
   if (look === 'highlight') {
     c.save();
     c.globalAlpha = 0.75;
@@ -507,42 +431,6 @@ function drawWord(c: CanvasRenderingContext2D, spot: WordSpot, px: number, bw: n
     c.fill();
     c.restore();
     ink(color);
-    return;
-  }
-  if (look === 'arcade') {
-    c.save();
-    c.translate(px * 0.09, px * 0.09);
-    ink(outline);
-    c.restore();
-    const g = c.createLinearGradient(0, -bh / 2, 0, bh / 2);
-    g.addColorStop(0.2, '#FEF08A');
-    g.addColorStop(0.55, color);
-    g.addColorStop(0.8, '#EF4444');
-    ink(g);
-    return;
-  }
-  if (look === 'spray') {
-    const rnd = seeded(spot.word.length * 17 + 3);
-    c.save();
-    c.shadowColor = color;
-    c.shadowBlur = px * 0.25;
-    stroke(px * 0.16, outline);
-    c.restore();
-    ink(color);
-    // drips run down from the bottom of the letters
-    c.strokeStyle = color;
-    c.lineCap = 'round';
-    for (let i = 0; i < Math.max(3, spot.word.length / 3); i++) {
-      const x = (rnd() - 0.5) * bw * 0.85;
-      const len = px * (0.15 + rnd() * 0.4);
-      c.lineWidth = px * (0.03 + rnd() * 0.03);
-      c.beginPath();
-      c.moveTo(x, px * 0.25);
-      c.lineTo(x, px * 0.25 + len);
-      c.stroke();
-      c.fillStyle = color;
-      dot(c, x, px * 0.25 + len, c.lineWidth * 0.9);
-    }
     return;
   }
   if (look === 'stencil') {
@@ -572,58 +460,6 @@ function drawWord(c: CanvasRenderingContext2D, spot: WordSpot, px: number, bw: n
     c.roundRect(-bw / 2 + px * 0.12, -bh / 2 + px * 0.12, bw - px * 0.24, bh - px * 0.24, px * 0.14);
     c.stroke();
     ink(color);
-    return;
-  }
-  if (look === 'bubble') {
-    c.save();
-    c.shadowColor = 'rgba(0, 0, 0, 0.18)';
-    c.shadowBlur = px * 0.2;
-    c.shadowOffsetY = px * 0.06;
-    c.fillStyle = spot.bg ?? '#FFFFFF';
-    c.beginPath();
-    c.roundRect(-bw / 2, -bh / 2, bw, bh, bh * 0.45);
-    c.moveTo(-bw / 2 + bh * 0.3, bh / 2 - 2);
-    c.lineTo(-bw / 2 - px * 0.1, bh / 2 + px * 0.22);
-    c.lineTo(-bw / 2 + bh * 0.75, bh / 2 - 2);
-    c.fill();
-    c.restore();
-    ink(color);
-    return;
-  }
-  if (look === 'candy') {
-    stroke(px * 0.26, '#FFFFFF');
-    stroke(px * 0.12, outline);
-    ink(texture(c, px, (g, s) => {
-      g.fillStyle = '#FFFFFF';
-      g.fillRect(0, 0, s, s);
-      g.fillStyle = color;
-      for (let k = -1; k < 2; k++) {
-        g.beginPath();
-        g.moveTo(k * s, s);
-        g.lineTo(k * s + s * 0.5, s);
-        g.lineTo(k * s + s * 1.5, 0);
-        g.lineTo(k * s + s, 0);
-        g.fill();
-      }
-    }) ?? color);
-    return;
-  }
-  if (look === 'glitter') {
-    c.save();
-    c.shadowColor = 'rgba(0, 0, 0, 0.35)';
-    c.shadowBlur = px * 0.15;
-    c.shadowOffsetY = px * 0.05;
-    stroke(px * 0.06, outline);
-    c.restore();
-    ink(color);
-    const sparkle = texture(c, px, (g, s) => {
-      const rnd = seeded(7);
-      for (let i = 0; i < 40; i++) {
-        g.fillStyle = rnd() > 0.5 ? 'rgba(255, 255, 255, 0.9)' : 'rgba(120, 80, 0, 0.45)';
-        g.fillRect(rnd() * s, rnd() * s, 1 + rnd() * 2, 1 + rnd() * 2);
-      }
-    });
-    if (sparkle) ink(sparkle);
     return;
   }
   if (look === 'tag') {
@@ -656,30 +492,6 @@ function drawWord(c: CanvasRenderingContext2D, spot: WordSpot, px: number, bw: n
     c.restore();
     return;
   }
-  if (look === 'fog') {
-    const rnd = seeded(spot.word.length * 11);
-    c.save();
-    c.globalAlpha = 0.3;
-    for (let i = 0; i < 4; i++) {
-      c.save();
-      c.translate((rnd() - 0.5) * px * 0.04, (rnd() - 0.5) * px * 0.04);
-      stroke(px * 0.06, color);
-      ink(color);
-      c.restore();
-    }
-    c.strokeStyle = color;
-    c.lineCap = 'round';
-    for (let i = 0; i < Math.max(3, spot.word.length / 3); i++) {
-      const x = (rnd() - 0.5) * bw * 0.85;
-      c.lineWidth = px * 0.035;
-      c.beginPath();
-      c.moveTo(x, px * 0.2);
-      c.lineTo(x + (rnd() - 0.5) * px * 0.05, px * (0.4 + rnd() * 0.5));
-      c.stroke();
-    }
-    c.restore();
-    return;
-  }
   if (look === 'ticker') {
     c.save();
     c.shadowColor = 'rgba(0, 0, 0, 0.25)';
@@ -700,20 +512,6 @@ function drawWord(c: CanvasRenderingContext2D, spot: WordSpot, px: number, bw: n
       x += c.measureText(ch)?.width || px * 0.6;
     }
     c.globalAlpha = 1;
-    return;
-  }
-  if (look === 'deco') {
-    const g = c.createLinearGradient(0, -bh / 2, 0, bh / 2);
-    g.addColorStop(0, '#FDF0B5');
-    g.addColorStop(0.5, color);
-    g.addColorStop(1, outline);
-    stroke(px * 0.1, g);
-    ink(g);
-    c.save();
-    c.lineWidth = Math.max(1, px * 0.025);
-    c.strokeStyle = spot.bg ?? '#0B0B0B';
-    pass((line, y) => c.strokeText(line, 0, y));
-    c.restore();
     return;
   }
   if (look === 'knit') {
@@ -779,19 +577,6 @@ function drawWord(c: CanvasRenderingContext2D, spot: WordSpot, px: number, bw: n
     ink(color);
     return;
   }
-  if (look === 'retro') {
-    const depth = Math.max(3, Math.round(px * 0.1));
-    for (let i = depth; i > 0; i--) {
-      c.save();
-      c.translate(i, i);
-      stroke(px * 0.16, outline);
-      ink(outline);
-      c.restore();
-    }
-    stroke(px * 0.12, outline);
-    ink(color);
-    return;
-  }
   const sh = px * 0.07;
   c.save();
   c.translate(sh, sh);
@@ -800,18 +585,6 @@ function drawWord(c: CanvasRenderingContext2D, spot: WordSpot, px: number, bw: n
   stroke(px * 0.34, '#FFFFFF');
   stroke(px * 0.15, outline);
   ink(color);
-}
-
-/** A small repeating fill (stripes, glitter) for lettering; null without a canvas (tests). */
-function texture(c: CanvasRenderingContext2D, px: number, paint: (g: CanvasRenderingContext2D, size: number) => void) {
-  if (typeof document === 'undefined' || typeof c.createPattern !== 'function') return null;
-  const size = Math.max(8, Math.round(px * 0.35));
-  const tile = document.createElement('canvas');
-  tile.width = tile.height = size;
-  const g = tile.getContext('2d');
-  if (!g) return null;
-  paint(g, size);
-  return c.createPattern(tile, 'repeat');
 }
 
 /** The celled looks: ransom scraps, word-game tiles, split-flap cards. */
@@ -1001,22 +774,6 @@ function drawSpots(ctx: CanvasRenderingContext2D, spots: ArtSpot[], w: number, h
 // ---------- backgrounds ----------
 
 const plain = (color: string): Paint => (c, w, h) => fill(c, color, w, h);
-
-const halftone =
-  (base: string, ink: string): Paint =>
-  (c, w, h) => {
-    fill(c, base, w, h);
-    c.fillStyle = ink;
-    const step = 16;
-    const reach = Math.max(w, h) * 0.45;
-    for (let y = 0; y < h + step; y += step) {
-      for (let x = (y / step) % 2 ? step / 2 : 0; x < w + step; x += step) {
-        const d = Math.min(Math.hypot(x, y), Math.hypot(w - x, h - y), Math.hypot(w - x, y - h * 0.45));
-        const r = 7.5 * Math.max(0, 1 - d / reach);
-        if (r > 0.6) dot(c, x, y, r);
-      }
-    }
-  };
 
 /** Nested rounded bands from the edge in, like a retro poster border. */
 const bands =

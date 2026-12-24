@@ -18,7 +18,7 @@ const SETS: Array<Array<{ id: string; caption: string }>> = [
     { id: 'struk', caption: 'jalan-jalan' },
   ],
   [
-    { id: 'neon-malam', caption: 'love you' },
+    { id: 'kado', caption: 'love you' },
     { id: 'papan-kata', caption: 'berdua' },
     { id: 'perangko', caption: 'dari jauh' },
   ],

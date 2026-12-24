@@ -47,9 +47,9 @@ export const PinDialog: React.FC<PinDialogProps> = ({ mode, onSuccess, onCancel 
   return (
     <div className="dialog-backdrop" role="presentation" onClick={(e) => e.target === e.currentTarget && onCancel()}>
       <div className="dialog-card pin-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <h2 id={titleId}>Galeri Operator</h2>
+        <h2 id={titleId}>Panel Operator</h2>
         <form onSubmit={submit}>
-          <p>{mode === 'set' ? 'Buat PIN 4–6 angka untuk membuka galeri.' : 'Masukkan PIN operator.'}</p>
+          <p>{mode === 'set' ? 'Buat PIN 4–6 angka untuk membuka panel operator.' : 'Masukkan PIN operator.'}</p>
           <label>
             <span>PIN</span>
             <input

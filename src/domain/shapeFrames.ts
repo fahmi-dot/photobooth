@@ -5,7 +5,7 @@
  */
 import type { StyleDef } from './styles';
 import { TAU, dot, fill, heart, seeded, star, unit, type Paint } from './paint';
-import { artImage, artStyle } from './stickerFrames';
+import { artStyle } from './stickerFrames';
 
 type C = CanvasRenderingContext2D;
 
@@ -151,39 +151,6 @@ const brick: Paint = (c, w, h) => {
       c.fillRect(x + 2, y + 2, bw - 4, bh - 4);
     }
   vignette(c, w, h, 0.65);
-};
-
-function neonPath(c: C, color: string, width: number, draw: () => void) {
-  c.save();
-  c.lineCap = 'round';
-  c.lineJoin = 'round';
-  c.shadowColor = color;
-  c.strokeStyle = color;
-  for (const blur of [width * 6, width * 3]) {
-    c.shadowBlur = blur;
-    c.lineWidth = width;
-    draw();
-    c.stroke();
-  }
-  c.shadowColor = 'transparent';
-  c.strokeStyle = '#FFFFFF';
-  c.lineWidth = width * 0.35;
-  draw();
-  c.stroke();
-  c.restore();
-}
-
-const neonOverlay: Paint = (c, w) => {
-  const u = unit(w);
-  const s = u * 0.15;
-  const x = w - u * 0.12;
-  const y = u * 0.1;
-  neonPath(c, '#22D3EE', u * 0.008, () => {
-    c.beginPath();
-    c.moveTo(x, y + s * 0.35);
-    c.bezierCurveTo(x - s * 0.6, y - s * 0.1, x - s * 0.2, y - s * 0.55, x, y - s * 0.15);
-    c.bezierCurveTo(x + s * 0.2, y - s * 0.55, x + s * 0.6, y - s * 0.1, x, y + s * 0.35);
-  });
 };
 
 // ---------- Papan Kapur: chalkboard ----------
@@ -374,20 +341,6 @@ const ropeOverlay =
 
 // ---------- Letterpress: cotton card ----------
 
-const cottonCard: Paint = (c, w, h) => {
-  fill(c, '#F6F1E8', w, h);
-  speckle(c, w, h, 41, 'rgba(120, 100, 70, 0.08)', 'rgba(255, 255, 255, 0.6)', 400);
-  const u = unit(w);
-  const m = u * 0.018;
-  const rule = (d: number, color: string) => {
-    c.strokeStyle = color;
-    c.lineWidth = Math.max(1.5, u * 0.003);
-    c.strokeRect(m + d, m + d, w - (m + d) * 2, h - (m + d) * 2);
-  };
-  rule(1.5, 'rgba(255, 255, 255, 0.9)');
-  rule(0, 'rgba(120, 95, 60, 0.28)');
-};
-
 // ---------- Diary: dot grid + doodles ----------
 
 const dotGrid: Paint = (c, w, h) => {
@@ -447,18 +400,6 @@ const gameBoard: Paint = (c, w, h) => {
 
 // ---------- Cap Bibir: kiss marks ----------
 
-const blush: Paint = (c, w, h) => {
-  fill(c, '#FBE3EC', w, h);
-  const u = unit(w);
-  c.save();
-  c.font = `${Math.round(u * 0.035)}px "Pinyon Script", cursive`;
-  c.fillStyle = 'rgba(190, 18, 60, 0.12)';
-  c.textAlign = 'center';
-  for (let r = 0, y = u * 0.05; y < h; r++, y += u * 0.075)
-    for (let x = r % 2 ? u * 0.08 : u * 0.2; x < w; x += u * 0.24) c.fillText('xoxo', x, y);
-  c.restore();
-};
-
 /** A lipstick kiss: two lip lobes with crease lines. */
 function kiss(c: C, x: number, y: number, s: number, rot: number, color: string) {
   c.save();
@@ -494,12 +435,6 @@ function kiss(c: C, x: number, y: number, s: number, rot: number, color: string)
   }
   c.restore();
 }
-
-const kissOverlay: Paint = (c, w, h) => {
-  const u = unit(w);
-  kiss(c, w - u * 0.13, u * 0.12, u * 0.08, -0.35, '#BE123C');
-  kiss(c, u * 0.12, h * 0.52, u * 0.065, 0.4, '#E11D48');
-};
 
 // ---------- Sweater Natal: knit ----------
 
@@ -550,130 +485,11 @@ const emerald: Paint = (c, w, h) => {
   vignette(c, w, h, 0.35);
 };
 
-const crescent: Paint = (c, w) => {
-  const u = unit(w);
-  const x = u * 0.085;
-  const y = u * 0.085;
-  const r = u * 0.05;
-  c.save();
-  c.shadowColor = 'rgba(253, 224, 71, 0.6)';
-  c.shadowBlur = u * 0.03;
-  c.fillStyle = '#E9C46A';
-  c.beginPath();
-  c.arc(x, y, r, 0, TAU);
-  c.arc(x + r * 0.45, y - r * 0.2, r * 0.85, 0, TAU, true);
-  c.fill('evenodd');
-  c.beginPath();
-  star(c, x + r * 1.1, y + r * 0.2, r * 0.32);
-  c.fill();
-  c.restore();
-};
-
 // ---------- Balon Ultah: confetti streamers ----------
-
-const party: Paint = (c, w, h) => {
-  fill(c, '#FDF4FF', w, h);
-  const u = unit(w);
-  const rnd = seeded(71);
-  const colors = ['#F472B6', '#60A5FA', '#FBBF24', '#34D399', '#A78BFA'];
-  c.lineWidth = Math.max(2, u * 0.005);
-  c.lineCap = 'round';
-  for (let i = 0; i < (w * h) / (u * u * 0.012); i++) {
-    const x = rnd() * w;
-    const y = rnd() * h;
-    c.strokeStyle = colors[i % colors.length];
-    c.beginPath();
-    for (let t = 0; t <= 1; t += 0.1) {
-      const xx = x + t * u * 0.08;
-      const yy = y + Math.sin(t * TAU * 1.5 + i) * u * 0.012;
-      if (t) c.lineTo(xx, yy);
-      else c.moveTo(xx, yy);
-    }
-    c.stroke();
-  }
-};
 
 // ---------- Arcade: CRT screen + HUD ----------
 
-const PIXEL_HEART = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
-
-function pixelHeart(c: C, x: number, y: number, cell: number, color: string) {
-  c.fillStyle = color;
-  PIXEL_HEART.forEach((row, r) => [...row].forEach((v, k) => v === 'X' && c.fillRect(x + k * cell, y + r * cell, cell, cell)));
-}
-
-const crt: Paint = (c, w, h) => {
-  fill(c, '#0B0B1E', w, h);
-  const u = unit(w);
-  const rnd = seeded(81);
-  c.fillStyle = 'rgba(255, 255, 255, 0.7)';
-  for (let i = 0; i < (w * h) / 5000; i++) {
-    const s = Math.max(2, Math.round(u * (rnd() < 0.85 ? 0.004 : 0.008)));
-    c.fillRect(Math.round(rnd() * w), Math.round(rnd() * h), s, s);
-  }
-};
-
-const arcadeHud: Paint = (c, w, h) => {
-  const u = unit(w);
-  // scanlines over everything, photos included, like an old screen
-  c.fillStyle = 'rgba(0, 0, 0, 0.05)';
-  for (let y = 0; y < h; y += Math.max(3, u * 0.006)) c.fillRect(0, y, w, Math.max(1, u * 0.002));
-  c.save();
-  c.font = `${Math.round(u * 0.026)}px "Press Start 2P", monospace`;
-  c.textBaseline = 'top';
-  c.shadowColor = 'rgba(0, 0, 0, 0.8)';
-  c.shadowOffsetX = c.shadowOffsetY = Math.max(1, u * 0.003);
-  c.fillStyle = '#FDE047';
-  c.textAlign = 'left';
-  c.fillText('1UP 002026', u * 0.045, u * 0.04);
-  c.restore();
-  const cell = u * 0.007;
-  for (let i = 0; i < 3; i++) pixelHeart(c, w - u * 0.045 - (i + 1) * cell * 8.5, u * 0.04, cell, '#F43F5E');
-};
-
 // ---------- Grafiti: spray wall ----------
-
-const sprayWall: Paint = (c, w, h) => {
-  fill(c, '#B9B6AF', w, h);
-  speckle(c, w, h, 91, 'rgba(0, 0, 0, 0.15)', 'rgba(255, 255, 255, 0.2)', 250);
-  const u = unit(w);
-  const rnd = seeded(92);
-  const mist = ['rgba(236, 72, 153, 0.35)', 'rgba(20, 184, 166, 0.35)', 'rgba(250, 204, 21, 0.35)', 'rgba(99, 102, 241, 0.3)'];
-  for (let i = 0; i < 10; i++) {
-    const x = rnd() * w;
-    const y = rnd() * h;
-    const g = c.createRadialGradient(x, y, 0, x, y, u * (0.15 + rnd() * 0.25));
-    g.addColorStop(0, mist[i % mist.length]);
-    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    c.fillStyle = g;
-    c.fillRect(0, 0, w, h);
-  }
-};
-
-const sprayCrown: Paint = (c, w) => {
-  const u = unit(w);
-  const x = w - u * 0.17;
-  const y = u * 0.09;
-  const s = u * 0.12;
-  c.save();
-  c.strokeStyle = '#FACC15';
-  c.lineWidth = u * 0.009;
-  c.lineJoin = 'round';
-  c.lineCap = 'round';
-  c.shadowColor = '#FACC15';
-  c.shadowBlur = u * 0.012;
-  c.beginPath();
-  c.moveTo(x - s / 2, y + s * 0.3);
-  c.lineTo(x - s / 2, y - s * 0.2);
-  c.lineTo(x - s * 0.25, y + s * 0.05);
-  c.lineTo(x, y - s * 0.35);
-  c.lineTo(x + s * 0.25, y + s * 0.05);
-  c.lineTo(x + s / 2, y - s * 0.2);
-  c.lineTo(x + s / 2, y + s * 0.3);
-  c.closePath();
-  c.stroke();
-  c.restore();
-};
 
 // ---------- Paket Kardus: cardboard + packing tape ----------
 
@@ -729,55 +545,6 @@ const fragile: Paint = (c, w, h) => {
 };
 
 // ---------- Chat: wallpaper + bubbles ----------
-
-const chatWall: Paint = (c, w, h) => {
-  fill(c, '#E7E2F7', w, h);
-  const u = unit(w);
-  const rnd = seeded(111);
-  c.strokeStyle = 'rgba(91, 33, 182, 0.13)';
-  c.lineWidth = Math.max(1.5, u * 0.003);
-  for (let y = u * 0.04; y < h; y += u * 0.11)
-    for (let x = (Math.round(y / (u * 0.11)) % 2) * u * 0.06 + u * 0.04; x < w; x += u * 0.12) {
-      const k = Math.floor(rnd() * 3);
-      c.beginPath();
-      if (k === 0) heart(c, x, y - u * 0.015, u * 0.035, false);
-      else if (k === 1) star(c, x, y, u * 0.018, 5, 0.45, false);
-      else c.arc(x, y, u * 0.013, 0, TAU);
-      c.stroke();
-    }
-};
-
-function chatBubble(c: C, x: number, y: number, text: string, u: number, mine: boolean) {
-  c.save();
-  c.font = `600 ${Math.round(u * 0.036)}px "Plus Jakarta Sans", sans-serif`;
-  const tw = c.measureText(text)?.width || text.length * u * 0.02;
-  const bw = tw + u * 0.15;
-  const bh = u * 0.075;
-  const left = mine ? x - bw : x;
-  c.shadowColor = 'rgba(0, 0, 0, 0.2)';
-  c.shadowBlur = u * 0.015;
-  c.shadowOffsetY = u * 0.005;
-  c.fillStyle = mine ? '#7C3AED' : '#FFFFFF';
-  c.beginPath();
-  c.roundRect(left, y, bw, bh, bh * 0.45);
-  c.fill();
-  c.shadowColor = 'transparent';
-  c.fillStyle = mine ? '#FFFFFF' : '#1F1B2E';
-  c.textBaseline = 'middle';
-  c.textAlign = 'left';
-  c.fillText(text, left + u * 0.035, y + bh / 2);
-  c.font = `${Math.round(u * 0.02)}px "Plus Jakarta Sans", sans-serif`;
-  c.fillStyle = mine ? 'rgba(255, 255, 255, 0.75)' : 'rgba(31, 27, 46, 0.5)';
-  c.textAlign = 'right';
-  c.fillText(mine ? '21.07 ✓✓' : '21.06', left + bw - u * 0.03, y + bh * 0.72);
-  c.restore();
-}
-
-const chatBubbles: Paint = (c, w, h) => {
-  const u = unit(w);
-  chatBubble(c, u * 0.035, h * 0.27, 'udah sampe?      ', u, false);
-  chatBubble(c, w - u * 0.035, h * 0.55, 'kangen 🥺        ', u, true);
-};
 
 // ---------- Road Trip: map + route ----------
 
@@ -862,20 +629,6 @@ const route: Paint = (c, w, h) => {
 
 // ---------- Permen: candy stripes + wrapped sweets ----------
 
-const candyStripes: Paint = (c, w, h) => {
-  fill(c, '#FFF5FA', w, h);
-  const u = unit(w);
-  c.fillStyle = '#FBCFE8';
-  for (let x = -h; x < w; x += u * 0.12) {
-    c.beginPath();
-    c.moveTo(x, 0);
-    c.lineTo(x + u * 0.05, 0);
-    c.lineTo(x + u * 0.05 + h * 0.4, h);
-    c.lineTo(x + h * 0.4, h);
-    c.fill();
-  }
-};
-
 // ---------- Kado: wrapping paper + ribbon ----------
 
 const wrapping: Paint = (c, w, h) => {
@@ -937,47 +690,6 @@ const ribbon: Paint = (c, w, h) => {
 
 // ---------- Embun: fogged window over city lights ----------
 
-const fogWindow: Paint = (c, w, h) => {
-  const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#2B2A5C');
-  g.addColorStop(1, '#6B3F78');
-  c.fillStyle = g;
-  c.fillRect(0, 0, w, h);
-  const u = unit(w);
-  const rnd = seeded(131);
-  const lights = ['255, 196, 120', '255, 140, 180', '150, 200, 255', '255, 240, 180'];
-  for (let i = 0; i < (w * h) / (u * u * 0.03); i++) {
-    const x = rnd() * w;
-    const y = rnd() * h;
-    const r = u * (0.03 + rnd() * 0.06);
-    const b = c.createRadialGradient(x, y, 0, x, y, r);
-    b.addColorStop(0, `rgba(${lights[i % lights.length]}, 0.55)`);
-    b.addColorStop(1, `rgba(${lights[i % lights.length]}, 0)`);
-    c.fillStyle = b;
-    c.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-  c.fillStyle = 'rgba(235, 235, 250, 0.42)';
-  c.fillRect(0, 0, w, h);
-};
-
-const fogHeart: Paint = (c, w) => {
-  const u = unit(w);
-  c.save();
-  c.globalAlpha = 0.5;
-  c.strokeStyle = '#2B2A5C';
-  c.lineWidth = u * 0.014;
-  c.lineCap = 'round';
-  c.beginPath();
-  heart(c, w - u * 0.12, u * 0.03, u * 0.1, false);
-  c.stroke();
-  c.lineWidth = u * 0.006;
-  c.beginPath();
-  c.moveTo(w - u * 0.15, u * 0.1);
-  c.lineTo(w - u * 0.15, u * 0.17);
-  c.stroke();
-  c.restore();
-};
-
 // ---------- Marmer: white marble + gold rule ----------
 
 const marble: Paint = (c, w, h) => {
@@ -1024,69 +736,7 @@ const velvet: Paint = (c, w, h) => {
   speckle(c, w, h, 151, 'rgba(0, 0, 0, 0.25)', 'rgba(255, 255, 255, 0.04)', 500);
 };
 
-const waxSeal: Paint = (c, w, h) => {
-  const u = unit(w);
-  const x = w - u * 0.15;
-  const y = h * 0.72;
-  const r = u * 0.085;
-  const rnd = seeded(161);
-  c.save();
-  c.shadowColor = 'rgba(0, 0, 0, 0.45)';
-  c.shadowBlur = u * 0.02;
-  c.shadowOffsetY = u * 0.008;
-  c.fillStyle = '#9F1239';
-  c.beginPath();
-  for (let i = 0; i <= 24; i++) {
-    const a = (i / 24) * TAU;
-    const rr = r * (0.92 + rnd() * 0.16);
-    if (i) c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-    else c.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-  }
-  c.fill();
-  c.shadowColor = 'transparent';
-  c.strokeStyle = 'rgba(0, 0, 0, 0.25)';
-  c.lineWidth = r * 0.08;
-  c.beginPath();
-  c.arc(x, y, r * 0.66, 0, TAU);
-  c.stroke();
-  c.fillStyle = 'rgba(0, 0, 0, 0.28)';
-  heart(c, x, y - r * 0.32, r * 0.62);
-  c.fillStyle = 'rgba(255, 255, 255, 0.18)';
-  heart(c, x - r * 0.03, y - r * 0.35, r * 0.62);
-  c.restore();
-};
-
 // ---------- Gatsby: black + gold deco ----------
-
-const decoFan = (c: C, x: number, y: number, r: number, from: number, to: number) => {
-  for (let k = 0; k <= 8; k++) {
-    const a = from + ((to - from) * k) / 8;
-    c.beginPath();
-    c.moveTo(x, y);
-    c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
-    c.stroke();
-  }
-  for (const f of [0.45, 0.7, 1]) {
-    c.beginPath();
-    c.arc(x, y, r * f, from, to);
-    c.stroke();
-  }
-};
-
-const gatsby: Paint = (c, w, h) => {
-  fill(c, '#0B0B0B', w, h);
-  const u = unit(w);
-  c.strokeStyle = 'rgba(212, 175, 55, 0.6)';
-  c.lineWidth = Math.max(1, u * 0.003);
-  decoFan(c, 0, 0, u * 0.25, 0, Math.PI / 2);
-  decoFan(c, w, 0, u * 0.25, Math.PI / 2, Math.PI);
-  decoFan(c, 0, h, u * 0.25, -Math.PI / 2, 0);
-  decoFan(c, w, h, u * 0.25, Math.PI, Math.PI * 1.5);
-  const m = u * 0.02;
-  c.strokeStyle = '#D4AF37';
-  c.strokeRect(m, m, w - m * 2, h - m * 2);
-  c.strokeRect(m * 1.6, m * 1.6, w - m * 3.2, h - m * 3.2);
-};
 
 // ---------- Telegram: form + pasted ticker tape ----------
 
@@ -1142,17 +792,6 @@ const albumPage: Paint = (c, w, h) => {
 
 // ---------- Tahun Baru: fireworks ----------
 
-const nightParty: Paint = (c, w, h) => {
-  const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#0B1033');
-  g.addColorStop(1, '#3B0F4F');
-  c.fillStyle = g;
-  c.fillRect(0, 0, w, h);
-  const rnd = seeded(191);
-  c.fillStyle = 'rgba(255, 255, 255, 0.7)';
-  for (let i = 0; i < (w * h) / 4000; i++) dot(c, rnd() * w, rnd() * h, rnd() * 1.2 + 0.3);
-};
-
 function firework(c: C, x: number, y: number, r: number, color: string, seed: number) {
   const rnd = seeded(seed);
   c.save();
@@ -1184,204 +823,13 @@ const fireworks: Paint = (c, w, h) => {
 
 // ---------- 17-an: merah putih ----------
 
-const merahPutih: Paint = (c, w, h) => {
-  fill(c, '#FFF8F5', w, h);
-  const u = unit(w);
-  c.fillStyle = 'rgba(220, 38, 38, 0.1)';
-  for (let y = 0; y < h; y += u * 0.06) for (let x = (Math.round(y / (u * 0.06)) % 2) * u * 0.03; x < w; x += u * 0.06) dot(c, x, y, u * 0.006);
-  c.fillStyle = '#DC2626';
-  c.fillRect(0, 0, u * 0.025, h);
-  c.fillRect(w - u * 0.025, 0, u * 0.025, h);
-};
-
-const benderaKecil: Paint = (c, w) => {
-  const u = unit(w);
-  const y0 = u * 0.015;
-  const sag = u * 0.05;
-  const n = 9;
-  c.save();
-  c.strokeStyle = '#7F1D1D';
-  c.lineWidth = Math.max(1.5, u * 0.003);
-  c.beginPath();
-  c.moveTo(0, y0);
-  c.quadraticCurveTo(w / 2, y0 + sag * 2, w, y0);
-  c.stroke();
-  c.shadowColor = 'rgba(0, 0, 0, 0.2)';
-  c.shadowBlur = u * 0.008;
-  for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n;
-    const x = t * w;
-    const y = y0 + sag * 4 * t * (1 - t);
-    const fw = w / n - u * 0.01;
-    c.fillStyle = '#DC2626';
-    c.beginPath();
-    c.moveTo(x - fw / 2, y);
-    c.lineTo(x + fw / 2, y);
-    c.lineTo(x + fw / 2, y + u * 0.028);
-    c.lineTo(x - fw / 2, y + u * 0.028);
-    c.fill();
-    c.fillStyle = '#FFFFFF';
-    c.beginPath();
-    c.moveTo(x - fw / 2, y + u * 0.028);
-    c.lineTo(x + fw / 2, y + u * 0.028);
-    c.lineTo(x, y + u * 0.075);
-    c.closePath();
-    c.fill();
-  }
-  c.restore();
-};
-
 // ---------- Imlek: red + gold clouds + lanterns ----------
-
-const imlekRed: Paint = (c, w, h) => {
-  fill(c, '#B91C1C', w, h);
-  const u = unit(w);
-  c.strokeStyle = 'rgba(252, 211, 77, 0.22)';
-  c.lineWidth = Math.max(1.5, u * 0.003);
-  const s = u * 0.16;
-  for (let r = 0, y = s / 2; y < h + s; r++, y += s * 0.7)
-    for (let x = (r % 2) * s * 0.5; x < w + s; x += s) {
-      // auspicious cloud: a spiral with a tail
-      c.beginPath();
-      for (let t = 0; t < TAU * 1.6; t += 0.2) {
-        const rr = s * 0.04 * t;
-        const px = x + Math.cos(t) * rr;
-        const py = y + Math.sin(t) * rr;
-        if (t) c.lineTo(px, py);
-        else c.moveTo(px, py);
-      }
-      c.stroke();
-    }
-};
 
 // ---------- styles ----------
 
 const F_PAMERAN = 0.17;
 
 // ---------- Untukmu: a real night sky with the moon above the photos, real sea and a ship below ----------
-
-/** sky band height above the photos, as a fraction of the ornament unit; also the style's top margin */
-const SKY_TOP = 0.42;
-/** sea band height at the bottom, as a fraction of the ornament unit */
-const SEA = 0.2;
-
-/** draws an image to fill the box, cropped from its center like CSS object-fit: cover */
-const cover = (c: C, img: CanvasImageSource, x: number, y: number, w: number, h: number, focusY = 0.5) => {
-  const iw = (img as HTMLImageElement).naturalWidth || (img as HTMLCanvasElement).width;
-  const ih = (img as HTMLImageElement).naturalHeight || (img as HTMLCanvasElement).height;
-  if (!iw || !ih) return;
-  const k = Math.max(w / iw, h / ih);
-  const sw = w / k;
-  const sh = h / k;
-  c.drawImage(img, (iw - sw) / 2, (ih - sh) * focusY, sw, sh, x, y, w, h);
-};
-
-/** an image at its own aspect ratio, `size` wide, centered on (x, y) */
-const place = (c: C, img: CanvasImageSource | undefined, x: number, y: number, size: number, rot = 0, flip = false) => {
-  if (!img) return;
-  const iw = (img as HTMLImageElement).naturalWidth || (img as HTMLCanvasElement).width;
-  const ih = (img as HTMLImageElement).naturalHeight || (img as HTMLCanvasElement).height;
-  if (!iw) return;
-  const h = (size * ih) / iw;
-  c.save();
-  c.translate(x, y);
-  c.rotate((rot * Math.PI) / 180);
-  if (flip) c.scale?.(-1, 1);
-  c.drawImage(img, -size / 2, -h / 2, size, h);
-  c.restore();
-};
-
-const nightPaper: Paint = (c, w, h) => {
-  const u = unit(w);
-  fill(c, '#F3EADF', w, h);
-  speckle(c, w, h, 8, 'rgba(120, 90, 50, 0.07)', 'rgba(255, 255, 255, 0.3)', 900);
-  const sky = u * SKY_TOP;
-  const night = artImage('sky-milkyway');
-  if (night) cover(c, night, 0, 0, w, sky, 0.35);
-  else fill(c, '#14213D', w, sky);
-  // the sky melts into the paper under the cloud bank
-  const melt = c.createLinearGradient(0, sky - u * 0.08, 0, sky);
-  melt.addColorStop(0, 'rgba(243, 234, 223, 0)');
-  melt.addColorStop(1, '#F3EADF');
-  c.fillStyle = melt;
-  c.fillRect(0, sky - u * 0.08, w, u * 0.08 + 1);
-  // deepen the top so the title reads, the moon glowing on the right
-  const g = c.createLinearGradient(0, 0, 0, sky);
-  g.addColorStop(0, 'rgba(5, 10, 35, 0.55)');
-  g.addColorStop(1, 'rgba(5, 10, 35, 0)');
-  c.fillStyle = g;
-  c.fillRect(0, 0, w, sky);
-  // narrow strips: a smaller moon tucked further right so it clears the title
-  const moonSize = Math.min(u * 0.15, w * 0.12);
-  const mx = w - moonSize * 0.85;
-  const my = sky * 0.38;
-  const glow = c.createRadialGradient(mx, my, u * 0.04, mx, my, u * 0.2);
-  glow.addColorStop(0, 'rgba(255, 236, 190, 0.5)');
-  glow.addColorStop(1, 'rgba(255, 236, 190, 0)');
-  c.fillStyle = glow;
-  c.fillRect(mx - u * 0.2, my - u * 0.2, u * 0.4, u * 0.4);
-  place(c, artImage('moon-real'), mx, my, moonSize);
-  // the sea fades in from the paper at its top edge
-  const top = h - u * SEA;
-  const sea = artImage('sea-waves');
-  if (sea) cover(c, sea, 0, top, w, h - top, 0.6);
-  else fill(c, '#2B6F8F', w, h);
-  const fade = c.createLinearGradient(0, top, 0, top + u * 0.07);
-  fade.addColorStop(0, '#F3EADF');
-  fade.addColorStop(1, 'rgba(243, 234, 223, 0)');
-  c.fillStyle = fade;
-  c.fillRect(0, top - 1, w, u * 0.07 + 1);
-};
-
-const nightSkyOver: Paint = (c, w, h) => {
-  const u = unit(w);
-  const sky = u * SKY_TOP;
-  const puff = artImage('cloud-real');
-  c.save();
-  // the cloud photo is shaded for daylight: lift it so it glows against the night
-  if ('filter' in c) c.filter = 'brightness(1.35) contrast(0.9)';
-  // a bank of real clouds hides the edge of the sky; bigger and lower at the sides, over the photo corners
-  const n = Math.max(4, Math.round(w / (u * 0.2)));
-  const rnd = seeded(7);
-  for (let i = 0; i <= n; i++) {
-    const t = i / n;
-    const side = Math.abs(t - 0.5) * 2;
-    const size = u * (0.3 + side * 0.18 + rnd() * 0.06);
-    place(c, puff, t * w + (rnd() - 0.5) * u * 0.04, sky + u * (0.01 + side * side * 0.03) + (rnd() - 0.5) * u * 0.03, size, (rnd() - 0.5) * 8, i % 2 === 1);
-  }
-  // one drifting under the moon
-  place(c, puff, w - u * 0.07, sky * 0.66, u * 0.22, 0, true);
-  c.restore();
-  // title in carved silver capitals, a short script line above it
-  c.save();
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.shadowColor = 'rgba(0, 0, 0, 0.6)';
-  c.shadowBlur = u * 0.015;
-  c.font = `${u * 0.045}px "Pinyon Script", cursive`;
-  c.fillStyle = '#F1F5F9';
-  c.fillText('dari aku,', w / 2 - u * 0.17, sky * 0.2);
-  c.font = `${u * 0.12}px "Cinzel Decorative", serif`;
-  const tw = Math.min(w * 0.6, c.measureText?.('UNTUKMU')?.width ?? 0);
-  const silver = c.createLinearGradient(0, sky * 0.32, 0, sky * 0.58);
-  silver.addColorStop(0, '#FFFFFF');
-  silver.addColorStop(0.5, '#C3CCD8');
-  silver.addColorStop(1, '#F1F5F9');
-  c.shadowOffsetY = u * 0.006;
-  c.lineWidth = u * 0.005;
-  c.strokeStyle = '#0F1A33';
-  c.strokeText('UNTUKMU', w / 2, sky * 0.45, tw || undefined);
-  c.shadowColor = 'transparent';
-  c.fillStyle = silver;
-  c.fillText('UNTUKMU', w / 2, sky * 0.45, tw || undefined);
-  c.restore();
-  // a ship riding the waves at the left
-  c.save();
-  c.shadowColor = 'rgba(0, 20, 40, 0.45)';
-  c.shadowBlur = u * 0.02;
-  place(c, artImage('ship-brig'), u * 0.2, h - u * 0.14, u * 0.38, -3);
-  c.restore();
-};
 
 export const shapeStyles: StyleDef[] = [
   artStyle({ id: 'tkp', label: 'TKP Kangen', category: 'casual', paper: '#3B3B3F', ink: '#FFFFFF', muted: '#FACC15', pad: 72, gap: 34, photoRadius: 0,
@@ -1398,11 +846,6 @@ export const shapeStyles: StyleDef[] = [
   artStyle({ id: 'papan-jadwal', label: 'Papan Jadwal', category: 'casual', paper: '#121212', ink: '#FDE68A', muted: '#FDE68A', pad: 34, gap: 14, photoRadius: 4,
     background: board,
     art: [{ word: 'TUJUAN: KAMU', font: 'Bungee', look: 'flap', bg: '#262626', color: '#FDE68A', outline: '#FDE68A', at: 'foot', size: 0.08 }] }),
-  artStyle({ id: 'neon-malam', label: 'Neon Malam', category: 'casual', paper: '#2A1F2D', ink: '#FFFFFF', muted: '#F9A8D4', pad: 84, gap: 40, photoRadius: 10,
-    photoBorder: ['#F0ABFC', 0.004],
-    background: brick,
-    overlay: neonOverlay,
-    art: [{ word: 'buka 24 jam buat kamu', font: 'Neonderthaw', look: 'neon', color: '#F472B6', outline: '#F472B6', at: 'foot', size: 0.11 }] }),
   artStyle({ id: 'papan-kapur', label: 'Papan Kapur', category: 'casual', paper: CHALKBOARD, ink: '#F5F5F0', muted: '#FDE68A', pad: 66, gap: 32, photoRadius: 2,
     photoBorder: ['rgba(245, 245, 240, 0.8)', 0.004],
     fonts: ['Rock Salt'],
@@ -1410,19 +853,6 @@ export const shapeStyles: StyleDef[] = [
     background: chalkboard,
     overlay: chalkOverlay,
     art: [{ word: 'pelajaran hari ini: kita', font: 'Rock Salt', look: 'chalk', bg: CHALKBOARD, color: '#F5F5F0', outline: '#F5F5F0', at: 'foot', size: 0.06 }] }),
-  artStyle({ id: 'arcade', label: 'Arcade', category: 'casual', paper: '#0B0B1E', ink: '#FFFFFF', muted: '#FDE047', pad: 30, gap: 12, photoRadius: 0,
-    photoBorder: ['#22D3EE', 0.008],
-    fonts: ['Press Start 2P'],
-    background: crt,
-    overlay: arcadeHud,
-    art: [{ word: 'PLAYER 2 JOINED', font: 'Press Start 2P', look: 'arcade', color: '#FB923C', outline: '#7C2D12', at: 'foot', size: 0.085 }] }),
-  artStyle({ id: 'grafiti', label: 'Grafiti', category: 'casual', paper: '#B9B6AF', ink: '#111111', muted: '#831843', pad: 74, gap: 36, photoRadius: 4,
-    photoBorder: ['#111111', 0.006],
-    photo: { shape: 'rect', tilt: 1.8 },
-    background: sprayWall,
-    overlay: sprayCrown,
-    captionHalo: '#FFFFFF',
-    art: [{ word: 'kita pernah di sini', font: 'Sedgwick Ave Display', look: 'spray', color: '#EC4899', outline: '#111111', at: 'foot', size: 0.1 }] }),
   artStyle({ id: 'paket', label: 'Paket Kardus', category: 'casual', paper: '#C49A63', ink: '#1F1B16', muted: '#4A2E0F', pad: 66, gap: 30, photoRadius: 0,
     photo: { shape: 'polaroid', tilt: 3, shift: 0.03 },
     photoBorder: ['#FFFFFF', 0.008],
@@ -1430,10 +860,6 @@ export const shapeStyles: StyleDef[] = [
     background: cardboard,
     overlay: fragile,
     art: [{ word: 'ISI: KENANGAN', font: 'Stardos Stencil', look: 'stencil', color: '#1F1B16', outline: '#1F1B16', at: 'foot', size: 0.085 }] }),
-  artStyle({ id: 'chat', label: 'Chat', category: 'casual', paper: '#E7E2F7', ink: '#1F1B2E', muted: '#5B21B6', pad: 70, gap: 36, photoRadius: 16,
-    background: chatWall,
-    overlay: chatBubbles,
-    art: [{ word: 'lagi apa? 👀', font: 'Righteous', look: 'bubble', bg: '#FFFFFF', color: '#1F1B2E', outline: '#1F1B2E', at: 'foot', size: 0.065 }] }),
   artStyle({ id: 'road-trip', label: 'Road Trip', category: 'casual', paper: '#EFE9DA', ink: '#1F2937', muted: '#9F1239', pad: 70, gap: 30, photoRadius: 8,
     photoBorder: ['#FFFFFF', 0.01],
     photo: { shape: 'polaroid', tilt: 4, shift: 0.04 },
@@ -1451,10 +877,6 @@ export const shapeStyles: StyleDef[] = [
     background: museumWall,
     overlay: ropeOverlay(F_PAMERAN),
     art: [{ word: 'Karya Agung Kita', font: 'Cinzel Decorative', look: 'label', bg: '#D9B65A', color: '#3B2A0B', outline: '#8A6A1F', at: 'foot', size: 0.055 }] }),
-  artStyle({ id: 'letterpress', label: 'Letterpress', category: 'elegan', paper: '#F6F1E8', ink: '#5B4A35', muted: '#6E5737', photoRadius: 0,
-    photo: { shape: 'arch', paper: '#FFFFFF' },
-    background: cottonCard,
-    art: [{ word: 'Untuk Selamanya', font: 'Pinyon Script', look: 'emboss', color: '#B8A07E', outline: '#B8A07E', at: 'foot', size: 0.11 }] }),
   artStyle({ id: 'diary', label: 'Diary', category: 'manis', paper: '#FFFCF7', ink: '#3B1F2B', muted: '#BE185D', pad: 66, gap: 32, photoRadius: 0,
     photo: { shape: 'rect', tilt: 3, shift: 0.03, tape: '#F9A8D4' },
     background: dotGrid,
@@ -1464,67 +886,19 @@ export const shapeStyles: StyleDef[] = [
     photoBorder: ['#FFFFFF', 0.008],
     background: gameBoard,
     art: [{ word: 'KAMU & AKU', font: 'Abril Fatface', look: 'tiles', color: '#3B2A14', outline: '#3B2A14', at: 'foot', size: 0.08 }] }),
-  artStyle({ id: 'cap-bibir', label: 'Cap Bibir', category: 'manis', paper: '#FBE3EC', ink: '#881337', muted: '#BE123C', pad: 64, gap: 32, photoRadius: 8,
-    photoBorder: ['#FFFFFF', 0.008],
-    fonts: ['Pinyon Script'],
-    photo: { shape: 'polaroid', tilt: 3, shift: 0.02 },
-    background: blush,
-    overlay: kissOverlay,
-    art: [{ word: 'dicium dari jauh', font: 'Shrikhand', look: 'flat', color: '#BE123C', outline: '#BE123C', at: 'foot', size: 0.08 }] }),
   artStyle({ id: 'sweater-natal', label: 'Sweater Natal', category: 'musiman', paper: KNIT_RED, ink: '#FFFFFF', muted: '#FDE68A', pad: 62, gap: 30, photoRadius: 6,
     photoBorder: ['#F8FAFC', 0.01],
     photo: { shape: 'rect', tilt: 2 },
     background: sweater,
     art: [{ src: 'candy-cane', at: 'tl', size: 0.204, dx: -0.03, dy: 0.02, rot: -20, bare: true }, { src: 'gingerbread', at: 'r', y: 0.55, size: 0.253, dx: -0.07, dy: 0, rot: 12, bare: true }, { src: 'cocoa-mug', at: 'l', y: 0.84, size: 0.315, dx: -0.07, dy: 0, rot: -4, bare: true }, { word: 'SELAMAT NATAL', font: 'Anton', look: 'knit', color: '#F8FAFC', outline: '#F8FAFC', at: 'foot', size: 0.1 }] }),
-  artStyle({ id: 'jendela-lebaran', label: 'Jendela Lebaran', category: 'musiman', paper: '#0B3B2E', ink: '#F3E9D2', muted: '#E9C46A', pad: 62, gap: 30, photoRadius: 0,
-    photo: { shape: 'arch', paper: '#D4AF37' },
-    background: emerald,
-    overlay: crescent,
-    art: [{ word: 'Minal Aidin wal Faizin', font: 'Cinzel Decorative', look: 'foil', color: '#F2D27A', outline: '#8A6A1F', at: 'foot', size: 0.065 }] }),
-  artStyle({ id: 'balon-ultah', label: 'Balon Ultah', category: 'musiman', paper: '#FDF4FF', ink: '#581C87', muted: '#A21CAF', pad: 64, gap: 34, photoRadius: 14,
-    photoBorder: ['#FFFFFF', 0.01],
-    photo: { shape: 'polaroid', tilt: 3, shift: 0.025 },
-    background: party,
-    art: [{ word: 'HAPPY BDAY!', font: 'Bagel Fat One', look: 'foil', color: '#F0ABFC', outline: '#A21CAF', at: 'foot', size: 0.11 }] }),
   // ---------- Manis ----------
-  artStyle({ id: 'permen', label: 'Toko Permen', category: 'manis', paper: '#FFF5FA', ink: '#831843', muted: '#9D174D', pad: 62, gap: 32, photoRadius: 0,
-    photo: { shape: 'wavy', paper: '#FFFFFF' },
-    background: candyStripes,
-    art: [{ word: 'manis banget', font: 'Bagel Fat One', look: 'candy', color: '#F472B6', outline: '#831843', at: 'foot', size: 0.095 }] }),
   artStyle({ id: 'kado', label: 'Kado', category: 'manis', paper: '#CDEFE3', ink: '#064E3B', muted: '#065F46', pad: 62, gap: 30, photoRadius: 6,
     photoBorder: ['#FFFFFF', 0.01],
     photo: { shape: 'polaroid', tilt: 2.5 },
     background: wrapping,
     overlay: ribbon,
     art: [{ src: 'balloon-heart', at: 'tl', size: 0.22, dx: -0.03, dy: 0.02, rot: -8, bare: true }, { src: 'bow-yellow', at: 'r', y: 0.5, size: 0.375, dx: -0.07, dy: 0, rot: 15, bare: true }, { src: 'gift-red', at: 'l', y: 0.84, size: 0.4, dx: -0.07, dy: 0, rot: -8, bare: true }, { word: 'untukmu, sayang', font: 'Gochi Hand', look: 'tag', bg: '#FFF1D6', color: '#7F1D1D', outline: '#B45309', at: 'foot', size: 0.07 }] }),
-  artStyle({ id: 'embun', label: 'Jendela Embun', category: 'manis', paper: '#B9B4D6', ink: '#1E1B4B', muted: '#312E81', pad: 70, gap: 40, photoRadius: 14,
-    background: fogWindow,
-    overlay: fogHeart,
-    captionHalo: '#E9E7F5',
-    art: [{ word: 'kangen kamu', font: 'Gochi Hand', look: 'fog', color: '#1E1B4B', outline: '#1E1B4B', at: 'foot', size: 0.11 }] }),
   // ---------- Elegan ----------
-  artStyle({ id: 'marmer', label: 'Marmer Emas', category: 'elegan', paper: '#F4F2EE', ink: '#3F3A33', muted: '#6B5418', pad: 80, gap: 44, photoRadius: 0,
-    photoBorder: ['#C9A227', 0.008],
-    background: marble,
-    art: [{ word: 'Bersama Selamanya', font: 'Pinyon Script', look: 'foil', color: '#E2C26B', outline: '#8A6A1F', at: 'foot', size: 0.1 }] }),
-  artStyle({ id: 'segel-lilin', label: 'Segel Lilin', category: 'elegan', paper: '#1C2541', ink: '#F3E9D2', muted: '#E9D8A6', pad: 70, gap: 36, photoRadius: 0,
-    photoBorder: ['#F3E9D2', 0.012],
-    background: velvet,
-    overlay: waxSeal,
-    art: [{ word: 'Dengan Cinta', font: 'Pinyon Script', look: 'flat', color: '#F3E9D2', outline: '#F3E9D2', at: 'foot', size: 0.11 }] }),
-  artStyle({ id: 'untukmu', label: 'Untukmu', category: 'elegan', paper: '#F5E9D8', ink: '#1E2B45', muted: '#3B5578', pad: 56, top: Math.round(720 * SKY_TOP) + 24, gap: 28, photoRadius: 2,
-    photoBorder: ['#FFFFFF', 0.006],
-    captionHalo: '#F5E9D8',
-    footer: 0.2,
-    fonts: ['Cinzel Decorative', 'Pinyon Script'],
-    images: ['sky-milkyway', 'moon-real', 'cloud-real', 'sea-waves', 'ship-brig'],
-    background: nightPaper,
-    overlay: nightSkyOver,
-    art: [] }),
-  artStyle({ id: 'gatsby', label: 'Gatsby', category: 'elegan', paper: '#0B0B0B', ink: '#F3E9D2', muted: '#D4AF37', pad: 76, gap: 40, photoRadius: 0,
-    photoBorder: ['#D4AF37', 0.01],
-    background: gatsby,
-    art: [{ word: 'MALAM GEMERLAP', font: 'Limelight', look: 'deco', bg: '#0B0B0B', color: '#D4AF37', outline: '#8A6A1F', at: 'foot', size: 0.075 }] }),
   // ---------- Vintage ----------
   artStyle({ id: 'telegram', label: 'Telegram', category: 'vintage', paper: '#F1E3B3', ink: '#1F1B16', muted: '#7F1D1D', pad: 60, gap: 28, photoRadius: 0,
     photoBorder: ['#FFFFFF', 0.008],
@@ -1538,18 +912,4 @@ export const shapeStyles: StyleDef[] = [
     background: albumPage,
     art: [{ word: "liburan kita '26", font: 'Gochi Hand', look: 'flat', color: '#F5EBDD', outline: '#F5EBDD', at: 'foot', size: 0.095, rot: -3 }] }),
   // ---------- Musiman ----------
-  artStyle({ id: 'tahun-baru', label: 'Tahun Baru', category: 'musiman', paper: '#0B1033', ink: '#FFFFFF', muted: '#FDE68A', pad: 66, gap: 34, photoRadius: 10,
-    photoBorder: ['#FDE68A', 0.006],
-    background: nightParty,
-    overlay: fireworks,
-    art: [{ word: 'Selamat Tahun Baru', font: 'Shrikhand', look: 'glitter', color: '#E9C46A', outline: '#7A5A12', at: 'foot', size: 0.08 }] }),
-  artStyle({ id: 'merdeka', label: '17 Agustus', category: 'musiman', paper: '#FFF8F5', ink: '#7F1D1D', muted: '#B91C1C', pad: 60, gap: 28, photoRadius: 6,
-    photoBorder: ['#DC2626', 0.008],
-    background: merahPutih,
-    overlay: benderaKecil,
-    art: [{ word: 'MERDEKA!', font: 'Bungee', look: 'retro', color: '#DC2626', outline: '#7F1D1D', at: 'foot', size: 0.1 }] }),
-  artStyle({ id: 'imlek', label: 'Imlek', category: 'musiman', paper: '#B91C1C', ink: '#FFFFFF', muted: '#FDE68A', pad: 62, gap: 30, photoRadius: 4,
-    photoBorder: ['#FCD34D', 0.01],
-    background: imlekRed,
-    art: [{ word: 'Gong Xi Fa Cai', font: 'Kaushan Script', look: 'sticker', color: '#FCD34D', outline: '#7F1D1D', at: 'foot', size: 0.1 }] }),
 ];
