@@ -154,8 +154,12 @@ const cacheKey = (src: string, plain?: boolean) => (plain ? `${src}#plain` : src
 const isBare = (spot: ArtSpot) => 'src' in spot && (spot.plain || spot.bare);
 
 /** Load art and fonts before drawing; a missing file is skipped, never blocks (3 s cap). */
-export function loadArt(spots: ArtSpot[], extraFonts: WordFont[] = []): Promise<void> {
+/** A photo or illustration loaded as is (see loadArt's images); undefined until it has loaded. */
+export const artImage = (src: string): CanvasImageSource | undefined => artCache.get(cacheKey(src, true)) ?? undefined;
+
+export function loadArt(spots: ArtSpot[], extraFonts: WordFont[] = [], images: string[] = []): Promise<void> {
   const jobs: Promise<unknown>[] = [];
+  spots = [...spots, ...images.map((src): ArtSpot => ({ src, at: 'tl', size: 0, plain: true }))];
   const fonts = new Set<WordFont>(extraFonts);
   for (const spot of spots) {
     if ('word' in spot) {

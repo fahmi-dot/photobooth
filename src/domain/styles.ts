@@ -51,6 +51,8 @@ export type StyleDef = {
   photo?: PhotoLook;
   /** fonts a background or overlay paints with, loaded with the art */
   fonts?: WordFont[];
+  /** photos the style's own painters draw (artImage), loaded with its art */
+  images?: string[];
 };
 
 /** Height in px of a style's title band for a canvas of width w. */
@@ -266,7 +268,7 @@ const polos = POLOS.map(([id, label, paper]) => solidStyle(`solid-${id}`, label,
 
 export function loadStyleArt(id: string): Promise<void> {
   const st = getStyle(id);
-  return loadArt(st.art ?? [], st.fonts);
+  return loadArt(st.art ?? [], st.fonts, st.images);
 }
 
 export const STYLES: StyleDef[] = [...klasik, ...polos, ...patternStyles, ...stickerStyles, ...conceptStyles, ...shapeStyles];
