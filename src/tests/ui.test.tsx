@@ -13,6 +13,7 @@ vi.mock('../domain/render', async (orig) => ({
 import { HomeScreen } from '../screens/HomeScreen';
 import { CaptureScreen } from '../screens/CaptureScreen';
 import { LdrScreen } from '../screens/LdrScreen';
+import { MirrorSwitch } from '../components/MirrorSwitch';
 import { PreviewEditScreen } from '../screens/PreviewEditScreen';
 import { ResultScreen } from '../screens/ResultScreen';
 
@@ -131,23 +132,21 @@ describe('UI screens', () => {
     expect(cards.some((t) => t.includes('Photobooth LDR'))).toBe(true);
   });
 
-  it('Home mirror toggle is always shown and switches mirror', () => {
-    let latest: SessionState | null = null;
-    function Wrapper() {
-      const [s, d] = useReducer(reducer, undefined, initialState);
-      latest = s;
-      return <HomeScreen s={s} d={d} nav={() => {}} fullscreen={() => {}} isFullscreen={false} fullStatus="" />;
-    }
-    const el = mount(<Wrapper />);
-    const group = el.querySelector('[aria-label="Mirror kamera"]')!;
-    expect(group).not.toBeNull();
-    const [on, off] = Array.from(group.querySelectorAll('button'));
+  it('Home has no mirror toggle; it lives on the camera screens', () => {
+    const el = mount(<HomeScreen s={initialState()} d={() => {}} nav={() => {}} fullscreen={() => {}} isFullscreen={false} fullStatus="" />);
+    expect(el.querySelector('[aria-label="Mirror kamera"]')).toBeNull();
+  });
+
+  it('MirrorSwitch reports the chosen setting and marks it pressed', () => {
+    const picks: boolean[] = [];
+    const el = mount(<MirrorSwitch on onChange={(on) => picks.push(on)} />);
+    const [on, off] = Array.from(el.querySelectorAll('[aria-label="Mirror kamera"] button'));
     expect(on.getAttribute('aria-pressed')).toBe('true');
+    expect(off.getAttribute('aria-pressed')).toBe('false');
     act(() => {
-      off.click();
+      (off as HTMLButtonElement).click();
     });
-    expect(latest!.mirror).toBe(false);
-    expect(off.getAttribute('aria-pressed')).toBe('true');
+    expect(picks).toEqual([false]);
   });
 
   it('capture strip frames are numbered', async () => {

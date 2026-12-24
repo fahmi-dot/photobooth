@@ -26,9 +26,7 @@ export type LdrMessage =
   | { type: 'start'; shots: 2 | 3 | 4; countdownSeconds: 3 | 5 }
   | { type: 'shot'; index: number; data: ArrayBuffer; width?: number; height?: number }
   | { type: 'hostShot'; index: number; data: ArrayBuffer; width?: number; height?: number }
-  | { type: 'result'; data: ArrayBuffer }
-  /** sender's mirror setting, so the partner sees their live video the way they see themselves */
-  | { type: 'mirror'; on: boolean };
+  | { type: 'result'; data: ArrayBuffer };
 
 /** What a guest dispatches on the host's result: both shot sets, host's as "mine". */
 export function guestResultAction(

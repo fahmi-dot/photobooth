@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { MirrorSwitch } from '../components/MirrorSwitch';
 import { captureFrame, listCameras, mapCameraError, openCamera, stopCamera } from '../domain/camera';
 import type { CameraErrorState } from '../domain/camera';
 import { runCountdown } from '../domain/countdown';
@@ -458,6 +459,10 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
               return <MiniCapturedThumb key={idx} slot={slot} index={idx} isCurrent={isCurrent} />;
             })}
           </div>
+        )}
+
+        {cameraReady && !cameraError && (
+          <MirrorSwitch on={s.mirror} disabled={!!countdown} onChange={(on) => d({ type: 'mirror', on })} />
         )}
 
         {hasMultipleCameras && !cameraError && (
