@@ -2949,7 +2949,7 @@ input[type=password] {
   overflow: hidden;
   border: 2px solid var(--ink);
   border-radius: 10px;
-  box-shadow: 6px 6px 0 var(--ink);
+  box-shadow: 0 16px 34px rgba(22, 22, 20, 0.2);
   background-color: #DDEFB8;
   background-image:
     radial-gradient(circle at 78% 52%, rgba(255, 255, 255, 0.55) 0 22%, transparent 23%),
@@ -2972,7 +2972,7 @@ input[type=password] {
   color: #FFFFFF;
   border: 3px solid var(--ink);
   border-radius: 8px;
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 0 8px 18px rgba(22, 22, 20, 0.3);
   transform: rotate(-4deg);
   -webkit-text-stroke: 1.5px var(--ink);
 }
@@ -3000,7 +3000,6 @@ input[type=password] {
 
 @media (max-width: 599px) {
   .home-studio .studio-hero-banner {
-    box-shadow: 4px 4px 0 var(--ink);
     background-image: radial-gradient(rgba(22, 22, 20, 0.14) 1.3px, transparent 1.4px);
     background-size: 13px 13px;
   }
