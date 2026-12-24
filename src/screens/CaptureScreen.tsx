@@ -61,6 +61,19 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
   const [confirmAction, setConfirmAction] = useState<'leave' | 'restart' | null>(null);
   const [showGrid, setShowGrid] = useState(false);
   const [shotAnnouncement, setShotAnnouncement] = useState('');
+  /** the shot just taken, waiting for Lanjut (keep) or Ulang (retake) */
+  const [pending, setPending] = useState<{ slot: number; photo: PhotoSlot } | null>(null);
+  const [pendingUrl, setPendingUrl] = useState('');
+
+  useEffect(() => {
+    if (!pending) {
+      setPendingUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(pending.photo.blob);
+    setPendingUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [pending]);
 
   /** bumped by every camera open and by unmount, so a slower, superseded open (StrictMode's double
    * effect, a quick tab switch) can neither replace the live stream nor report its interrupted play() */
@@ -178,7 +191,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
   };
 
   const take = async () => {
-    if (!videoRef.current || countdown || !cameraReady) return;
+    if (!videoRef.current || countdown || !cameraReady || pending) return;
 
     setCaptureError(null);
     setSwitchError(null);
@@ -217,22 +230,10 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
       const targetSlot = latest.activeSlot ?? latest.slots.findIndex((v) => !v);
       const currentSlot = targetSlot < 0 ? 0 : targetSlot;
 
-      const photoAction = { type: 'photo' as const, slot: currentSlot, photo: p };
-      const nextState = reducer(latest, photoAction);
-      d(photoAction);
-      setShotAnnouncement('Foto tersimpan');
-
-      if (complete(nextState)) {
-        if (camRef.current) {
-          stopCamera(camRef.current);
-          camRef.current = null;
-        }
-        nav('preview', nextState);
-      } else {
-        const filled = nextState.slots.filter(Boolean).length;
-        setStatus(`Foto ${Math.min(filled + 1, nextState.shotCount)} siap diambil`);
-        setCountdown('');
-      }
+      setPending({ slot: currentSlot, photo: p });
+      setCountdown('');
+      setStatus('Cek hasil foto');
+      setShotAnnouncement('Foto diambil. Lanjut atau ulang?');
     } catch {
       if (!controller.signal.aborted && mountedRef.current) {
         setCountdown('');
@@ -246,8 +247,39 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
     }
   };
 
+  const retake = () => {
+    setPending(null);
+    setShotAnnouncement('Foto dibuang, silakan ambil ulang.');
+    setStatus('Kamera siap');
+  };
+
+  const keep = () => {
+    if (!pending) return;
+    const photoAction = { type: 'photo' as const, slot: pending.slot, photo: pending.photo };
+    const nextState = reducer(stateRef.current, photoAction);
+    d(photoAction);
+    setPending(null);
+    setShotAnnouncement('Foto tersimpan');
+    if (complete(nextState)) {
+      if (camRef.current) {
+        stopCamera(camRef.current);
+        camRef.current = null;
+      }
+      nav('preview', nextState);
+    } else {
+      const filled = nextState.slots.filter(Boolean).length;
+      setStatus(`Foto ${Math.min(filled + 1, nextState.shotCount)} siap diambil`);
+    }
+  };
+
+  const keepLabel = (() => {
+    if (!pending) return '';
+    const next = reducer(s, { type: 'photo', slot: pending.slot, photo: pending.photo });
+    return complete(next) ? 'Lanjut ke edit' : `Lanjut foto ${next.slots.findIndex((v) => !v) + 1}`;
+  })();
+
   const leaveToHome = () => {
-    if (s.slots.some(Boolean)) {
+    if (s.slots.some(Boolean) || pending) {
       setConfirmAction('leave');
     } else {
       abortRef.current?.abort();
@@ -388,6 +420,20 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
 
         {flash && <div className="flash-overlay" aria-hidden="true" />}
 
+        {pending && (
+          <div className="shot-review" role="dialog" aria-label="Cek hasil foto">
+            {pendingUrl && <img src={pendingUrl} alt="Foto yang baru diambil" />}
+            <div className="shot-review-actions">
+              <button type="button" className="secondary" onClick={retake}>
+                Ulang
+              </button>
+              <button type="button" className="primary" onClick={keep}>
+                {keepLabel}
+              </button>
+            </div>
+          </div>
+        )}
+
         {countdown !== '' && (
           <div className="countdown-overlay" aria-live="assertive">
             <div className="countdown-ring">
@@ -499,7 +545,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
             type="button"
             className="primary big capture-btn shutter-pill"
             onClick={take}
-            disabled={!!countdown || !cameraReady || !!cameraError || !!captureError}
+            disabled={!!countdown || !cameraReady || !!cameraError || !!captureError || !!pending}
           >
             <CameraIcon size={22} />
             <span>{countdown ? 'Mengambil…' : 'Ambil foto'}</span>
