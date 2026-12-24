@@ -1,4 +1,4 @@
-import React, { useEffect, useReducer, useRef, useState } from 'react';
+import React, { useEffect, useReducer, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initialState, reducer, validRoute } from './domain/session';
 import { normalizeRoomCode } from './domain/ldr';
