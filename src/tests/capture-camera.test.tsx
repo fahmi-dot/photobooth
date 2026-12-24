@@ -103,3 +103,25 @@ it('a shot waits for review: Ulang drops it, Lanjut foto 2 keeps it', async () =
   expect(photos[0]).toMatchObject({ slot: 0 });
   expect(container!.querySelector('.shot-review')).toBeNull();
 });
+
+it('the camera opens once, even when the app re-renders with a new dispatch function', async () => {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+  const s = { ...initialState(), screen: 'capture' as const };
+  act(() => {
+    root!.render(<CaptureScreen s={s} d={() => {}} nav={() => {}} />);
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 60));
+  });
+  for (let i = 0; i < 3; i++) {
+    act(() => {
+      root!.render(<CaptureScreen s={{ ...s }} d={() => {}} nav={() => {}} />);
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 30));
+    });
+  }
+  expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(1);
+});

@@ -1,4 +1,4 @@
-import React, { useEffect, useReducer, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initialState, newId, reducer, validRoute, type Action } from './domain/session';
 import { isSyncedAction, normalizeRoomCode, withStickerUid } from './domain/ldr';
@@ -29,32 +29,33 @@ function App() {
   stateRef.current = state;
   const [pairNotice, setPairNotice] = useState('');
 
-  const pairActive = () => stateRef.current.mode === 'ldr' && ldrLink.open;
+  const pairActive = () => stateRef.current.mode === 'ldr' && ldrLink.open; // reads refs only
 
   // LDR pair: shared edits go to the partner too, so both editors show the same photo
-  const dispatch = (a: Action) => {
+  // stable identity: screens list dispatch and nav in effect deps, and a new one would rerun them
+  const dispatch = useCallback((a: Action) => {
     const action = withStickerUid(a, () => newId('stk'));
     localDispatch(action);
     if (pairActive() && isSyncedAction(action)) ldrLink.send({ type: 'edit', action });
-  };
+  }, []);
 
-  const go = (screen: SessionState['screen'], routeState: SessionState = stateRef.current) => {
+  const go = useCallback((screen: SessionState['screen'], routeState: SessionState = stateRef.current) => {
     const target = validRoute(screen, routeState, screen === 'capture' || screen === 'ldr') ? screen : 'home';
     const path = target === 'home' ? '/' : `/${target}`;
     if (location.pathname !== path) {
       history.pushState({}, '', path);
     }
     localDispatch({ type: 'navigate', screen: target });
-  };
+  }, []);
 
   // LDR pair: editor and result are visited together; leaving for Beranda ends the pair
-  const nav = (screen: SessionState['screen'], routeState: SessionState = stateRef.current) => {
+  const nav = useCallback((screen: SessionState['screen'], routeState: SessionState = stateRef.current) => {
     if (pairActive()) {
       if (screen === 'preview' || screen === 'result') ldrLink.send({ type: 'goto', screen, edits: routeState.edits, sessionId: routeState.sessionId });
       else if (screen === 'home') ldrLink.close();
     }
     go(screen, routeState);
-  };
+  }, [go]);
 
   useEffect(() => {
     const off = ldrLink.on((msg) => {

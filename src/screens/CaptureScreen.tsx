@@ -78,6 +78,9 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
   /** bumped by every camera open and by unmount, so a slower, superseded open (StrictMode's double
    * effect, a quick tab switch) can neither replace the live stream nor report its interrupted play() */
   const openIdRef = useRef(0);
+  // latest dispatch, so a new d from the parent never reopens the camera
+  const dRef = useRef(d);
+  dRef.current = d;
 
   const start = useCallback(async (facing: Facing = stateRef.current.facing) => {
     const id = ++openIdRef.current;
@@ -111,7 +114,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
         }
         setCameraReady(true);
         setStatus('Kamera siap');
-        d({ type: 'error', value: null });
+        dRef.current({ type: 'error', value: null });
       }
     } catch (e) {
       if (stale()) return;
@@ -120,7 +123,7 @@ export const CaptureScreen: React.FC<Props> = ({ s, d, nav }) => {
       setCameraReady(false);
       setStatus('Gagal memuat kamera');
     }
-  }, [d]);
+  }, []);
 
   const selectFacing = async (nextFacing: Facing) => {
     if (countdown || !hasMultipleCameras || nextFacing === s.facing) return;
