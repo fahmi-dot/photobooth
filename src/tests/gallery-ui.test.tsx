@@ -6,6 +6,12 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 
 vi.mock('../domain/gallery', async (orig) => ({
   ...(await orig<typeof import('../domain/gallery')>()),
+  listResults: vi.fn(async () => [
+    { id: 'new', createdAt: 2000, mode: 'single', blob: new Blob(['b']) },
+    { id: 'old', createdAt: 1000, mode: 'strip', blob: new Blob(['a']) },
+  ]),
+  deleteResult: vi.fn(async () => {}),
+  clearResults: vi.fn(async () => {}),
   listFrames: vi.fn(async () => [
     {
       id: 'f1',
@@ -27,7 +33,7 @@ vi.mock('../domain/gallery', async (orig) => ({
 import { PinDialog } from '../components/PinDialog';
 import { OperatorAccess } from '../components/OperatorAccess';
 import { GalleryScreen } from '../screens/GalleryScreen';
-import { deleteFrame, setPin } from '../domain/gallery';
+import { deleteFrame, deleteResult, setPin } from '../domain/gallery';
 import { initialState, validRoute } from '../domain/session';
 import { CATEGORIES, STYLES } from '../domain/styles';
 
@@ -148,14 +154,22 @@ describe('OperatorAccess', () => {
 });
 
 describe('GalleryScreen', () => {
-  it('the operator panel lists no visitor photos', async () => {
+  it('gallery lists items newest first and deletes after confirm', async () => {
     const el = await mount(<GalleryScreen onClose={() => {}} />);
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
     });
-    expect(el.querySelector('h1')?.textContent).toBe('Panel Operator');
-    expect(el.querySelector('[data-gallery-id]')).toBeNull();
-    expect(el.textContent).not.toContain('Hapus semua');
+    expect(el.textContent).toContain('2 foto');
+    const items = el.querySelectorAll('[data-gallery-id]');
+    expect(Array.from(items).map((i) => i.getAttribute('data-gallery-id'))).toEqual(['new', 'old']);
+    const del = Array.from(items[0].querySelectorAll('button')).find((b) => b.textContent?.includes('Hapus'))!;
+    act(() => del.click());
+    expect(deleteResult).not.toHaveBeenCalled();
+    const confirm = Array.from(el.querySelectorAll('[role="dialog"] button')).find((b) =>
+      b.textContent?.includes('Hapus'),
+    ) as HTMLButtonElement;
+    await act(async () => confirm.click());
+    expect(deleteResult).toHaveBeenCalledWith('new');
   });
 
   it('gallery closes after 60s idle', async () => {
@@ -171,7 +185,7 @@ describe('GalleryScreen', () => {
 
   it('shows the security note', async () => {
     const el = await mount(<GalleryScreen onClose={() => {}} />);
-    expect(el.textContent).toContain('Foto pengunjung tidak disimpan di perangkat ini.');
+    expect(el.textContent).toContain('Foto tersimpan tanpa enkripsi di browser perangkat ini.');
   });
 
   it('lists every built-in frame, grouped by category', async () => {

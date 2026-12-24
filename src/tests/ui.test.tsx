@@ -343,7 +343,7 @@ describe('UI screens', () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(resEl.textContent).toContain('Foto tidak disimpan di perangkat ini. Unduh sebelum selesai.');
+    expect(resEl.textContent).toContain('Foto tersimpan lokal di perangkat ini.');
     expect(resEl.textContent).toContain('Unduh foto (PNG)');
   });
 

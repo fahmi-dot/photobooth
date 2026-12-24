@@ -11,7 +11,6 @@ import { PreviewEditScreen } from './screens/PreviewEditScreen';
 import { ResultScreen } from './screens/ResultScreen';
 import { GalleryScreen } from './screens/GalleryScreen';
 import { OperatorAccess } from './components/OperatorAccess';
-import { forgetVisitorPhotos } from './domain/gallery';
 import { CheckIcon } from './components/Icons';
 
 import './styles/app.css';
@@ -27,11 +26,6 @@ function App() {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const stateRef = useRef(state);
   stateRef.current = state;
-
-  // visitor photos stay with the visitor: wipe any an older version saved on this device
-  useEffect(() => {
-    forgetVisitorPhotos().catch(() => undefined);
-  }, []);
 
   const nav = (screen: SessionState['screen'], routeState: SessionState = stateRef.current) => {
     const target = validRoute(screen, routeState, screen === 'capture' || screen === 'ldr') ? screen : 'home';

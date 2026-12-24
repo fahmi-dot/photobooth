@@ -2,26 +2,54 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { FrameCatalog } from '../components/FrameCatalog';
 import { PinDialog } from '../components/PinDialog';
-import { LockIcon } from '../components/Icons';
-import { deleteFrame, listFrames, saveFrame } from '../domain/gallery';
+import { DownloadIcon, LockIcon } from '../components/Icons';
+import {
+  clearResults,
+  deleteFrame,
+  deleteResult,
+  listFrames,
+  listResults,
+  saveFrame,
+  type GalleryItem,
+} from '../domain/gallery';
 import { frameFromFile } from '../domain/frameUpload';
 import type { CustomFrame } from '../domain/types';
 import { useIdleReset } from '../domain/useIdleReset';
 
+type Entry = GalleryItem & { url: string };
 type FrameEntry = CustomFrame & { url: string };
+type Confirm = { kind: 'one'; id: string } | { kind: 'all' } | { kind: 'frame'; id: string } | null;
 
 export const GalleryScreen: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const [items, setItems] = useState<Entry[] | null>(null);
   const [error, setError] = useState('');
-  /** id of the custom frame waiting for delete confirmation */
-  const [confirm, setConfirm] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<Confirm>(null);
   const [pinStep, setPinStep] = useState<'enter' | 'set' | null>(null);
   const [notice, setNotice] = useState('');
+  const [tick, setTick] = useState(0);
   const [frames, setFrames] = useState<FrameEntry[]>([]);
   const [frameTick, setFrameTick] = useState(0);
   const [previewing, setPreviewing] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  // Operator walked away: close so the next visitor never reaches the operator settings.
+  // Operator walked away: close so the next visitor never sees stored photos.
   useIdleReset({ timeoutMs: 60000, warnMs: 10000, paused: confirm !== null || previewing, onReset: onClose });
+
+  useEffect(() => {
+    let active = true;
+    let urls: string[] = [];
+    listResults()
+      .then((list) => {
+        const entries = list.map((it) => ({ ...it, url: URL.createObjectURL(it.blob) }));
+        urls = entries.map((e) => e.url);
+        if (active) setItems(entries);
+        else urls.forEach((u) => URL.revokeObjectURL(u));
+      })
+      .catch(() => active && setError('Galeri tidak dapat dibuka di browser ini.'));
+    return () => {
+      active = false;
+      urls.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, [tick]);
 
   useEffect(() => {
     let active = true;
@@ -54,15 +82,28 @@ export const GalleryScreen: React.FC<{ onClose: () => void }> = ({ onClose }) =>
   };
 
   const runConfirm = async () => {
-    const id = confirm;
+    const c = confirm;
     setConfirm(null);
-    if (!id) return;
+    if (!c) return;
     try {
-      await deleteFrame(id);
-      setFrameTick((t) => t + 1);
+      if (c.kind === 'frame') {
+        await deleteFrame(c.id);
+        setFrameTick((t) => t + 1);
+        return;
+      }
+      if (c.kind === 'one') await deleteResult(c.id);
+      else await clearResults();
+      setTick((t) => t + 1);
     } catch {
-      setError('Gagal menghapus bingkai. Coba lagi.');
+      setError('Gagal menghapus foto. Coba lagi.');
     }
+  };
+
+  const download = (it: Entry) => {
+    const a = document.createElement('a');
+    a.href = it.url;
+    a.download = `ourshoots-${it.createdAt}.png`;
+    a.click();
   };
 
   return (
@@ -71,11 +112,19 @@ export const GalleryScreen: React.FC<{ onClose: () => void }> = ({ onClose }) =>
         <div className="gallery-head">
           <div>
             <h1>Panel Operator</h1>
-            <p className="gallery-count">Atur frame yang tampil ke pengunjung</p>
+            <p className="gallery-count">{items ? `${items.length} foto` : 'Memuat…'}</p>
           </div>
           <div className="gallery-toolbar">
             <button type="button" className="secondary" onClick={() => setPinStep('enter')}>
               Ganti PIN
+            </button>
+            <button
+              type="button"
+              className="danger"
+              disabled={!items?.length}
+              onClick={() => setConfirm({ kind: 'all' })}
+            >
+              Hapus semua
             </button>
             <button type="button" className="primary" onClick={onClose}>
               Tutup
@@ -84,10 +133,32 @@ export const GalleryScreen: React.FC<{ onClose: () => void }> = ({ onClose }) =>
         </div>
         <p className="privacy-note">
           <LockIcon size={15} />
-          <span>Foto pengunjung tidak disimpan di perangkat ini. Hasilnya hanya dibawa pulang oleh pengunjung.</span>
+          <span>
+            PIN hanya menyembunyikan galeri dari pengunjung. Foto tersimpan tanpa enkripsi di browser perangkat ini.
+          </span>
         </p>
         {notice && <p role="status">{notice}</p>}
         {error && <p role="alert">{error}</p>}
+        {items && items.length === 0 && <p className="gallery-empty">Belum ada foto tersimpan.</p>}
+        {items && items.length > 0 && (
+          <ul className="gallery-grid">
+            {items.map((it) => (
+              <li key={it.id} className="gallery-item" data-gallery-id={it.id}>
+                <img src={it.url} alt={`Hasil ${new Date(it.createdAt).toLocaleString('id-ID')}`} />
+                <small>{new Date(it.createdAt).toLocaleString('id-ID')}</small>
+                <div className="gallery-item-actions">
+                  <button type="button" className="secondary" onClick={() => download(it)}>
+                    <DownloadIcon size={16} />
+                    <span>Unduh</span>
+                  </button>
+                  <button type="button" className="danger" onClick={() => setConfirm({ kind: 'one', id: it.id })}>
+                    Hapus
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <div className="gallery-head frame-section">
           <h2>Bingkai</h2>
@@ -105,7 +176,7 @@ export const GalleryScreen: React.FC<{ onClose: () => void }> = ({ onClose }) =>
                   {f.name} · {f.holes.length} kotak
                 </small>
                 <div className="gallery-item-actions">
-                  <button type="button" className="danger" onClick={() => setConfirm(f.id)}>
+                  <button type="button" className="danger" onClick={() => setConfirm({ kind: 'frame', id: f.id })}>
                     Hapus
                   </button>
                 </div>
@@ -119,8 +190,14 @@ export const GalleryScreen: React.FC<{ onClose: () => void }> = ({ onClose }) =>
 
       <ConfirmDialog
         open={confirm !== null}
-        title="Hapus bingkai ini?"
-        description="Bingkai yang dihapus tidak bisa dikembalikan."
+        title={
+          confirm?.kind === 'all' ? 'Hapus semua foto?' : confirm?.kind === 'frame' ? 'Hapus bingkai ini?' : 'Hapus foto ini?'
+        }
+        description={
+          confirm?.kind === 'frame'
+            ? 'Bingkai yang dihapus tidak bisa dikembalikan.'
+            : 'Foto yang dihapus tidak bisa dikembalikan.'
+        }
         cancelLabel="Batal"
         confirmLabel="Hapus"
         onCancel={() => setConfirm(null)}

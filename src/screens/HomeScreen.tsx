@@ -76,7 +76,7 @@ export const HomeScreen: React.FC<Props> = ({
               </p>
               <p className="privacy">
                 <LockIcon size={14} />
-                <span>Foto tidak diunggah dan tidak disimpan di perangkat ini.</span>
+                <span>Foto hanya tersimpan di perangkat ini (tidak diunggah).</span>
               </p>
             </div>
           </div>
