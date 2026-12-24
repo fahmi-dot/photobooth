@@ -358,7 +358,7 @@ export const conceptStyles: StyleDef[] = [
       { word: 'DARI: KAMU   KE: AKU', font: 'Special Elite', look: 'flat', color: '#0F172A', outline: '#0F172A', at: 'foot', size: 0.036, dx: -0.1, dy: 0.0 },
       { word: 'GATE 07 · KURSI 2A · KELAS RINDU', font: 'Special Elite', look: 'flat', color: '#1D4ED8', outline: '#1D4ED8', at: 'foot', size: 0.024, dx: -0.1, dy: 0.07 },
     ] }),
-  artStyle({ id: 'majalah', label: 'Sampul Majalah', category: 'elegan', paper: '#BE123C', ink: '#FFFFFF', muted: '#FFE4E6', photoRadius: 0, footer: 0.16,
+  artStyle({ id: 'majalah', label: 'Sampul Majalah', category: 'vintage', paper: '#BE123C', ink: '#FFFFFF', muted: '#FFE4E6', photoRadius: 0, footer: 0.16,
     background: magazine,
     overlay: coverBarcode,
     art: [

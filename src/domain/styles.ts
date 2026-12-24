@@ -6,16 +6,15 @@ import type { PhotoLook } from './photoShapes';
 import { patternStyles } from './patterns';
 import { conceptStyles } from './conceptFrames';
 import { shapeStyles } from './shapeFrames';
-export type StyleCategory = 'klasik' | 'polos' | 'pola' | 'casual' | 'manis' | 'elegan' | 'vintage' | 'musiman';
+export type StyleCategory = 'klasik' | 'polos' | 'pola' | 'casual' | 'vintage' | 'bunga' | 'musiman';
 
 export const CATEGORIES: { id: StyleCategory; label: string }[] = [
   { id: 'klasik', label: 'Klasik' },
   { id: 'polos', label: 'Polos' },
   { id: 'pola', label: 'Pola' },
   { id: 'casual', label: 'Casual' },
-  { id: 'manis', label: 'Manis' },
-  { id: 'elegan', label: 'Elegan' },
   { id: 'vintage', label: 'Vintage' },
+  { id: 'bunga', label: 'Bunga' },
   { id: 'musiman', label: 'Musiman' },
 ];
 

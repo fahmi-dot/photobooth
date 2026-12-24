@@ -205,7 +205,7 @@ describe('UI screens', () => {
     expect(tabs).toEqual(['Gaya', 'Coret', 'Stiker', 'Teks']);
     const panel = el.querySelector('[role="tabpanel"]')!;
     const chips = Array.from(panel.querySelectorAll('[aria-label="Kategori gaya"] button')).map((b) => b.textContent?.trim());
-    expect(chips).toEqual(['Klasik', 'Polos', 'Pola', 'Casual', 'Manis', 'Elegan', 'Vintage', 'Musiman']);
+    expect(chips).toEqual(['Klasik', 'Polos', 'Pola', 'Casual', 'Vintage', 'Bunga', 'Musiman']);
     expect(panel.querySelectorAll('.style-choice')).toHaveLength(6);
     expect(el.textContent).not.toContain('Ketebalan border');
     expect(el.textContent).not.toContain('Motif latar');
@@ -214,15 +214,15 @@ describe('UI screens', () => {
   it('frames the operator switched off leave the picker; a hidden default moves to the first one on', async () => {
     const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
     const klasik = STYLES.filter((st) => st.category === 'klasik');
-    const elegan = STYLES.filter((st) => st.category === 'elegan');
+    const bunga = STYLES.filter((st) => st.category === 'bunga');
     setStyleShown(klasik[0].id, false);
-    for (const st of elegan) setStyleShown(st.id, false);
+    for (const st of bunga) setStyleShown(st.id, false);
     const dispatched: unknown[] = [];
     const s: SessionState = { ...initialState(), screen: 'preview', slots: [slot], edits: { ...initialState().edits, theme: klasik[0].id } };
     const el = mount(<PreviewEditScreen s={s} d={(a) => dispatched.push(a)} nav={() => {}} />);
     expect(dispatched).toContainEqual({ type: 'theme', value: klasik[1].id });
     const chips = Array.from(el.querySelectorAll('[aria-label="Kategori gaya"] button')).map((b) => b.textContent?.trim());
-    expect(chips).not.toContain('Elegan');
+    expect(chips).not.toContain('Bunga');
     localStorage.clear();
   });
 
