@@ -3,7 +3,9 @@ import { listCameras } from '../domain/camera';
 import type { Action } from '../domain/session';
 import type { SessionState } from '../domain/types';
 import { FrameShowcase } from '../components/FrameShowcase';
-import { HomeDecor } from '../components/HomeDecor';
+import { DecorShape, HomeDecor, type Kind } from '../components/HomeDecor';
+import { STICKERS } from '../domain/stickers';
+import { STYLES } from '../domain/styles';
 import { LdrArt, SingleArt, StripArt } from '../components/ModeArt';
 import {
   CameraIcon,
@@ -15,6 +17,13 @@ const MODES: { id: SessionState['mode']; title: string; sub: string; points: str
   { id: 'single', title: 'Foto tunggal', sub: '1 pose berbingkai', points: ['Cepat, sekali jepret', 'Pas untuk foto profil'], Art: SingleArt },
   { id: 'strip', title: 'Strip foto', sub: '3 atau 4 pose berurutan', points: ['Ala photobox', 'Strip atau kolase 2x2'], Art: StripArt },
   { id: 'ldr', title: 'Photobooth LDR', sub: 'Foto bareng jarak jauh', points: ['Video langsung berdua', 'Cukup bagikan kode room'], Art: LdrArt },
+];
+
+const FEATURES: { kind: Kind; color: string; title: string; sub: string }[] = [
+  { kind: 'spark', color: '#A3E635', title: `${STYLES.length} frame`, sub: 'Lucu, elegan & musiman' },
+  { kind: 'heart', color: '#F472B6', title: `${STICKERS.length} stiker & coretan`, sub: 'Tempel dan gambar bebas' },
+  { kind: 'smiley', color: '#FDE047', title: 'Caption & tanggal', sub: 'Tulis kenangan di strip' },
+  { kind: 'burst', color: '#7DD3FC', title: 'Langsung unduh', sub: 'Simpan hasil ke perangkat' },
 ];
 
 interface Props {
@@ -74,13 +83,6 @@ export const HomeScreen: React.FC<Props> = ({
 
           <FrameShowcase />
         </div>
-
-        {/* <div className="feature-pills" aria-label="Fitur studio">
-          <span className="feature-pill">12 Filter Warna</span>
-          <span className="feature-pill">9 Overlay Menimpa Foto</span>
-          <span className="feature-pill">Stiker Geser Bebas</span>
-          <span className="feature-pill">Mode LDR Real-Time</span>
-        </div> */}
 
         <fieldset className="group">
           <legend>Pilih mode sesi</legend>
@@ -168,6 +170,18 @@ export const HomeScreen: React.FC<Props> = ({
             </div>
           </fieldset>
         )}
+
+        <ul className="feature-row" aria-label="Fitur studio">
+          {FEATURES.map((f) => (
+            <li key={f.title} className="feature-item">
+              <DecorShape kind={f.kind} color={f.color} />
+              <span>
+                <strong>{f.title}</strong>
+                <small>{f.sub}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
 
         {!singleDeviceOnly && (
           <fieldset className="group">

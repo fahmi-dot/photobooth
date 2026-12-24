@@ -1,7 +1,7 @@
 /** Floating retro stickers in the empty side margins of Home (wide screens only, purely decorative). */
 const INK = '#161614';
 
-type Kind = 'heart' | 'spark' | 'smiley' | 'daisy' | 'burst' | 'star' | 'asterisk' | 'squiggle';
+export type Kind = 'heart' | 'spark' | 'smiley' | 'daisy' | 'burst' | 'star' | 'asterisk' | 'squiggle';
 
 function starPoints(n: number, inner: number) {
   return Array.from({ length: n * 2 }, (_, i) => {
@@ -108,5 +108,14 @@ export function HomeDecor() {
         </span>
       ))}
     </div>
+  );
+}
+
+/** One sticker shape as an inline icon. */
+export function DecorShape({ kind, color, size = 34 }: { kind: Kind; color: string; size?: number }) {
+  return (
+    <svg viewBox="-4 -4 112 112" width={size} height={size} aria-hidden="true" focusable="false">
+      <Body kind={kind} color={color} />
+    </svg>
   );
 }

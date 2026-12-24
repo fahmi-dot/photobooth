@@ -14,6 +14,8 @@ import { HomeScreen } from '../screens/HomeScreen';
 import { CaptureScreen } from '../screens/CaptureScreen';
 import { LdrScreen } from '../screens/LdrScreen';
 import { MirrorSwitch } from '../components/MirrorSwitch';
+import { STYLES } from '../domain/styles';
+import { STICKERS } from '../domain/stickers';
 import { PreviewEditScreen } from '../screens/PreviewEditScreen';
 import { ResultScreen } from '../screens/ResultScreen';
 
@@ -386,6 +388,12 @@ describe('UI screens', () => {
     const decor = el.querySelector('.home-decor');
     expect(decor?.getAttribute('aria-hidden')).toBe('true');
     expect(decor?.querySelectorAll('.decor-item').length).toBeGreaterThanOrEqual(10);
+  });
+
+  it('Home feature row counts frames and stickers from the real lists', () => {
+    const el = mount(<HomeScreen s={initialState()} d={() => {}} nav={() => {}} />);
+    const items = Array.from(el.querySelectorAll('.feature-row strong')).map((n) => n.textContent);
+    expect(items).toEqual([`${STYLES.length} frame`, `${STICKERS.length} stiker & coretan`, 'Caption & tanggal', 'Langsung unduh']);
   });
 
   it('Home has no fullscreen button', () => {
