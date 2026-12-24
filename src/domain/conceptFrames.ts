@@ -306,6 +306,56 @@ const libraryCard: Paint = (c, w, h) => {
   c.stroke();
 };
 
+const concert: Paint = (c, w, h) => {
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#1E0B3A');
+  g.addColorStop(0.6, '#4A0D5E');
+  g.addColorStop(1, '#2A0B3F');
+  c.fillStyle = g;
+  c.fillRect(0, 0, w, h);
+  const u = unit(w);
+  // stage beams from the top corners
+  for (const [x0, col] of [[0, 'rgba(244, 114, 182, 0.22)'], [w, 'rgba(56, 189, 248, 0.2)'], [w / 2, 'rgba(253, 224, 71, 0.14)']] as const) {
+    for (let i = 0; i < 3; i++) {
+      const a = Math.PI / 2 + (x0 === 0 ? -0.5 : x0 === w ? 0.5 : 0) + (i - 1) * 0.28;
+      const len = h * 1.1;
+      c.fillStyle = col;
+      c.beginPath();
+      c.moveTo(x0, -u * 0.02);
+      c.lineTo(x0 + Math.cos(a - 0.05) * len, Math.sin(a - 0.05) * len);
+      c.lineTo(x0 + Math.cos(a + 0.05) * len, Math.sin(a + 0.05) * len);
+      c.closePath();
+      c.fill();
+    }
+  }
+  const rnd = seeded(83);
+  for (let i = 0; i < (w * h) / 3000; i++) {
+    c.fillStyle = ['#F472B6', '#38BDF8', '#FDE047', '#A3E635'][i % 4];
+    c.globalAlpha = 0.5;
+    dot(c, rnd() * w, rnd() * h, rnd() * 2.2 + 0.6);
+  }
+  c.globalAlpha = 1;
+};
+
+const passport: Paint = (c, w, h) => {
+  fill(c, '#E7F2EA', w, h);
+  const u = unit(w);
+  c.strokeStyle = 'rgba(21, 128, 61, 0.16)';
+  c.lineWidth = 1.2;
+  for (let k = 0; k < h; k += u * 0.03) {
+    c.beginPath();
+    for (let x = 0; x <= w; x += 6) {
+      const y = k + Math.sin(x * 0.02 + k * 0.05) * u * 0.02 + Math.sin(x * 0.05) * u * 0.006;
+      if (x === 0) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    }
+    c.stroke();
+  }
+  c.fillStyle = '#14532D';
+  c.fillRect(0, 0, w, u * 0.012);
+  c.fillRect(0, h - u * 0.012, w, u * 0.012);
+};
+
 // ---------- overlays in the title band ----------
 
 const ticketStub =
@@ -368,6 +418,17 @@ const F_TICKET = 0.26;
 const F_RECEIPT = 0.4;
 const F_PASS = 0.3;
 const F_CARD = 0.34;
+const F_CONCERT = 0.26;
+
+const concertStub =
+  (footer: number): Paint =>
+  (c, w, h) => {
+    const u = unit(w);
+    perforation(c, w, bandTop(w, h, footer), 'rgba(253, 224, 71, 0.7)', '#1E0B3A', u);
+    c.fillStyle = '#FFFFFF';
+    c.fillRect(w - u * 0.27, h - u * 0.13, u * 0.2, u * 0.08);
+    barcode(c, w - u * 0.26, h - u * 0.12, u * 0.18, u * 0.06, '#1E0B3A');
+  };
 
 export const conceptStyles: StyleDef[] = [
   artStyle({ id: 'kenangan', label: 'Kenangan', category: 'vintage', paper: '#E3D5BA', ink: '#2B1D0E', muted: '#6B4A1E', photoRadius: 2, footer: 0.24,
@@ -447,7 +508,7 @@ export const conceptStyles: StyleDef[] = [
     art: [
       { src: 'butterfly-blue', at: 'tr', size: 0.18, dx: -0.03, dy: -0.03, rot: 12 },
       { shape: 'spark', color: '#FFFFFF', outline: '#7C3AED', at: 'l', y: 0.3, size: 0.1, dx: -0.02 },
-      { word: 'cyber\ncutie', font: 'Press Start 2P', look: 'sticker', color: '#F0ABFC', outline: '#581C87', at: 'r', y: 0.5, size: 0.07, dx: -0.02, rot: 8 },
+      { shape: 'heart', color: '#F0ABFC', outline: '#581C87', at: 'r', y: 0.5, size: 0.09, dx: -0.02, rot: 8 },
       { src: 'heart-cute', at: 'l', y: 0.68, size: 0.14, dx: -0.03, rot: -10 },
       { shape: 'star', color: '#E5E7EB', outline: '#6B21A8', at: 'r', y: 0.82, size: 0.09, dx: 0.0 },
       { word: 'Y2K BABY', font: 'Rubik Bubbles', look: 'retro', color: '#F0ABFC', outline: '#581C87', at: 'foot', size: 0.085 },
@@ -460,6 +521,25 @@ export const conceptStyles: StyleDef[] = [
       { word: 'PERPUSTAKAAN KENANGAN', font: 'Special Elite', look: 'flat', color: '#B91C1C', outline: '#B91C1C', at: 'foot', size: 0.034, dy: -0.12 },
       { word: 'Peminjam : kita berdua\nTanggal  : hari ini\nKembali  : selamanya', font: 'Special Elite', look: 'flat', color: '#1E3A8A', outline: '#1E3A8A', at: 'foot', size: 0.033, dy: 0.04 },
       { word: 'DIPINJAM', font: 'Rye', look: 'stamp', color: '#B91C1C', outline: '#B91C1C', at: 'r', y: 0.45, size: 0.05, dx: 0.02, rot: -14 },
+    ] }),
+  artStyle({ id: 'tiket-konser', label: 'Tiket Konser', category: 'casual', paper: '#2A0B3F', ink: '#FFFFFF', muted: '#FDE047', photoRadius: 8, footer: F_CONCERT,
+    background: concert,
+    overlay: concertStub(F_CONCERT),
+    art: [
+      { src: 'music-note', at: 'tl', size: 0.13, dx: 0.0, dy: 0.0, rot: -12 },
+      { shape: 'spark', color: '#FDE047', outline: '#1E0B3A', at: 'r', y: 0.34, size: 0.1, dx: -0.02 },
+      { shape: 'heart', color: '#F472B6', outline: '#1E0B3A', at: 'l', y: 0.62, size: 0.1, dx: -0.02, rot: -12 },
+      { word: 'LIVE TOUR', font: 'Monoton', look: 'masthead', color: '#F9A8D4', outline: '#F9A8D4', at: 'foot', size: 0.085, dx: -0.08, dy: -0.04 },
+      { word: 'KITA BERDUA · GATE B · ROW 2', font: 'Special Elite', look: 'flat', color: '#FDE047', outline: '#FDE047', at: 'foot', size: 0.03, dx: -0.08, dy: 0.07 },
+    ] }),
+  artStyle({ id: 'paspor', label: 'Paspor Rindu', category: 'casual', paper: '#E7F2EA', ink: '#14301F', muted: '#166534', photoRadius: 4, footer: 0.2,
+    background: passport,
+    art: [
+      { word: 'TIBA\n24 DES', font: 'Rye', look: 'stamp', color: '#7C3AED', outline: '#7C3AED', at: 'r', y: 0.3, size: 0.045, dx: 0.02, rot: -14 },
+      { word: 'BERANGKAT\nRINDU', font: 'Special Elite', look: 'stamp', color: '#15803D', outline: '#15803D', at: 'l', y: 0.58, size: 0.04, dx: 0.02, rot: 10 },
+      { word: 'PULANG\nKE KAMU', font: 'Rye', look: 'stamp', color: '#DC2626', outline: '#DC2626', at: 'r', y: 0.8, size: 0.04, dx: 0.03, rot: 8 },
+      { src: 'earth-smile', at: 'tl', size: 0.14, dx: 0.0, dy: 0.0 },
+      { word: 'PASPOR RINDU', font: 'Abril Fatface', look: 'flat', color: '#14532D', outline: '#14532D', at: 'foot', size: 0.065 },
     ] }),
 ];
 

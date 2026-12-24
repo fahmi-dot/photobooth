@@ -239,7 +239,7 @@ describe('UI screens', () => {
     expect(chip('Pola').getAttribute('aria-pressed')).toBe('true');
     expect(el.querySelectorAll('.style-choice')).toHaveLength(STYLES.filter((st) => st.category === 'pola').length);
     act(() => chip('Polos').click());
-    expect(el.querySelectorAll('.style-choice')).toHaveLength(10);
+    expect(el.querySelectorAll('.style-choice')).toHaveLength(STYLES.filter((st) => st.category === 'polos').length);
     const color = el.querySelector<HTMLInputElement>('input[type="color"][aria-label="Warna sendiri"]')!;
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
     act(() => {
@@ -379,7 +379,7 @@ describe('UI screens', () => {
   it('Home shows sample results drawn with real frames', () => {
     const el = mount(<HomeScreen s={initialState()} d={() => {}} nav={() => {}} />);
     const showcase = el.querySelector('.frame-showcase');
-    expect(showcase?.getAttribute('aria-label')).toBe('Contoh hasil: frame Good Vibes, Strawberry Milk, Komik');
+    expect(showcase?.getAttribute('aria-label')).toBe('Contoh hasil: frame Boarding Pass, Strawberry Milk, Komik');
     expect(showcase?.querySelectorAll('canvas')).toHaveLength(3);
   });
 

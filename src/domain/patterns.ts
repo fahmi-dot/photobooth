@@ -1,6 +1,6 @@
 /**
  * Pattern frames: full-bleed illustrated repeats (marble, cow print, 70s flowers, cats, bunnies, pixel
- * hearts...) drawn by code. The caption sits on a solid paper panel so it stays readable on a busy repeat.
+ * hearts...) drawn by code. The caption gets a halo in the paper color so it reads on a busy repeat.
  */
 import type { StyleDef } from './styles';
 import { TAU, bow, dot, fill, heart, seeded, star, unit, type Paint } from './paint';
@@ -21,28 +21,6 @@ function scatter(c: C, w: number, h: number, step: number, seed: number, motif: 
       c.restore();
     }
   }
-}
-
-/** Solid paper panel behind the caption area, so the caption meets AA whatever the repeat is. */
-function captionPanel(c: C, w: number, h: number, paper: string, edge: string) {
-  const u = unit(w);
-  const ph = u * 0.155;
-  const m = u * 0.035;
-  c.save();
-  c.shadowColor = 'rgba(0, 0, 0, 0.18)';
-  c.shadowBlur = u * 0.02;
-  c.fillStyle = paper;
-  c.beginPath();
-  c.roundRect(m, h - ph - u * 0.02, w - m * 2, ph, u * 0.03);
-  c.fill();
-  c.restore();
-  c.strokeStyle = edge;
-  c.lineWidth = Math.max(2, u * 0.005);
-  c.setLineDash([u * 0.018, u * 0.012]);
-  c.beginPath();
-  c.roundRect(m + u * 0.012, h - ph - u * 0.008, w - m * 2 - u * 0.024, ph - u * 0.024, u * 0.022);
-  c.stroke();
-  c.setLineDash([]);
 }
 
 /**
@@ -522,36 +500,35 @@ const strawberries: Paint = (c, w, h) => {
 
 // ---------- styles ----------
 
-type PatternSpec = { id: string; label: string; paper: string; ink: string; muted: string; edge: string; paint: Paint; photoRadius?: number };
+/** paper is the caption halo color; ink and muted meet AA on it */
+type PatternSpec = { id: string; label: string; paper: string; ink: string; muted: string; paint: Paint; photoRadius?: number };
 
-const pattern = ({ paint, edge, photoRadius = 8, ...s }: PatternSpec): StyleDef => ({
+const pattern = ({ paint, photoRadius = 8, ...s }: PatternSpec): StyleDef => ({
   ...s,
   category: 'pola',
   photoRadius,
-  background: (c, w, h) => {
-    paint(c, w, h);
-    captionPanel(c, w, h, s.paper, edge);
-  },
+  captionHalo: s.paper,
+  background: paint,
   decorate: () => {},
 });
 
 export const patternStyles: StyleDef[] = [
-  pattern({ id: 'marmer-jeruk', label: 'Marmer Jeruk', paper: '#FFF7ED', ink: '#431407', muted: '#9A3412', edge: '#FDBA74', paint: marble('#FFF7ED', '#EA580C', '#FDBA74') }),
-  pattern({ id: 'marmer-pink', label: 'Marmer Pink', paper: '#FFF1F5', ink: '#4A1020', muted: '#9D174D', edge: '#F9A8D4', paint: marble('#FFF1F5', '#DB2777', '#F9A8D4') }),
-  pattern({ id: 'cairan-pelangi', label: 'Cairan Pelangi', paper: '#FFFFFF', ink: '#2E1065', muted: '#6D28D9', edge: '#C084FC', paint: liquid }),
-  pattern({ id: 'sapi', label: 'Motif Sapi', paper: '#FFFFFF', ink: '#111111', muted: '#555555', edge: '#111111', paint: cowPrint, photoRadius: 4 }),
-  pattern({ id: 'groovy-70', label: 'Groovy 70-an', paper: '#FFF1DC', ink: '#431407', muted: '#9A3412', edge: '#F97316', paint: groovy }),
-  pattern({ id: 'daisy-senyum', label: 'Daisy Senyum', paper: '#FFFFFF', ink: '#3B2A14', muted: '#92400E', edge: '#FDE047', paint: smileyDaisies }),
-  pattern({ id: 'pixel-love', label: 'Pixel Love', paper: '#FFFFFF', ink: '#2E1065', muted: '#6D28D9', edge: '#1F1B16', paint: pixelLove, photoRadius: 0 }),
-  pattern({ id: 'kotak-hati', label: 'Kotak Hati', paper: '#FFFFFF', ink: '#450A0A', muted: '#B91C1C', edge: '#DC2626', paint: checkerHearts('#FFFFFF', '#DC2626', '#DC2626'), photoRadius: 0 }),
-  pattern({ id: 'kotak-bintang', label: 'Kotak Bintang', paper: '#FFFFFF', ink: '#172554', muted: '#1D4ED8', edge: '#3B82F6', paint: checkerStars, photoRadius: 0 }),
-  pattern({ id: 'gingham-pink', label: 'Gingham Pita', paper: '#FFFFFF', ink: '#4A1020', muted: '#9D174D', edge: '#F472B6', paint: ginghamBows }),
-  pattern({ id: 'pita-biru', label: 'Pita Biru', paper: '#FFFFFF', ink: '#172554', muted: '#1D4ED8', edge: '#93C5FD', paint: blueBows }),
-  pattern({ id: 'hearts-rose', label: 'Hujan Hati', paper: '#FFFFFF', ink: '#4A1020', muted: '#9F1239', edge: '#FDA4AF', paint: tinyHearts }),
-  pattern({ id: 'kucing', label: 'Kucing Lucu', paper: '#FFFFFF', ink: '#1F1B16', muted: '#9D174D', edge: '#1F1B16', paint: cats }),
-  pattern({ id: 'kelinci', label: 'Kelinci', paper: '#FFFFFF', ink: '#4A1020', muted: '#9D174D', edge: '#EC4899', paint: bunnies }),
-  pattern({ id: 'kodok', label: 'Kodok', paper: '#FFFFFF', ink: '#14301F', muted: '#166534', edge: '#65A30D', paint: frogs }),
-  pattern({ id: 'ombak-pastel', label: 'Ombak Pastel', paper: '#FFFFFF', ink: '#2E1A4F', muted: '#6D28D9', edge: '#C4B5FD', paint: wavyStripes }),
-  pattern({ id: 'galaksi', label: 'Galaksi', paper: '#1E1B4B', ink: '#FFFFFF', muted: '#F9A8D4', edge: '#A78BFA', paint: galaxy }),
-  pattern({ id: 'stroberi', label: 'Stroberi', paper: '#FFFFFF', ink: '#450A0A', muted: '#B91C1C', edge: '#F87171', paint: strawberries }),
+  pattern({ id: 'marmer-jeruk', label: 'Marmer Jeruk', paper: '#FFF7ED', ink: '#431407', muted: '#9A3412', paint: marble('#FFF7ED', '#EA580C', '#FDBA74') }),
+  pattern({ id: 'marmer-pink', label: 'Marmer Pink', paper: '#FFF1F5', ink: '#4A1020', muted: '#9D174D', paint: marble('#FFF1F5', '#DB2777', '#F9A8D4') }),
+  pattern({ id: 'cairan-pelangi', label: 'Cairan Pelangi', paper: '#FFFFFF', ink: '#2E1065', muted: '#6D28D9', paint: liquid }),
+  pattern({ id: 'sapi', label: 'Motif Sapi', paper: '#FFFFFF', ink: '#111111', muted: '#555555', paint: cowPrint, photoRadius: 4 }),
+  pattern({ id: 'groovy-70', label: 'Groovy 70-an', paper: '#FFF1DC', ink: '#431407', muted: '#9A3412', paint: groovy }),
+  pattern({ id: 'daisy-senyum', label: 'Daisy Senyum', paper: '#FFFFFF', ink: '#3B2A14', muted: '#92400E', paint: smileyDaisies }),
+  pattern({ id: 'pixel-love', label: 'Pixel Love', paper: '#FFFFFF', ink: '#2E1065', muted: '#6D28D9', paint: pixelLove, photoRadius: 0 }),
+  pattern({ id: 'kotak-hati', label: 'Kotak Hati', paper: '#FFFFFF', ink: '#450A0A', muted: '#B91C1C', paint: checkerHearts('#FFFFFF', '#DC2626', '#DC2626'), photoRadius: 0 }),
+  pattern({ id: 'kotak-bintang', label: 'Kotak Bintang', paper: '#FFFFFF', ink: '#172554', muted: '#1D4ED8', paint: checkerStars, photoRadius: 0 }),
+  pattern({ id: 'gingham-pink', label: 'Gingham Pita', paper: '#FFFFFF', ink: '#4A1020', muted: '#9D174D', paint: ginghamBows }),
+  pattern({ id: 'pita-biru', label: 'Pita Biru', paper: '#FFFFFF', ink: '#172554', muted: '#1D4ED8', paint: blueBows }),
+  pattern({ id: 'hearts-rose', label: 'Hujan Hati', paper: '#FFFFFF', ink: '#4A1020', muted: '#9F1239', paint: tinyHearts }),
+  pattern({ id: 'kucing', label: 'Kucing Lucu', paper: '#FFFFFF', ink: '#1F1B16', muted: '#9D174D', paint: cats }),
+  pattern({ id: 'kelinci', label: 'Kelinci', paper: '#FFFFFF', ink: '#4A1020', muted: '#9D174D', paint: bunnies }),
+  pattern({ id: 'kodok', label: 'Kodok', paper: '#FFFFFF', ink: '#14301F', muted: '#166534', paint: frogs }),
+  pattern({ id: 'ombak-pastel', label: 'Ombak Pastel', paper: '#FFFFFF', ink: '#2E1A4F', muted: '#6D28D9', paint: wavyStripes }),
+  pattern({ id: 'galaksi', label: 'Galaksi', paper: '#1E1B4B', ink: '#FFFFFF', muted: '#F9A8D4', paint: galaxy }),
+  pattern({ id: 'stroberi', label: 'Stroberi', paper: '#FFFFFF', ink: '#450A0A', muted: '#B91C1C', paint: strawberries }),
 ];

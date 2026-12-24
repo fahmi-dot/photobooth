@@ -155,15 +155,26 @@ export function drawOverlay(
   const maxTextWidth = Math.max(120, r.width - 48);
   const mid = r.y + r.height / 2;
 
+  const halo = (text: string, y: number, width: number) => {
+    if (!meta.captionHalo) return;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = width;
+    ctx.strokeStyle = meta.captionHalo;
+    ctx.strokeText(text, centerX, y, maxTextWidth);
+  };
   if (cleanText) {
-    ctx.fillStyle = meta.ink;
+    const y = hasDate ? mid - 14 : mid;
     ctx.font = `${f.weight} ${f.size}px ${f.family}`;
-    ctx.fillText(cleanText, centerX, hasDate ? mid - 14 : mid, maxTextWidth);
+    halo(cleanText, y, 8);
+    ctx.fillStyle = meta.ink;
+    ctx.fillText(cleanText, centerX, y, maxTextWidth);
   }
   if (hasDate) {
-    ctx.fillStyle = meta.muted;
+    const y = cleanText ? mid + 18 : mid;
     ctx.font = `600 ${cleanText ? 17 : 20}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText(e.dateText, centerX, cleanText ? mid + 18 : mid, maxTextWidth);
+    halo(e.dateText, y, 6);
+    ctx.fillStyle = meta.muted;
+    ctx.fillText(e.dateText, centerX, y, maxTextWidth);
   }
   ctx.restore();
 }
@@ -176,12 +187,22 @@ function drawRoundedFrame(
   w: number,
   h: number,
   radius: number,
+  border?: [string, number],
 ) {
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.clip();
   ctx.drawImage(frame, x, y);
+  ctx.restore();
+  if (!border) return;
+  const bw = Math.max(2, border[1] * 720);
+  ctx.save();
+  ctx.strokeStyle = border[0];
+  ctx.lineWidth = bw;
+  ctx.beginPath();
+  ctx.roundRect(x - bw / 2, y - bw / 2, w + bw, h + bw, radius);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -245,12 +266,12 @@ export async function renderPhoto(
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('render');
 
-  const radius = getStyle(theme).photoRadius;
+  const { photoRadius: radius, photoBorder: border } = getStyle(theme);
   await Promise.all([loadCaptionFont(e.fontStyle), loadStyleArt(theme)]);
   drawBackground(ctx, theme, totalW, totalH);
 
   const frame = await renderFilteredFrame(slot, photoW, photoH, e.filter);
-  drawRoundedFrame(ctx, frame, pad, pad, photoW, photoH, radius);
+  drawRoundedFrame(ctx, frame, pad, pad, photoW, photoH, radius, border);
 
   drawTheme(ctx, theme, totalW, totalH);
 
@@ -314,14 +335,14 @@ export async function renderStrip(
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('render');
 
-  const radius = getStyle(theme).photoRadius;
+  const { photoRadius: radius, photoBorder: border } = getStyle(theme);
   await Promise.all([loadCaptionFont(e.fontStyle), loadStyleArt(theme)]);
   drawBackground(ctx, theme, totalW, totalH);
 
   for (let i = 0; i < slots.length; i++) {
     const { x, y } = cells[i];
     const frame = await renderFilteredFrame(slots[i], photoW, photoH, e.filter);
-    drawRoundedFrame(ctx, frame, x, y, photoW, photoH, radius);
+    drawRoundedFrame(ctx, frame, x, y, photoW, photoH, radius, border);
   }
 
   drawTheme(ctx, theme, totalW, totalH);
@@ -366,7 +387,7 @@ export async function renderLdrStrip(
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('render');
 
-  const radius = getStyle(theme).photoRadius;
+  const { photoRadius: radius, photoBorder: border } = getStyle(theme);
   await Promise.all([loadCaptionFont(e.fontStyle), loadStyleArt(theme)]);
   drawBackground(ctx, theme, totalW, totalH);
 
@@ -376,7 +397,7 @@ export async function renderLdrStrip(
       renderFilteredFrame(mine[i], photoW, photoH, e.filter),
       renderFilteredFrame(theirs[i], photoW, photoH, e.filter),
     ]);
-    drawRoundedFrame(ctx, leftFrame, pad, y, photoW, photoH, radius);
+    drawRoundedFrame(ctx, leftFrame, pad, y, photoW, photoH, radius, border);
     drawRoundedFrame(
       ctx,
       rightFrame,
@@ -385,6 +406,7 @@ export async function renderLdrStrip(
       photoW,
       photoH,
       radius,
+      border,
     );
   }
 

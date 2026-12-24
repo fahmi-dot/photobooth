@@ -125,36 +125,6 @@
   "author": "Sir13",
   "license": "Pixabay Content License"
  },
- "kitty": {
-  "pixabay_id": 5395394,
-  "page": "https://pixabay.com/illustrations/kawaii-cat-little-cat-happy-tamed-5395394/",
-  "author": "Edurs34",
-  "license": "Pixabay Content License"
- },
- "kitty-unicorn": {
-  "pixabay_id": 5441323,
-  "page": "https://pixabay.com/illustrations/cat-feline-kitten-kawaii-cartoon-5441323/",
-  "author": "Edurs34",
-  "license": "Pixabay Content License"
- },
- "stars-moon": {
-  "pixabay_id": 7475340,
-  "page": "https://pixabay.com/illustrations/star-moon-cute-doodle-cartoon-7475340/",
-  "author": "pastelila_id",
-  "license": "Pixabay Content License"
- },
- "sun-cute": {
-  "pixabay_id": 1801284,
-  "page": "https://pixabay.com/vectors/sunflower-smiley-face-emoji-1801284/",
-  "author": "GDJ",
-  "license": "Pixabay Content License"
- },
- "bird-robin": {
-  "pixabay_id": 10075537,
-  "page": "https://pixabay.com/vectors/robin-bird-songbird-wildlife-10075537/",
-  "author": "CreativeCanvasDesign",
-  "license": "Pixabay Content License"
- },
  "bear-cake": {
   "pixabay_id": 6479309,
   "page": "https://pixabay.com/illustrations/bear-cake-birthday-teddy-bear-pie-6479309/",
@@ -275,12 +245,6 @@
   "author": "Buntysmum",
   "license": "Pixabay Content License"
  },
- "duck": {
-  "pixabay_id": 1292930,
-  "page": "https://pixabay.com/vectors/animal-duck-lake-nature-1292930/",
-  "author": "OpenClipart-Vectors",
-  "license": "Pixabay Content License"
- },
  "frog": {
   "pixabay_id": 48234,
   "page": "https://pixabay.com/vectors/frog-green-animal-amphibian-48234/",
@@ -299,22 +263,10 @@
   "author": "OpenClipart-Vectors",
   "license": "Pixabay Content License"
  },
- "smiley-flower": {
-  "pixabay_id": 1801284,
-  "page": "https://pixabay.com/vectors/sunflower-smiley-face-emoji-1801284/",
-  "author": "GDJ",
-  "license": "Pixabay Content License"
- },
  "lollipops": {
   "pixabay_id": 161512,
   "page": "https://pixabay.com/vectors/lollipop-sweets-colorful-sugar-161512/",
   "author": "OpenClipart-Vectors",
-  "license": "Pixabay Content License"
- },
- "dino-music": {
-  "pixabay_id": 10622812,
-  "page": "https://pixabay.com/vectors/dinosaur-headphones-music-cartoon-10622812/",
-  "author": "aA-gRaPhIcS",
   "license": "Pixabay Content License"
  },
  "earth-smile": {
@@ -407,12 +359,6 @@
   "author": "aA-gRaPhIcS",
   "license": "Pixabay Content License"
  },
- "bee": {
-  "pixabay_id": 5917610,
-  "page": "https://pixabay.com/vectors/bee-honeycomb-cartoon-insect-5917610/",
-  "author": "souandresantana",
-  "license": "Pixabay Content License"
- },
  "avocado": {
   "pixabay_id": 4846143,
   "page": "https://pixabay.com/vectors/avocado-cute-kawaii-food-diet-4846143/",
@@ -435,12 +381,6 @@
   "pixabay_id": 4340820,
   "page": "https://pixabay.com/vectors/summer-pineapple-yellow-sea-4340820/",
   "author": "tienhoang1199",
-  "license": "Pixabay Content License"
- },
- "grass": {
-  "pixabay_id": 2029768,
-  "page": "https://pixabay.com/vectors/grass-background-border-green-grass-2029768/",
-  "author": "OpenClipart-Vectors",
   "license": "Pixabay Content License"
  },
  "bunny-cool": {

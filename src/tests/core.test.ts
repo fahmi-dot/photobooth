@@ -532,7 +532,25 @@ describe('frame engine', () => {
   });
 
   it('removed frames fall back to the default style', () => {
-    for (const id of ['natal', 'lebaran', 'valentine', 'polaroid', 'love-corners', 'polka-mint']) expect(getStyle(id).id).toBe('seoul');
+    for (const id of ['natal', 'lebaran', 'valentine', 'polaroid', 'love-corners', 'polka-mint', 'good-vibes', 'kawaii-day', 'solid-blush', 'solid-sand'])
+      expect(getStyle(id).id).toBe('seoul');
+  });
+
+  it('a lone word becomes the title in the band under the caption; several words stay put', () => {
+    const one = artStyle({ id: 't1', label: 'T', category: 'casual', paper: '#FFFFFF', ink: '#000000', muted: '#333333', background: () => {},
+      art: [{ word: 'Best\nDay!', font: 'Lobster', color: '#000000', outline: '#000000', at: 'br', size: 0.1, dx: 0.02, dy: 0.1, rot: -8 }] });
+    expect(one.footer).toBeGreaterThan(0);
+    expect(one.art?.[0]).toMatchObject({ at: 'foot', word: 'Best Day!', dx: 0, dy: 0 });
+    const many = artStyle({ id: 't2', label: 'T', category: 'casual', paper: '#FFFFFF', ink: '#000000', muted: '#333333', background: () => {},
+      art: [
+        { word: 'HAHA', font: 'Bungee', color: '#000000', outline: '#000000', at: 'r', size: 0.1 },
+        { word: 'OMG', font: 'Bungee', color: '#000000', outline: '#000000', at: 'l', size: 0.1 },
+      ] });
+    expect(many.art?.map((a) => a.at)).toEqual(['r', 'l']);
+  });
+
+  it('pattern frames have no caption panel: the caption gets a halo instead', () => {
+    for (const st of STYLES.filter((s) => s.category === 'pola')) expect(st.captionHalo, st.id).toBe(st.paper);
   });
 });
 

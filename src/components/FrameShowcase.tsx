@@ -7,14 +7,14 @@ import { seeded } from '../domain/paint';
 /** Real frames from the style registry, shown with cartoon "photos" so Home shows what a result looks like. */
 const SETS: Array<Array<{ id: string; caption: string }>> = [
   [
-    { id: 'good-vibes', caption: 'weekend mood' },
+    { id: 'boarding-pass', caption: 'weekend mood' },
     { id: 'strawberry-milk', caption: 'bestie day' },
     { id: 'komik', caption: 'haha!' },
   ],
   [
-    { id: 'sakura', caption: 'spring with you' },
+    { id: 'kenangan', caption: 'spring with you' },
     { id: 'best-day', caption: 'kita!' },
-    { id: 'sunny-day', caption: 'jalan-jalan' },
+    { id: 'struk', caption: 'jalan-jalan' },
   ],
   [
     { id: 'love-bear', caption: 'love you' },

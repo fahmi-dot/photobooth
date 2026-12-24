@@ -35,6 +35,10 @@ export type StyleDef = {
   art?: ArtSpot[];
   /** extra title band below the caption, as a fraction of the ornament unit (see footerExtra) */
   footer?: number;
+  /** caption gets a halo in this color so it reads on a busy background */
+  captionHalo?: string;
+  /** solid outline around every photo, as [color, width as a fraction of the ornament unit] */
+  photoBorder?: [string, number];
 };
 
 /** Height in px of a style's title band for a canvas of width w. */
@@ -238,14 +242,10 @@ type Spec = Omit<StyleDef, 'background' | 'decorate' | 'photoRadius'> & {
 const def = (s: Spec): StyleDef => ({ photoRadius: 0, decorate: () => {}, ...s });
 
 const POLOS: Array<[string, string, string]> = [
-  ['blush', 'Blush', '#FCE4EC'],
-  ['lavender', 'Lavender', '#EDE7F6'],
   ['sky', 'Langit', '#E3F2FD'],
   ['mint', 'Mint', '#E8F5E9'],
   ['butter', 'Butter', '#FFF8E1'],
-  ['peach', 'Peach', '#FFE9D6'],
   ['cream', 'Krem', '#F5EFE6'],
-  ['sand', 'Pasir', '#E9DCC9'],
   ['navy', 'Navy', '#1E2A44'],
   ['black', 'Hitam', '#111111'],
 ];

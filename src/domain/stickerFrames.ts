@@ -605,7 +605,18 @@ export type ArtSpec = Omit<StyleDef, 'decorate' | 'photoRadius' | 'art'> & {
   cover?: Paint;
 };
 
-export const artStyle = ({ overlay, cover, ...s }: ArtSpec): StyleDef => ({
+/** One word of art reads as the strip's title: it moves to a band below the caption. Several words stay put. */
+function titleAtFoot(s: Omit<ArtSpec, 'overlay' | 'cover'>): Omit<ArtSpec, 'overlay' | 'cover'> {
+  const words = s.art.filter((a): a is WordSpot => 'word' in a && a.word.trim() !== '');
+  if (words.length !== 1 || words[0].at === 'foot') return s;
+  const only = words[0];
+  const title: WordSpot = { ...only, at: 'foot', word: only.word.replace(/\n/g, ' '), dx: 0, dy: 0, y: undefined, rot: Math.max(-4, Math.min(4, only.rot ?? 0)), under: false };
+  return { ...s, footer: s.footer ?? Math.round((only.size * WORD_GROW + 0.08) * 100) / 100, art: s.art.map((a) => (a === only ? title : a)) };
+}
+
+export const artStyle = ({ overlay, cover, ...spec }: ArtSpec): StyleDef => {
+  const s = titleAtFoot(spec);
+  return {
   photoRadius: 10,
   ...s,
   background: (c, w, h) => {
@@ -617,22 +628,13 @@ export const artStyle = ({ overlay, cover, ...s }: ArtSpec): StyleDef => ({
     drawSpots(c, s.art, w, h, s.footer);
     overlay?.(c, w, h);
   },
-});
+  };
+};
 
 export const INK = '#1F1B16';
 
 export const stickerStyles: StyleDef[] = [
   // ---------- Casual ----------
-  artStyle({ id: 'good-vibes', label: 'Good Vibes', category: 'casual', paper: '#FEF3C7', ink: '#3A1E05', muted: '#9A3412', photoRadius: 12,
-    background: bands(['#F59E0B', '#FB923C', '#F9A8D4', '#FEF3C7'], 14),
-    art: [
-      { shape: 'heart', color: '#F472B6', at: 'tl', size: 0.17, dx: 0.0, dy: 0.0, rot: -14 },
-      { shape: 'spark', color: '#F97316', at: 'tr', size: 0.13, dx: 0.01, dy: 0.01 },
-      { src: 'smiley-flower', at: 'l', y: 0.36, size: 0.17, dx: -0.04 },
-      { word: 'GOOD\nVIBES', font: 'Bagel Fat One', look: 'retro', color: '#FB923C', outline: '#7C2D12', at: 'r', y: 0.62, size: 0.11, dx: -0.02, rot: -9 },
-      { shape: 'daisy', color: '#FDE047', at: 'l', y: 0.8, size: 0.15, dx: -0.03 },
-      { src: 'sun-cool', at: 'br', size: 0.2, dx: -0.03, dy: 0.06 },
-    ] }),
   artStyle({ id: 'best-day', label: 'Best Day', category: 'casual', paper: '#7F1D1D', ink: '#FFFFFF', muted: '#FECACA', photoRadius: 6,
     background: rays('#7F1D1D', '#991B1B'),
     art: [
@@ -642,22 +644,13 @@ export const stickerStyles: StyleDef[] = [
       { word: 'Best\nDay!', font: 'Lobster', look: 'retro', color: '#FCA5A5', outline: '#450A0A', at: 'br', size: 0.1, dx: 0.02, dy: 0.1, rot: -8 },
       { shape: 'spark', color: '#FDE68A', outline: '#FFF7ED', at: 'r', y: 0.47, size: 0.1, dx: 0.0 },
     ] }),
-  artStyle({ id: 'hello-purple', label: 'Hello!', category: 'casual', paper: '#1E1B4B', ink: '#FFFFFF', muted: '#C4B5FD', photoRadius: 8,
-    background: plain('#1E1B4B'),
-    art: [
-      { shape: 'asterisk', color: '#A78BFA', outline: '#0F0B2E', at: 'tl', size: 0.2, dx: -0.04, dy: -0.04 },
-      { shape: 'spark', color: '#C4B5FD', outline: '#0F0B2E', at: 'l', y: 0.48, size: 0.16, dx: -0.05 },
-      { src: 'music-note', at: 'r', y: 0.3, size: 0.12, dx: -0.02, rot: 12 },
-      { src: 'dino-music', at: 'r', y: 0.72, size: 0.24, dx: -0.06 },
-      { word: 'hello!', font: 'Rubik Bubbles', color: '#F9A8D4', outline: '#0F0B2E', at: 'bl', size: 0.11, dx: 0.0, dy: 0.08, rot: -6 },
-    ] }),
-  artStyle({ id: 'komik', label: 'Komik', category: 'casual', paper: '#FEF9C3', ink: '#1F1B16', muted: '#854D0E', photoRadius: 0,
+  artStyle({ id: 'komik', label: 'Komik', category: 'casual', paper: '#FEF9C3', ink: '#1F1B16', muted: '#854D0E', photoRadius: 0, footer: 0.2, photoBorder: [INK, 0.012],
     background: halftone('#FEF9C3', '#FACC15'),
     art: [
       { shape: 'burst', color: '#FDE047', at: 'tl', size: 0.2, dx: -0.03, dy: -0.03 },
       { word: 'HAHA', font: 'Bagel Fat One', color: '#FDE047', outline: INK, at: 'r', y: 0.24, size: 0.09, dx: -0.03, rot: 10 },
       { word: 'OMG!', font: 'Bungee', color: '#FDE047', outline: INK, at: 'l', y: 0.48, size: 0.1, dx: -0.03, rot: -12 },
-      { word: 'BOOM!', font: 'Bagel Fat One', color: '#FACC15', outline: INK, at: 'br', size: 0.13, dx: -0.02, dy: 0.07, rot: -6 },
+      { word: 'BOOM!', font: 'Bagel Fat One', look: 'retro', color: '#FACC15', outline: INK, at: 'foot', size: 0.1, rot: -3 },
       { shape: 'burst', color: '#F97316', at: 'r', y: 0.7, size: 0.12, dx: -0.04 },
     ] }),
   artStyle({ id: 'bestie', label: 'Bestie', category: 'casual', paper: '#FEF3C7', ink: '#3A1E05', muted: '#B45309',
@@ -669,16 +662,6 @@ export const stickerStyles: StyleDef[] = [
       { src: 'snail', at: 'r', y: 0.7, size: 0.18, dx: -0.04 },
       { src: 'bunny-cool', at: 'bl', size: 0.2, dx: -0.03, dy: 0.02 },
       { word: 'BESTIE', font: 'Bungee', look: 'retro', color: '#F97316', outline: '#7C2D12', at: 'br', size: 0.09, dx: 0.03, dy: 0.09, rot: -4 },
-    ] }),
-  artStyle({ id: 'sunny-day', label: 'Hari Cerah', category: 'casual', paper: '#E0F2FE', ink: '#0C2A44', muted: '#1E4E8C',
-    background: skyGrass('#BAE6FD', '#F0F9FF', '#4ADE80', '#86EFAC'),
-    art: [
-      { src: 'sun-cute', at: 'tr', size: 0.22, dx: -0.04, dy: -0.04 },
-      { src: 'bird-robin', at: 'l', y: 0.3, size: 0.17, dx: -0.04 },
-      { src: 'bee', at: 'r', y: 0.52, size: 0.15, dx: -0.03 },
-      { src: 'grass', at: 'b', size: 1.02, dy: -0.02, plain: true, rot: 0 },
-      { src: 'duck', at: 'br', size: 0.2, dx: 0.0, dy: 0.02 },
-      { shape: 'daisy', color: '#FDE047', at: 'bl', size: 0.14, dx: 0.02, dy: 0.03 },
     ] }),
   artStyle({ id: 'catatan', label: 'Catatan', category: 'casual', paper: '#FFFFFF', ink: '#1F2937', muted: '#4338CA', photoRadius: 4,
     background: notebook('#FFFFFF', '#DBEAFE', '#9CA3AF'),
@@ -716,15 +699,6 @@ export const stickerStyles: StyleDef[] = [
       { shape: 'spark', color: '#FDE047', at: 'r', y: 0.6, size: 0.12, dx: -0.02 },
       { word: 'woof!', font: 'Rampart One', color: '#FDBA74', outline: '#7C2D12', at: 'br', size: 0.11, dx: 0.02, dy: 0.08, rot: -8 },
     ] }),
-  artStyle({ id: 'kawaii-day', label: 'Kawaii Day', category: 'casual', paper: '#EEE8FF', ink: '#2E1A4F', muted: '#5B3FC4',
-    background: (c, w, h) => checker(c, w, h, '#EEE8FF', '#E2D9FF', 36),
-    art: [
-      { src: 'rainbow', at: 't', size: 0.42, dy: -0.02, rot: 0 },
-      { src: 'kitty-unicorn', at: 'r', y: 0.4, size: 0.2, dx: -0.05 },
-      { shape: 'spark', color: '#F9A8D4', at: 'l', y: 0.55, size: 0.12, dx: -0.02 },
-      { src: 'kitty', at: 'bl', size: 0.26, dx: -0.03, dy: 0.01 },
-      { word: 'kawaii', font: 'Rubik Bubbles', color: '#F9A8D4', outline: '#6D28D9', at: 'br', size: 0.1, dx: 0.03, dy: 0.09, rot: -6 },
-    ] }),
   artStyle({ id: 'strawberry-milk', label: 'Strawberry Milk', category: 'casual', paper: '#FFE4EC', ink: '#3A1F2B', muted: '#8A2D52',
     background: (c, w, h) => gingham(c, w, h, '#FFF1F5', 'rgba(244, 114, 182, 0.28)'),
     art: [
@@ -734,23 +708,6 @@ export const stickerStyles: StyleDef[] = [
       { src: 'bear-cake', at: 'bl', size: 0.27, dx: -0.03, dy: 0.0 },
       { word: 'sweet!', font: 'Pacifico', color: '#FB7185', outline: '#831843', at: 'br', size: 0.1, dx: 0.02, dy: 0.09, rot: -8 },
     ] }),
-  artStyle({ id: 'starry-night', label: 'Malam Bintang', category: 'casual', paper: '#1B2545', ink: '#FFFFFF', muted: '#FDE68A',
-    background: nightSky('#1B2545', 'rgba(253, 230, 138, 0.8)'),
-    art: [
-      { src: 'stars-moon', at: 'tr', size: 0.3, dx: -0.05, dy: -0.04 },
-      { shape: 'star', color: '#FDE047', outline: '#0B1229', at: 'l', y: 0.45, size: 0.13, dx: -0.03 },
-      { shape: 'spark', color: '#C4B5FD', outline: '#0B1229', at: 'r', y: 0.66, size: 0.11, dx: -0.02 },
-      { word: 'good\nnight', font: 'Pacifico', color: '#FDE68A', outline: '#0B1229', at: 'bl', size: 0.1, dx: 0.02, dy: 0.08, rot: -6 },
-    ] }),
-  artStyle({ id: 'jalan-jalan', label: 'Jalan-jalan', category: 'casual', paper: '#E0F2FE', ink: '#0C2A44', muted: '#1E4E8C',
-    background: (c, w, h) => diagonalStripes(c, w, h, '#E0F2FE', 'rgba(56, 189, 248, 0.18)'),
-    art: [
-      { src: 'earth-smile', at: 'tl', size: 0.2, dx: -0.03, dy: -0.03 },
-      { src: 'retro-cam', at: 'r', y: 0.36, size: 0.2, dx: -0.05 },
-      { src: 'pineapple', at: 'l', y: 0.62, size: 0.15, dx: -0.03 },
-      { word: 'trip!', font: 'Lobster', look: 'retro', color: '#38BDF8', outline: '#0C4A6E', at: 'br', size: 0.11, dx: 0.02, dy: 0.08, rot: -7 },
-    ] }),
-
   // ---------- Manis ----------
   artStyle({ id: 'love-bear', label: 'Love Bear', category: 'manis', paper: '#FFE9EE', ink: '#4A1020', muted: '#9F1239',
     background: bands(['#FDA4AF', '#FECDD3', '#FFE9EE'], 16),
