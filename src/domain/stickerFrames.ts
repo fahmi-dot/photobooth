@@ -809,6 +809,88 @@ function titleAtFoot(s: Omit<ArtSpec, 'overlay' | 'cover'>): Omit<ArtSpec, 'over
   return { ...s, footer, art: s.art.map((a) => (a === only ? title : a)) };
 }
 
+/** Watercolor paper: soft blooms of the flower color under the two flower corners, and a fine grain. */
+const watercolorPaper =
+  (paper: string, bloom: string, seed: number): Paint =>
+  (c, w, h) => {
+    fill(c, paper, w, h);
+    for (const [x, y] of [[0, 0], [w, h]]) {
+      const g = c.createRadialGradient(x, y, 0, x, y, Math.max(w, h) * 0.5);
+      g.addColorStop(0, bloom);
+      g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+    }
+    const rnd = seeded(seed);
+    c.fillStyle = 'rgba(70, 50, 30, 0.05)';
+    for (let i = 0; i < (w * h) / 700; i++) c.fillRect(rnd() * w, rnd() * h, 1.3, 1.3);
+  };
+
+/** A fine double rule just inside the edge, like a pressed card. */
+const pressedRule =
+  (color: string): Paint =>
+  (c, w, h) => {
+    const u = unit(w);
+    c.save();
+    c.strokeStyle = color;
+    c.globalAlpha = 0.45;
+    c.lineWidth = Math.max(1, u * 0.0025);
+    const a = u * 0.018;
+    const b = u * 0.026;
+    c.strokeRect(a, a, w - a * 2, h - a * 2);
+    c.globalAlpha = 0.25;
+    c.strokeRect(b, b, w - b * 2, h - b * 2);
+    c.restore();
+  };
+
+type Drift = 'petal' | 'leaf';
+
+/**
+ * Petals or leaves drifting across the paper. Painted with the background, so photos always cover
+ * them: they only show in the margins, never on a face.
+ */
+const drifting =
+  (kind: Drift, colors: string[], seed: number, n: number): Paint =>
+  (c, w, h) => {
+    const u = unit(w);
+    const rnd = seeded(seed);
+    for (let i = 0; i < n; i++) {
+      const x = rnd() * w;
+      const y = rnd() * h;
+      const r = u * (0.012 + rnd() * 0.012);
+      c.save();
+      c.translate(x, y);
+      c.rotate(rnd() * TAU);
+      c.globalAlpha = 0.55 + rnd() * 0.35;
+      c.fillStyle = colors[i % colors.length];
+      c.beginPath();
+      if (kind === 'petal') {
+        // rounded petal with the little notch of a cherry blossom
+        c.moveTo(0, r);
+        c.bezierCurveTo(-r * 1.1, r * 0.4, -r * 0.8, -r, -r * 0.15, -r * 0.8);
+        c.lineTo(0, -r * 0.55);
+        c.lineTo(r * 0.15, -r * 0.8);
+        c.bezierCurveTo(r * 0.8, -r, r * 1.1, r * 0.4, 0, r);
+      } else {
+        c.ellipse(0, 0, r * 0.8, r * 1.15, 0, 0, TAU);
+      }
+      c.fill();
+      c.globalAlpha *= 0.5;
+      c.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+      c.lineWidth = Math.max(0.6, r * 0.08);
+      c.beginPath();
+      c.moveTo(0, r * 0.8);
+      c.lineTo(0, -r * 0.3);
+      c.stroke();
+      c.restore();
+    }
+  };
+
+const layered =
+  (...paints: Paint[]): Paint =>
+  (c, w, h) =>
+    paints.forEach((p) => p(c, w, h));
+
 export const artStyle = ({ overlay, cover, ...spec }: ArtSpec): StyleDef => {
   const s = titleAtFoot(spec);
   return {
@@ -832,21 +914,13 @@ export const stickerStyles: StyleDef[] = [
   // ---------- Casual ----------
   // ---------- Manis ----------
   // ---------- Musiman ----------
-  artStyle({ id: 'sunflower', label: 'Bunga Matahari', category: 'bunga', paper: '#FFF8DC', ink: '#3A2A05', muted: '#7A4F00', background: plain('#FFF8DC'),
+  artStyle({ id: 'sunflower', label: 'Bunga Matahari', category: 'bunga', paper: '#FFF8DC', ink: '#3A2A05', muted: '#7A4F00', background: layered(watercolorPaper('#FFF8DC', 'rgba(250, 204, 21, 0.16)', 3), drifting('petal', ['#FACC15', '#F59E0B'], 5, 22), pressedRule('#B7791F')),
     art: [{ src: 'sunflower-corner', at: 'tl', size: 0.75, dx: -0.06, dy: -0.06, plain: true }, { src: 'sunflower-spray', at: 'side', size: 0.24, dx: -0.04, plain: true }, { src: 'sunflower-corner', at: 'br', size: 0.75, dx: -0.06, dy: -0.06, rot: 180, plain: true }] }),
-  // watercolor flower corners on plain paper, the Bunga Matahari way
-  artStyle({ id: 'mawar', label: 'Mawar', category: 'bunga', paper: '#FFF4F5', ink: '#4C1D24', muted: '#9F4B5A', background: plain('#FFF4F5'),
+  // watercolor flowers on washed paper, petals drifting in the margins
+  artStyle({ id: 'mawar', label: 'Mawar', category: 'bunga', paper: '#FFF4F5', ink: '#4C1D24', muted: '#9F4B5A', background: layered(watercolorPaper('#FFF4F5', 'rgba(244, 114, 182, 0.14)', 7), drifting('petal', ['#F9A8D4', '#FBCFE8', '#F472B6'], 11, 26), pressedRule('#BE6A7E')),
     art: [{ src: 'rose-sprig', at: 'tl', size: 0.46, dx: -0.06, dy: -0.06, rot: -20, plain: true }, { src: 'rose-sprig', at: 'br', size: 0.46, dx: -0.06, dy: -0.06, rot: 160, plain: true }] }),
-  artStyle({ id: 'sakura', label: 'Sakura', category: 'bunga', paper: '#FFF5F7', ink: '#4A2530', muted: '#A0566B', background: plain('#FFF5F7'),
+  artStyle({ id: 'sakura', label: 'Sakura', category: 'bunga', paper: '#FFF5F7', ink: '#4A2530', muted: '#A0566B', background: layered(watercolorPaper('#FFF5F7', 'rgba(249, 168, 212, 0.18)', 13), drifting('petal', ['#FBCFE8', '#F9A8D4', '#FFFFFF'], 17, 34), pressedRule('#C27A92')),
     art: [{ src: 'sakura-branch', at: 'tl', size: 0.5, dx: -0.06, dy: -0.06, rot: 0, plain: true }, { src: 'sakura-branch', at: 'br', size: 0.38, dx: -0.06, dy: -0.06, rot: 180, plain: true }] }),
-  artStyle({ id: 'tulip', label: 'Tulip', category: 'bunga', paper: '#FAF6FB', ink: '#2F2236', muted: '#7A5A86', background: plain('#FAF6FB'),
-    art: [{ src: 'tulip-stem', at: 'tl', size: 0.22, dx: -0.05, dy: -0.05, rot: 140, plain: true }, { src: 'tulip-stem', at: 'side', size: 0.16, dx: -0.04, plain: true }, { src: 'tulip-stem', at: 'br', size: 0.22, dx: -0.05, dy: -0.05, rot: -40, plain: true }] }),
-  artStyle({ id: 'peony', label: 'Peony', category: 'bunga', paper: '#FFF5F8', ink: '#45192B', muted: '#A0466A', background: plain('#FFF5F8'),
-    art: [{ src: 'peony-stem', at: 'tl', size: 0.3, dx: -0.02, dy: -0.03, rot: 140, plain: true }, { src: 'peony-stem', at: 'br', size: 0.3, dx: -0.02, dy: -0.03, rot: -40, plain: true }] }),
-  artStyle({ id: 'lavender', label: 'Lavender', category: 'bunga', paper: '#F7F5FF', ink: '#2E2449', muted: '#6D5BA8', background: plain('#F7F5FF'),
-    art: [{ src: 'lavender-stems', at: 'tl', size: 0.32, dx: -0.05, dy: -0.06, rot: -30, plain: true }, { src: 'lavender-stems', at: 'side', size: 0.16, dx: -0.04, plain: true }, { src: 'lavender-stems', at: 'br', size: 0.32, dx: -0.05, dy: -0.06, rot: 150, plain: true }] }),
-  artStyle({ id: 'eukaliptus', label: 'Eukaliptus', category: 'bunga', paper: '#F3F8F2', ink: '#1E3324', muted: '#4D7259', background: plain('#F3F8F2'),
+  artStyle({ id: 'eukaliptus', label: 'Eukaliptus', category: 'bunga', paper: '#F3F8F2', ink: '#1E3324', muted: '#4D7259', background: layered(watercolorPaper('#F3F8F2', 'rgba(110, 160, 130, 0.14)', 19), drifting('leaf', ['#9DBFA6', '#7FA88C', '#B9D3BF'], 23, 26), pressedRule('#5E8A6C')),
     art: [{ src: 'eucalyptus-branch', at: 'tl', size: 0.3, dx: -0.05, dy: -0.06, rot: -30, plain: true }, { src: 'eucalyptus-branch', at: 'side', size: 0.18, dx: -0.05, plain: true }, { src: 'eucalyptus-branch', at: 'br', size: 0.3, dx: -0.05, dy: -0.06, rot: 150, plain: true }] }),
-  artStyle({ id: 'bunga-liar', label: 'Bunga Liar', category: 'bunga', paper: '#F5F9FD', ink: '#1E2C3D', muted: '#4A6789', background: plain('#F5F9FD'),
-    art: [{ src: 'wildflower-sprig', at: 'tl', size: 0.36, dx: -0.05, dy: -0.06, rot: -28, plain: true }, { src: 'wildflower-sprig', at: 'br', size: 0.36, dx: -0.05, dy: -0.06, rot: 152, plain: true }] }),
 ];
