@@ -35,8 +35,8 @@ function tornPath(c: C, w: number, h: number, seed: number, amp: number) {
 }
 
 function stampPath(c: C, w: number, h: number) {
-  const r = w * 0.016;
-  const gap = r * 2.7;
+  const r = w * 0.02;
+  const gap = r * 3.4;
   c.beginPath();
   c.rect(-w / 2, -h / 2, w, h);
   const holes = (x0: number, y0: number, x1: number, y1: number) => {

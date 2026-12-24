@@ -4,7 +4,7 @@
  * layout (1-4 photos, 2x2, LDR) fits.
  */
 import type { StyleDef } from './styles';
-import { TAU, diagonalStripes, dot, fill, gingham, polka, seeded, sideSpots, unit, type Paint } from './paint';
+import { TAU, dot, fill, seeded, sideSpots, unit, type Paint } from './paint';
 
 /** 'foot': centered in the style's title band below the caption (StyleDef.footer) */
 export type Anchor = 'tl' | 'tr' | 'bl' | 'br' | 't' | 'b' | 'l' | 'r' | 'side' | 'foot';
@@ -55,13 +55,48 @@ export type WordFont =
   | 'Abril Fatface'
   | 'Rye'
   | 'Permanent Marker'
-  | 'Bungee';
+  | 'Bungee'
+  | 'Neonderthaw'
+  | 'Rock Salt'
+  | 'Pinyon Script'
+  | 'Cinzel Decorative'
+  | 'Gochi Hand'
+  | 'Silkscreen'
+  | 'Anton';
 
 /**
  * sticker: white halo die-cut lettering. retro: stacked 3D extrude. flat: ink only (typewriter, print).
  * masthead: flat with a soft shadow, readable over a photo. label: on a paper plaque. tape: on a strip of washi tape. stamp: inked rubber stamp. note: sticky note.
  */
-export type WordLook = 'sticker' | 'retro' | 'flat' | 'masthead' | 'label' | 'tape' | 'stamp' | 'note';
+export type WordLook =
+  | 'sticker'
+  | 'retro'
+  | 'flat'
+  | 'masthead'
+  | 'label'
+  | 'tape'
+  | 'stamp'
+  | 'note'
+  /** letters cut from magazines, each on its own scrap */
+  | 'ransom'
+  /** wooden letter tiles of a word game */
+  | 'tiles'
+  /** split-flap departure board */
+  | 'flap'
+  /** glowing neon tube */
+  | 'neon'
+  /** rough chalk on a board; bg is the board color */
+  | 'chalk'
+  /** embossed label-maker tape; bg is the tape color */
+  | 'dymo'
+  /** blind-pressed into the paper */
+  | 'emboss'
+  /** shiny foil balloon letters */
+  | 'foil'
+  /** marker scribble over a highlighter swipe; bg is the highlighter */
+  | 'highlight'
+  /** knitted into a sweater, stitch by stitch */
+  | 'knit';
 
 // ---------- loading ----------
 
@@ -96,7 +131,10 @@ export function loadArt(spots: ArtSpot[], extraFonts: WordFont[] = []): Promise<
   const jobs: Promise<unknown>[] = [];
   const fonts = new Set<WordFont>(extraFonts);
   for (const spot of spots) {
-    if ('word' in spot) fonts.add(spot.font);
+    if ('word' in spot) {
+      fonts.add(spot.font);
+      if (spot.look === 'ransom') RANSOM_FONTS.forEach((f) => fonts.add(f));
+    }
     if (!('src' in spot)) continue;
     const plain = isBare(spot);
     const key = cacheKey(spot.src, plain);
@@ -245,7 +283,36 @@ function wordLines(word: string) {
 
 type WordSpot = Extract<ArtSpot, { word: string }>;
 
-const PADDED: WordLook[] = ['label', 'tape', 'stamp', 'note'];
+const PADDED: WordLook[] = ['label', 'tape', 'stamp', 'note', 'dymo', 'highlight'];
+/** looks drawn letter by letter, each in its own cell */
+const CELLED: WordLook[] = ['ransom', 'tiles', 'flap'];
+const RANSOM_FONTS: WordFont[] = ['Abril Fatface', 'Bungee', 'Special Elite', 'Rye', 'Anton', 'Permanent Marker', 'Lobster'];
+const RANSOM_PAPER: Array<[string, string]> = [
+  ['#FFFFFF', '#111111'],
+  ['#111111', '#FFFFFF'],
+  ['#FDE047', '#111111'],
+  ['#EF4444', '#FFFFFF'],
+  ['#E7E2D6', '#1F2937'],
+  ['#93C5FD', '#0F172A'],
+  ['#F9A8D4', '#4A0D2B'],
+];
+
+type Cell = { ch: string; w: number; font: WordFont; scale: number };
+
+/** Per-letter cells for the celled looks; spaces are narrow gaps. */
+function letterCells(c: CanvasRenderingContext2D, spot: WordSpot, px: number): { cells: Cell[]; width: number } {
+  const rnd = seeded(spot.word.length * 31 + 7);
+  const gap = px * (spot.look === 'ransom' ? 0.06 : 0.1);
+  const cells = [...spot.word.replace(/\n/g, ' ')].map((ch): Cell => {
+    if (ch === ' ') return { ch, w: px * 0.4, font: spot.font, scale: 1 };
+    if (spot.look !== 'ransom') return { ch, w: px * 0.92, font: spot.font, scale: 1 };
+    const font = RANSOM_FONTS[Math.floor(rnd() * RANSOM_FONTS.length)];
+    const scale = 0.82 + rnd() * 0.3;
+    const size = wordFont(c, px * scale, font);
+    return { ch, w: (c.measureText(ch)?.width || size * 0.6) + px * 0.3, font, scale };
+  });
+  return { cells, width: cells.reduce((sum, cell) => sum + cell.w + gap, -gap) };
+}
 
 function wordFont(c: CanvasRenderingContext2D, px: number, font: WordFont) {
   // Press Start 2P and Monoton run wide; size them down so every font reads at the same visual size
@@ -255,9 +322,10 @@ function wordFont(c: CanvasRenderingContext2D, px: number, font: WordFont) {
 }
 
 function measureWord(c: CanvasRenderingContext2D, spot: WordSpot, px: number) {
+  if (CELLED.includes(spot.look ?? 'sticker')) return { width: letterCells(c, spot, px).width, height: px * 1.3 };
   const size = wordFont(c, px, spot.font);
   const lines = wordLines(spot.word);
-  const width = Math.max(...lines.map((l) => c.measureText(l).width || size * l.length * 0.6));
+  const width = Math.max(...lines.map((l) => c.measureText(l)?.width || size * l.length * 0.6));
   const pad = PADDED.includes(spot.look ?? 'sticker') ? px * 0.9 : px * 0.3;
   return { width: width + pad, height: lines.length * px * 0.98 + pad * 0.7 };
 }
@@ -290,12 +358,130 @@ function drawWord(c: CanvasRenderingContext2D, spot: WordSpot, px: number, bw: n
       c.strokeStyle = style;
       c.strokeText(line, 0, y);
     });
-  const ink = (style: string) =>
+  const ink = (style: string | CanvasGradient) =>
     pass((line, y) => {
       c.fillStyle = style;
       c.fillText(line, 0, y);
     });
 
+  if (CELLED.includes(look)) {
+    drawCells(c, spot, px);
+    return;
+  }
+  if (look === 'neon') {
+    c.save();
+    c.shadowColor = color;
+    for (const blur of [px * 0.6, px * 0.3, px * 0.12]) {
+      c.shadowBlur = blur;
+      stroke(px * 0.05, color);
+    }
+    c.restore();
+    stroke(px * 0.02, '#FFFFFF');
+    c.globalAlpha = 0.9;
+    ink('#FFF7FB');
+    c.globalAlpha = 1;
+    return;
+  }
+  if (look === 'chalk') {
+    const rnd = seeded(spot.word.length * 13);
+    c.save();
+    c.globalAlpha = 0.32;
+    for (let i = 0; i < 7; i++) {
+      c.save();
+      c.translate((rnd() - 0.5) * px * 0.05, (rnd() - 0.5) * px * 0.05);
+      ink(color);
+      c.restore();
+    }
+    // dust: specks of board color break the strokes up
+    c.globalAlpha = 0.55;
+    c.fillStyle = spot.bg ?? '#2F4A3A';
+    for (let i = 0; i < (bw * bh) / (px * 0.9); i++) dot(c, (rnd() - 0.5) * bw, (rnd() - 0.5) * bh, rnd() * px * 0.03 + 0.4);
+    c.restore();
+    return;
+  }
+  if (look === 'dymo') {
+    c.save();
+    c.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    c.shadowBlur = px * 0.15;
+    c.shadowOffsetY = px * 0.06;
+    c.fillStyle = spot.bg ?? '#B91C1C';
+    c.beginPath();
+    c.roundRect(-bw / 2, -bh / 2, bw, bh, px * 0.1);
+    c.fill();
+    c.restore();
+    const sheen = c.createLinearGradient(0, -bh / 2, 0, bh / 2);
+    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.25)');
+    sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+    sheen.addColorStop(1, 'rgba(0, 0, 0, 0.18)');
+    c.fillStyle = sheen;
+    c.beginPath();
+    c.roundRect(-bw / 2, -bh / 2, bw, bh, px * 0.1);
+    c.fill();
+    c.save();
+    c.translate(0, px * 0.04);
+    ink('rgba(0, 0, 0, 0.35)');
+    c.restore();
+    ink(color);
+    return;
+  }
+  if (look === 'emboss') {
+    const d = Math.max(1, px * 0.03);
+    c.save();
+    c.translate(d, d);
+    ink('rgba(255, 255, 255, 0.85)');
+    c.restore();
+    c.save();
+    c.translate(-d, -d);
+    ink('rgba(60, 40, 20, 0.35)');
+    c.restore();
+    ink(color);
+    return;
+  }
+  if (look === 'foil') {
+    const g = c.createLinearGradient(-bw / 2, -bh / 2, bw / 2, bh / 2);
+    g.addColorStop(0, '#FFFFFF');
+    g.addColorStop(0.18, color);
+    g.addColorStop(0.45, outline);
+    g.addColorStop(0.62, color);
+    g.addColorStop(0.8, '#FFFFFF');
+    g.addColorStop(1, color);
+    c.save();
+    c.shadowColor = 'rgba(0, 0, 0, 0.3)';
+    c.shadowBlur = px * 0.2;
+    c.shadowOffsetY = px * 0.08;
+    stroke(px * 0.1, outline);
+    c.restore();
+    ink(g);
+    // a soft highlight near the top of each letter
+    c.save();
+    c.globalAlpha = 0.35;
+    c.translate(-px * 0.02, -px * 0.05);
+    ink('#FFFFFF');
+    c.restore();
+    c.globalAlpha = 0.55;
+    ink(g);
+    c.globalAlpha = 1;
+    return;
+  }
+  if (look === 'highlight') {
+    c.save();
+    c.globalAlpha = 0.75;
+    c.fillStyle = spot.bg ?? '#FDE047';
+    c.beginPath();
+    c.moveTo(-bw / 2, -bh * 0.05);
+    c.lineTo(bw / 2, -bh * 0.18);
+    c.lineTo(bw / 2 - px * 0.1, bh * 0.38);
+    c.lineTo(-bw / 2 + px * 0.06, bh * 0.42);
+    c.closePath();
+    c.fill();
+    c.restore();
+    ink(color);
+    return;
+  }
+  if (look === 'knit') {
+    if (!knit(c, spot, px, bw, bh)) ink(color);
+    return;
+  }
   if (look === 'label' || look === 'note') {
     c.save();
     c.shadowColor = 'rgba(0, 0, 0, 0.22)';
@@ -378,6 +564,114 @@ function drawWord(c: CanvasRenderingContext2D, spot: WordSpot, px: number, bw: n
   ink(color);
 }
 
+/** The celled looks: ransom scraps, word-game tiles, split-flap cards. */
+function drawCells(c: CanvasRenderingContext2D, spot: WordSpot, px: number) {
+  const { cells, width } = letterCells(c, spot, px);
+  const rnd = seeded(spot.word.length * 53 + 1);
+  const gap = px * (spot.look === 'ransom' ? 0.06 : 0.1);
+  const ch = px * 1.15;
+  let x = -width / 2;
+  cells.forEach((cell, i) => {
+    const cx = x + cell.w / 2;
+    x += cell.w + gap;
+    if (cell.ch === ' ') return;
+    c.save();
+    if (spot.look === 'ransom') {
+      const [paper, inkColor] = RANSOM_PAPER[Math.floor(rnd() * RANSOM_PAPER.length)];
+      c.translate(cx, (rnd() - 0.5) * px * 0.16);
+      c.rotate(((rnd() - 0.5) * 14 * Math.PI) / 180);
+      const h = ch * (0.85 + rnd() * 0.2);
+      c.shadowColor = 'rgba(0, 0, 0, 0.3)';
+      c.shadowBlur = px * 0.08;
+      c.shadowOffsetY = px * 0.03;
+      c.fillStyle = paper;
+      c.beginPath();
+      // scissor-cut: a slightly skewed quad
+      const j = () => (rnd() - 0.5) * px * 0.08;
+      c.moveTo(-cell.w / 2 + j(), -h / 2 + j());
+      c.lineTo(cell.w / 2 + j(), -h / 2 + j());
+      c.lineTo(cell.w / 2 + j(), h / 2 + j());
+      c.lineTo(-cell.w / 2 + j(), h / 2 + j());
+      c.closePath();
+      c.fill();
+      c.shadowColor = 'transparent';
+      wordFont(c, px * cell.scale, cell.font);
+      c.fillStyle = inkColor;
+      c.fillText(cell.ch, 0, px * 0.04);
+    } else if (spot.look === 'tiles') {
+      c.translate(cx, 0);
+      c.rotate(((rnd() - 0.5) * 6 * Math.PI) / 180);
+      const s = cell.w;
+      c.shadowColor = 'rgba(0, 0, 0, 0.3)';
+      c.shadowBlur = px * 0.1;
+      c.shadowOffsetY = px * 0.06;
+      c.fillStyle = '#C89B5E';
+      c.beginPath();
+      c.roundRect(-s / 2, -s / 2 + px * 0.05, s, s, px * 0.12);
+      c.fill();
+      c.shadowColor = 'transparent';
+      const g = c.createLinearGradient(0, -s / 2, 0, s / 2);
+      g.addColorStop(0, '#FBE7C2');
+      g.addColorStop(1, '#EBC98F');
+      c.fillStyle = g;
+      c.beginPath();
+      c.roundRect(-s / 2, -s / 2, s, s - px * 0.03, px * 0.12);
+      c.fill();
+      wordFont(c, px * 0.74, spot.font);
+      c.fillStyle = spot.color;
+      c.fillText(cell.ch.toUpperCase(), -px * 0.03, px * 0.01);
+      wordFont(c, px * 0.2, spot.font);
+      c.fillText(String(1 + ((cell.ch.charCodeAt(0) * 7) % 9)), s * 0.33, s * 0.3);
+    } else {
+      c.translate(cx, 0);
+      const s = cell.w;
+      c.fillStyle = spot.bg ?? '#1C1C1E';
+      c.beginPath();
+      c.roundRect(-s / 2, -ch / 2, s, ch, px * 0.08);
+      c.fill();
+      c.fillStyle = 'rgba(255, 255, 255, 0.07)';
+      c.fillRect(-s / 2, -ch / 2, s, ch / 2);
+      wordFont(c, px * 0.78, spot.font);
+      c.fillStyle = spot.color;
+      c.fillText(cell.ch.toUpperCase(), 0, px * 0.05);
+      c.fillStyle = 'rgba(0, 0, 0, 0.75)';
+      c.fillRect(-s / 2, -Math.max(1, px * 0.02), s, Math.max(2, px * 0.04));
+    }
+    c.restore();
+  });
+}
+
+/** Knitted lettering: the word rasterised onto a stitch grid, each cell a V stitch. false without a canvas. */
+function knit(c: CanvasRenderingContext2D, spot: WordSpot, px: number, bw: number, bh: number) {
+  if (typeof document === 'undefined') return false;
+  const cell = Math.max(2, px / 11);
+  const cols = Math.ceil(bw / cell);
+  const rows = Math.ceil(bh / cell);
+  const grid = document.createElement('canvas');
+  grid.width = cols;
+  grid.height = rows;
+  const g = grid.getContext('2d');
+  if (!g) return false;
+  wordFont(g, px / cell, spot.font);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#000';
+  g.fillText(spot.word.replace(/\n/g, ' '), cols / 2, rows / 2);
+  const data = g.getImageData(0, 0, cols, rows).data;
+  const stitch = (x: number, y: number, color: string) => {
+    c.fillStyle = color;
+    for (const side of [-1, 1]) {
+      c.beginPath();
+      c.ellipse(x + side * cell * 0.22, y, cell * 0.26, cell * 0.5, side * 0.5, 0, TAU);
+      c.fill();
+    }
+  };
+  for (let r = 0; r < rows; r++)
+    for (let k = 0; k < cols; k++)
+      if (data[(r * cols + k) * 4 + 3] > 110) stitch(-bw / 2 + (k + 0.5) * cell, -bh / 2 + (r + 0.5) * cell, spot.color);
+  return true;
+}
+
 // ---------- placement ----------
 
 /** Stickers read big and sit fully inside the frame, straddling photo edges, like a hand-made strip. */
@@ -413,10 +707,16 @@ function drawSpots(ctx: CanvasRenderingContext2D, spots: ArtSpot[], w: number, h
         ctx.drawImage(img, flip ? bw / 2 : -bw / 2, -bh / 2, flip ? -bw : bw, bh);
       };
     } else if ('word' in spot) {
-      const px = u * spot.size * WORD_GROW;
+      let px = u * spot.size * WORD_GROW;
       ({ width: bw, height: bh } = measureWord(ctx, spot, px));
+      // a long title shrinks to fit the strip instead of running off it
+      if (bw > w * 0.9) {
+        px *= (w * 0.9) / bw;
+        ({ width: bw, height: bh } = measureWord(ctx, spot, px));
+      }
       const [ww, wh] = [bw, bh];
-      paint = () => drawWord(ctx, spot, px, ww, wh);
+      const size = px;
+      paint = () => drawWord(ctx, spot, size, ww, wh);
     } else {
       bw = bh = u * spot.size * STICKER_GROW;
       paint = () => drawShape(ctx, spot.shape, bw / 2.25, spot.color, spot.outline ?? '#1F1B16');
@@ -452,47 +752,6 @@ function drawSpots(ctx: CanvasRenderingContext2D, spots: ArtSpot[], w: number, h
 
 const plain = (color: string): Paint => (c, w, h) => fill(c, color, w, h);
 
-const gridPaper =
-  (base: string, line: string, step = 34): Paint =>
-  (c, w, h) => {
-    fill(c, base, w, h);
-    c.strokeStyle = line;
-    c.lineWidth = 2;
-    c.beginPath();
-    for (let x = step / 2; x < w; x += step) {
-      c.moveTo(x, 0);
-      c.lineTo(x, h);
-    }
-    for (let y = step / 2; y < h; y += step) {
-      c.moveTo(0, y);
-      c.lineTo(w, y);
-    }
-    c.stroke();
-  };
-
-export const notebook =
-  (base: string, line: string, ring: string): Paint =>
-  (c, w, h) => {
-    fill(c, base, w, h);
-    c.strokeStyle = line;
-    c.lineWidth = 2;
-    c.beginPath();
-    for (let y = 40; y < h; y += 30) {
-      c.moveTo(0, y);
-      c.lineTo(w, y);
-    }
-    c.stroke();
-    for (let y = 22; y < h; y += 34) {
-      c.fillStyle = 'rgba(0, 0, 0, 0.28)';
-      dot(c, 14, y + 6, 6);
-      c.strokeStyle = ring;
-      c.lineWidth = 5;
-      c.beginPath();
-      c.ellipse(9, y, 9, 6, 0, Math.PI * 0.9, Math.PI * 2.1);
-      c.stroke();
-    }
-  };
-
 const halftone =
   (base: string, ink: string): Paint =>
   (c, w, h) => {
@@ -506,26 +765,6 @@ const halftone =
         const r = 7.5 * Math.max(0, 1 - d / reach);
         if (r > 0.6) dot(c, x, y, r);
       }
-    }
-  };
-
-const rays =
-  (base: string, ray: string, cy = 1.05): Paint =>
-  (c, w, h) => {
-    fill(c, base, w, h);
-    c.fillStyle = ray;
-    const cx = w / 2;
-    const y0 = h * cy;
-    const R = Math.hypot(w, h) * 1.2;
-    for (let i = 0; i < 36; i += 2) {
-      const a0 = (i * TAU) / 36;
-      const a1 = ((i + 1) * TAU) / 36;
-      c.beginPath();
-      c.moveTo(cx, y0);
-      c.lineTo(cx + Math.cos(a0) * R, y0 + Math.sin(a0) * R);
-      c.lineTo(cx + Math.cos(a1) * R, y0 + Math.sin(a1) * R);
-      c.closePath();
-      c.fill();
     }
   };
 
@@ -555,10 +794,12 @@ export type ArtSpec = Omit<StyleDef, 'decorate' | 'photoRadius' | 'art'> & {
 /** One word of art reads as the strip's title: it moves to a band below the caption. Several words stay put. */
 function titleAtFoot(s: Omit<ArtSpec, 'overlay' | 'cover'>): Omit<ArtSpec, 'overlay' | 'cover'> {
   const words = s.art.filter((a): a is WordSpot => 'word' in a && a.word.trim() !== '');
-  if (words.length !== 1 || words[0].at === 'foot') return s;
+  if (words.length !== 1) return s;
   const only = words[0];
+  const footer = s.footer ?? Math.round((only.size * WORD_GROW + 0.08) * 100) / 100;
+  if (only.at === 'foot') return { ...s, footer };
   const title: WordSpot = { ...only, at: 'foot', word: only.word.replace(/\n/g, ' '), dx: 0, dy: 0, y: undefined, rot: Math.max(-4, Math.min(4, only.rot ?? 0)), under: false };
-  return { ...s, footer: s.footer ?? Math.round((only.size * WORD_GROW + 0.08) * 100) / 100, art: s.art.map((a) => (a === only ? title : a)) };
+  return { ...s, footer, art: s.art.map((a) => (a === only ? title : a)) };
 }
 
 export const artStyle = ({ overlay, cover, ...spec }: ArtSpec): StyleDef => {
@@ -582,133 +823,7 @@ export const INK = '#1F1B16';
 
 export const stickerStyles: StyleDef[] = [
   // ---------- Casual ----------
-  artStyle({ id: 'best-day', label: 'Best Day', category: 'casual', paper: '#7F1D1D', ink: '#FFFFFF', muted: '#FECACA', photoRadius: 6,
-    background: rays('#7F1D1D', '#991B1B'),
-    art: [
-      { shape: 'burst', color: '#EF4444', outline: '#FFF7ED', at: 'tl', size: 0.17, dx: -0.02, dy: -0.02 },
-      { src: 'lollipops', at: 'r', y: 0.28, size: 0.18, dx: -0.04, rot: 16 },
-      { shape: 'heart', color: '#FB7185', outline: '#FFF7ED', at: 'l', y: 0.6, size: 0.15, dx: -0.03, rot: -18 },
-      { word: 'Best\nDay!', font: 'Lobster', look: 'retro', color: '#FCA5A5', outline: '#450A0A', at: 'br', size: 0.1, dx: 0.02, dy: 0.1, rot: -8 },
-      { shape: 'spark', color: '#FDE68A', outline: '#FFF7ED', at: 'r', y: 0.47, size: 0.1, dx: 0.0 },
-    ] }),
-  artStyle({ id: 'komik', label: 'Komik', category: 'casual', paper: '#FEF9C3', ink: '#1F1B16', muted: '#854D0E', photoRadius: 0, footer: 0.2, photoBorder: [INK, 0.012],
-    background: halftone('#FEF9C3', '#FACC15'),
-    art: [
-      { shape: 'burst', color: '#FDE047', at: 'tl', size: 0.2, dx: -0.03, dy: -0.03 },
-      { word: 'HAHA', font: 'Bagel Fat One', color: '#FDE047', outline: INK, at: 'r', y: 0.24, size: 0.09, dx: -0.03, rot: 10 },
-      { word: 'OMG!', font: 'Bungee', color: '#FDE047', outline: INK, at: 'l', y: 0.48, size: 0.1, dx: -0.03, rot: -12 },
-      { word: 'BOOM!', font: 'Bagel Fat One', look: 'retro', color: '#FACC15', outline: INK, at: 'foot', size: 0.1, rot: -3 },
-      { shape: 'burst', color: '#F97316', at: 'r', y: 0.7, size: 0.12, dx: -0.04 },
-    ] }),
-  artStyle({ id: 'bestie', label: 'Bestie', category: 'casual', paper: '#FEF3C7', ink: '#3A1E05', muted: '#B45309',
-    background: gridPaper('#FEF3C7', '#FCD34D'),
-    art: [
-      { src: 'rainbow', at: 'tl', size: 0.24, dx: 0.02, dy: -0.01 },
-      { src: 'cat-sleep', at: 'r', y: 0.28, size: 0.22, dx: -0.05 },
-      { src: 'frog', at: 'l', y: 0.5, size: 0.17, dx: -0.05 },
-      { src: 'snail', at: 'r', y: 0.7, size: 0.18, dx: -0.04 },
-      { src: 'bunny-cool', at: 'bl', size: 0.2, dx: -0.03, dy: 0.02 },
-      { word: 'BESTIE', font: 'Bungee', look: 'retro', color: '#F97316', outline: '#7C2D12', at: 'br', size: 0.09, dx: 0.03, dy: 0.09, rot: -4 },
-    ] }),
-  artStyle({ id: 'catatan', label: 'Catatan', category: 'casual', paper: '#FFFFFF', ink: '#1F2937', muted: '#4338CA', photoRadius: 4,
-    background: notebook('#FFFFFF', '#DBEAFE', '#9CA3AF'),
-    art: [
-      { src: 'paperclips', at: 'tr', size: 0.2, dx: 0.0, dy: -0.04, rot: 18 },
-      { shape: 'star', color: '#FDE047', at: 'r', y: 0.4, size: 0.13, dx: -0.02 },
-      { src: 'polaroid-cam', at: 'l', y: 0.62, size: 0.17, dx: -0.01 },
-      { shape: 'heart', color: '#F87171', at: 'r', y: 0.78, size: 0.11, dx: -0.01, rot: 14 },
-      { word: 'hype!', font: 'Permanent Marker', look: 'tape', bg: '#BFDBFE', color: '#1E3A8A', outline: '#1E3A8A', at: 'bl', size: 0.11, dx: 0.05, dy: 0.08, rot: -8 },
-    ] }),
-  artStyle({ id: 'jajan', label: 'Jajan', category: 'casual', paper: '#FFFBEB', ink: '#3A1E05', muted: '#B45309',
-    background: (c, w, h) => gingham(c, w, h, '#FFFBEB', 'rgba(251, 191, 36, 0.35)'),
-    art: [
-      { src: 'donut', at: 'tl', size: 0.19, dx: -0.04, dy: -0.04 },
-      { src: 'pizza', at: 'r', y: 0.34, size: 0.18, dx: -0.04 },
-      { src: 'avocado', at: 'l', y: 0.56, size: 0.15, dx: -0.03 },
-      { src: 'cherries', at: 'r', y: 0.74, size: 0.15, dx: -0.03 },
-      { src: 'coffee-cup', at: 'bl', size: 0.19, dx: -0.02, dy: 0.02 },
-      { word: 'yummy!', font: 'Pacifico', color: '#FB7185', outline: '#7F1D1D', at: 'br', size: 0.09, dx: 0.03, dy: 0.09, rot: -6 },
-    ] }),
-  artStyle({ id: 'dino-club', label: 'Dino Club', category: 'casual', paper: '#DCFCE7', ink: '#14301F', muted: '#166534',
-    background: gridPaper('#DCFCE7', '#86EFAC', 40),
-    art: [
-      { shape: 'burst', color: '#A3E635', at: 'tr', size: 0.17, dx: -0.03, dy: -0.03 },
-      { src: 'dino-yellow', at: 'l', y: 0.33, size: 0.2, dx: -0.05 },
-      { src: 'dino-orange', at: 'r', y: 0.58, size: 0.2, dx: -0.05, flip: true },
-      { word: 'RAWR!', font: 'Rubik Wet Paint', color: '#A3E635', outline: '#14532D', at: 'l', y: 0.8, size: 0.1, dx: -0.01, rot: -10 },
-      { src: 'dino-skate', at: 'br', size: 0.22, dx: -0.02, dy: 0.02 },
-    ] }),
-  artStyle({ id: 'pug-life', label: 'Pug Life', category: 'casual', paper: '#CCFBF1', ink: '#12352A', muted: '#0F766E',
-    background: (c, w, h) => polka(c, w, h, '#CCFBF1', '#99F6E4', 7, 36),
-    art: [
-      { src: 'pug', at: 't', size: 0.32, dy: -0.03, rot: 0 },
-      { shape: 'heart', color: '#FB7185', at: 'l', y: 0.42, size: 0.13, dx: -0.02, rot: -16 },
-      { shape: 'spark', color: '#FDE047', at: 'r', y: 0.6, size: 0.12, dx: -0.02 },
-      { word: 'woof!', font: 'Rampart One', color: '#FDBA74', outline: '#7C2D12', at: 'br', size: 0.11, dx: 0.02, dy: 0.08, rot: -8 },
-    ] }),
-  artStyle({ id: 'strawberry-milk', label: 'Strawberry Milk', category: 'casual', paper: '#FFE4EC', ink: '#3A1F2B', muted: '#8A2D52',
-    background: (c, w, h) => gingham(c, w, h, '#FFF1F5', 'rgba(244, 114, 182, 0.28)'),
-    art: [
-      { src: 'strawberry-2', at: 'tr', size: 0.22, dx: -0.04, dy: -0.04, rot: 14 },
-      { src: 'strawberry-1', at: 'l', y: 0.4, size: 0.16, dx: -0.05 },
-      { shape: 'heart', color: '#F472B6', at: 'r', y: 0.6, size: 0.12, dx: -0.02 },
-      { src: 'bear-cake', at: 'bl', size: 0.27, dx: -0.03, dy: 0.0 },
-      { word: 'sweet!', font: 'Pacifico', color: '#FB7185', outline: '#831843', at: 'br', size: 0.1, dx: 0.02, dy: 0.09, rot: -8 },
-    ] }),
   // ---------- Manis ----------
-  artStyle({ id: 'love-bear', label: 'Love Bear', category: 'manis', paper: '#FFE9EE', ink: '#4A1020', muted: '#9F1239',
-    background: bands(['#FDA4AF', '#FECDD3', '#FFE9EE'], 16),
-    art: [
-      { src: 'heart-cute', at: 'tr', size: 0.2, dx: -0.02, dy: -0.03, rot: 10 },
-      { shape: 'heart', color: '#FB7185', at: 'l', y: 0.38, size: 0.14, dx: -0.03, rot: -14 },
-      { shape: 'heart', color: '#F9A8D4', at: 'r', y: 0.6, size: 0.11, dx: -0.02, rot: 12 },
-      { src: 'bear-heart', at: 'bl', size: 0.27, dx: -0.03, dy: 0.0 },
-      { word: 'Love\nYou', font: 'Lobster', color: '#FB7185', outline: '#881337', at: 'br', size: 0.1, dx: 0.02, dy: 0.08, rot: -8 },
-    ] }),
-  artStyle({ id: 'sayang', label: 'Sayang', category: 'manis', paper: '#FFF1F5', ink: '#4A1020', muted: '#9F1239',
-    background: rays('#FFE4EC', '#FFD1DF', 0.5),
-    art: [
-      { shape: 'heart', color: '#F43F5E', at: 'tl', size: 0.18, dx: -0.02, dy: -0.02, rot: -12 },
-      { src: 'hearts-watercolor', at: 'r', y: 0.3, size: 0.18, dx: -0.04 },
-      { shape: 'spark', color: '#FDA4AF', at: 'l', y: 0.55, size: 0.12, dx: -0.02 },
-      { src: 'heart-love-pot', at: 'r', y: 0.74, size: 0.16, dx: -0.03 },
-      { word: 'Sayang!', font: 'Pacifico', color: '#F43F5E', outline: '#4C0519', at: 'bl', size: 0.1, dx: 0.03, dy: 0.09, rot: -6 },
-    ] }),
-  artStyle({ id: 'pretty-bow', label: 'Pita Cantik', category: 'manis', paper: '#FFF5F8', ink: '#3A1F2B', muted: '#9D174D',
-    background: (c, w, h) => diagonalStripes(c, w, h, '#FFF5F8', 'rgba(249, 168, 212, 0.35)'),
-    art: [
-      { src: 'bow-polka', at: 't', size: 0.32, dy: -0.04, rot: 0 },
-      { src: 'bow-red', at: 'l', y: 0.42, size: 0.15, dx: -0.04 },
-      { src: 'bow-pastel', at: 'r', y: 0.66, size: 0.2, dx: -0.05 },
-      { word: 'cutie', font: 'Rubik Bubbles', color: '#F9A8D4', outline: '#9D174D', at: 'br', size: 0.11, dx: 0.03, dy: 0.08, rot: -6 },
-    ] }),
-  artStyle({ id: 'sakura', label: 'Sakura', category: 'manis', paper: '#FFF1F5', ink: '#4A1020', muted: '#9F1239',
-    background: plain('#FFF1F5'),
-    art: [
-      { src: 'sakura-branch', at: 'tl', size: 0.58, dx: -0.08, dy: -0.04, plain: true },
-      { src: 'butterfly-monarch', at: 'r', y: 0.42, size: 0.14, dx: -0.02, rot: 15 },
-      { src: 'sakura-branch-bird', at: 'br', size: 0.55, dx: -0.06, dy: 0.04, flip: true, plain: true },
-      { word: 'spring', font: 'Pacifico', color: '#F9A8D4', outline: '#831843', at: 'l', y: 0.66, size: 0.09, dx: 0.0, rot: -10 },
-    ] }),
-  artStyle({ id: 'butterfly-garden', label: 'Kupu-kupu', category: 'manis', paper: '#F3EEFF', ink: '#2E1A4F', muted: '#6D28D9',
-    background: gridPaper('#F3EEFF', '#E4D9FF'),
-    art: [
-      { src: 'butterfly-blue', at: 'tr', size: 0.22, dx: -0.02, dy: -0.03, rot: 18 },
-      { src: 'floral-violet', at: 'l', y: 0.36, size: 0.2, dx: -0.05 },
-      { src: 'butterfly-monarch', at: 'r', y: 0.62, size: 0.18, dx: -0.03, rot: -12 },
-      { shape: 'spark', color: '#C4B5FD', at: 'l', y: 0.78, size: 0.11, dx: -0.01 },
-      { word: 'flutter', font: 'Lobster', color: '#A78BFA', outline: '#4C1D95', at: 'br', size: 0.1, dx: 0.02, dy: 0.08, rot: -6 },
-    ] }),
-  artStyle({ id: 'teddy', label: 'Teddy', category: 'manis', paper: '#FFF6EC', ink: '#3A2412', muted: '#8A4B12',
-    background: (c, w, h) => polka(c, w, h, '#FFF6EC', '#FDE3C8', 8, 40),
-    art: [
-      { src: 'hearts-watercolor', at: 't', size: 0.28, dy: -0.02, rot: 0 },
-      { src: 'bear-cute', at: 'l', y: 0.45, size: 0.18, dx: -0.04 },
-      { shape: 'heart', color: '#F87171', at: 'r', y: 0.62, size: 0.12, dx: -0.02 },
-      { src: 'bear-heart', at: 'br', size: 0.26, dx: -0.03, dy: 0.0 },
-      { word: 'hug me', font: 'Rampart One', color: '#FDBA74', outline: '#7C2D12', at: 'bl', size: 0.1, dx: 0.03, dy: 0.08, rot: -6 },
-    ] }),
-
   // ---------- Musiman ----------
   artStyle({ id: 'sunflower', label: 'Bunga Matahari', category: 'musiman', paper: '#FFF8DC', ink: '#3A2A05', muted: '#7A4F00', background: plain('#FFF8DC'),
     art: [{ src: 'sunflower-corner', at: 'tl', size: 0.75, dx: -0.06, dy: -0.06, plain: true }, { src: 'sunflower-spray', at: 'side', size: 0.24, dx: -0.04, plain: true }, { src: 'sunflower-corner', at: 'br', size: 0.75, dx: -0.06, dy: -0.06, rot: 180, plain: true }] }),

@@ -21,7 +21,8 @@ export function fill(ctx: CanvasRenderingContext2D, color: string, w: number, h:
 }
 
 /** heart centered on x, top at y, size s */
-export function heart(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+/** fills unless paint is false (then only the path is left for a stroke) */
+export function heart(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, paint = true) {
   ctx.beginPath();
   ctx.moveTo(x, y + s * 0.3);
   ctx.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.3);
@@ -29,10 +30,11 @@ export function heart(ctx: CanvasRenderingContext2D, x: number, y: number, s: nu
   ctx.bezierCurveTo(x, y + s * 0.78, x + s * 0.5, y + s * 0.6, x + s * 0.5, y + s * 0.3);
   ctx.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.3);
   ctx.closePath();
-  ctx.fill();
+  if (paint) ctx.fill();
 }
 
-export function star(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, points = 5, inner = 0.45) {
+/** fills unless paint is false (then only the path is left for a stroke) */
+export function star(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, points = 5, inner = 0.45, paint = true) {
   ctx.beginPath();
   for (let i = 0; i < points * 2; i++) {
     const rad = i % 2 ? r * inner : r;
@@ -41,7 +43,7 @@ export function star(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: n
     else ctx.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
   }
   ctx.closePath();
-  ctx.fill();
+  if (paint) ctx.fill();
 }
 
 export function dot(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {

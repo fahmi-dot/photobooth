@@ -379,7 +379,7 @@ describe('UI screens', () => {
   it('Home shows sample results drawn with real frames', () => {
     const el = mount(<HomeScreen s={initialState()} d={() => {}} nav={() => {}} />);
     const showcase = el.querySelector('.frame-showcase');
-    expect(showcase?.getAttribute('aria-label')).toBe('Contoh hasil: frame Boarding Pass, Strawberry Milk, Komik');
+    expect(showcase?.getAttribute('aria-label')).toBe('Contoh hasil: frame Boarding Pass, TKP Kangen, Diary');
     expect(showcase?.querySelectorAll('canvas')).toHaveLength(3);
   });
 

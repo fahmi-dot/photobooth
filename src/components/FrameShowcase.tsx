@@ -9,18 +9,18 @@ import { seeded } from '../domain/paint';
 const SETS: Array<Array<{ id: string; caption: string }>> = [
   [
     { id: 'boarding-pass', caption: 'weekend mood' },
-    { id: 'strawberry-milk', caption: 'bestie day' },
-    { id: 'komik', caption: 'haha!' },
+    { id: 'tkp', caption: 'bestie day' },
+    { id: 'diary', caption: 'haha!' },
   ],
   [
     { id: 'kenangan', caption: 'spring with you' },
-    { id: 'best-day', caption: 'kita!' },
+    { id: 'surat-kaleng', caption: 'kita!' },
     { id: 'struk', caption: 'jalan-jalan' },
   ],
   [
-    { id: 'love-bear', caption: 'love you' },
-    { id: 'dino-club', caption: 'rawr' },
-    { id: 'bestie', caption: 'geng ceria' },
+    { id: 'neon-malam', caption: 'love you' },
+    { id: 'papan-kata', caption: 'berdua' },
+    { id: 'perangko', caption: 'dari jauh' },
   ],
 ];
 
