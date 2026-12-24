@@ -610,6 +610,14 @@ describe('stripGeometry', () => {
     expect(g.totalH).toBe(1582);
     expect(g.cells[2]).toEqual({ x: 40, y: 1048 });
   });
+
+  it('a top margin moves the photos down and grows the strip, sides unchanged', () => {
+    const g = stripGeometry(4, 'grid', 40, 24, 54, 300);
+    expect(g.totalW).toBe(1384);
+    expect(g.totalH).toBe(1078 + 260);
+    expect(g.cells[0]).toEqual({ x: 40, y: 300 });
+    expect(g.cells[3]).toEqual({ x: 704, y: 804 });
+  });
 });
 
 describe('review fixes', () => {

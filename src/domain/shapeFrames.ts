@@ -1258,6 +1258,322 @@ const imlekRed: Paint = (c, w, h) => {
 
 const F_PAMERAN = 0.17;
 
+// ---------- Untukmu: painted night sky over the photos, a sea with a sailboat under them ----------
+
+/** sky band height above the photos, as a fraction of the ornament unit; also the style's top margin */
+const SKY_TOP = 0.42;
+
+/** Soft watercolor blots: overlapping translucent discs, edges fading out. */
+const wash = (c: C, x: number, y: number, w: number, h: number, colors: string[], count: number, seed: number, rMax: number) => {
+  const rnd = seeded(seed);
+  for (let i = 0; i < count; i++) {
+    const cx = x + rnd() * w;
+    const cy = y + rnd() * h;
+    const r = rMax * (0.35 + rnd() * 0.65);
+    const g = c.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, colors[i % colors.length]);
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    c.fillStyle = g;
+    c.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+};
+
+const nightPaper: Paint = (c, w, h) => {
+  fill(c, '#F5E9D8', w, h);
+  const u = unit(w);
+  wash(c, 0, 0, w, h, ['rgba(222, 200, 170, 0.12)', 'rgba(255, 252, 245, 0.4)'], Math.round((w * h) / 30000), 5, u * 0.16);
+  speckle(c, w, h, 8, 'rgba(120, 90, 50, 0.08)', 'rgba(255, 255, 255, 0.25)', 900);
+  // the sky: deep blue at the top, lighter toward the cloud bank
+  const sky = u * SKY_TOP;
+  const g = c.createLinearGradient(0, 0, 0, sky);
+  g.addColorStop(0, '#0B2A5B');
+  g.addColorStop(0.6, '#1D5FA8');
+  g.addColorStop(1, '#6FB6E3');
+  c.fillStyle = g;
+  c.fillRect(0, 0, w, sky);
+  wash(c, 0, 0, w, sky, ['rgba(8, 30, 80, 0.45)', 'rgba(110, 190, 235, 0.35)', 'rgba(40, 110, 190, 0.4)'], Math.round(w / 18), 13, u * 0.12);
+  // stars: a sprinkle of small gold points, a few bigger five-pointed ones
+  const rnd = seeded(21);
+  for (let i = 0; i < w / 14; i++) {
+    c.fillStyle = `rgba(255, 236, 170, ${0.4 + rnd() * 0.5})`;
+    dot(c, rnd() * w, rnd() * sky * 0.75, rnd() * u * 0.003 + u * 0.001);
+  }
+  c.fillStyle = '#F4C542';
+  c.strokeStyle = 'rgba(120, 80, 10, 0.5)';
+  c.lineWidth = u * 0.002;
+  for (const [fx, fy, r] of [[0.14, 0.2, 0.018], [0.33, 0.62, 0.012], [0.7, 0.16, 0.016], [0.6, 0.55, 0.011], [0.9, 0.42, 0.013]] as const) {
+    star(c, w * fx, sky * fy, u * r, 5, 0.42);
+    c.stroke();
+  }
+};
+
+/**
+ * A painted cloud: overlapping puffs with one outline around the whole shape (each puff is stroked
+ * thick first, then all are filled over it), plus a few inner curls.
+ */
+const cloud = (c: C, x: number, y: number, r: number, puffs: Array<[number, number, number]>, seed: number) => {
+  const u = r;
+  c.save();
+  c.lineJoin = 'round';
+  c.strokeStyle = 'rgba(51, 65, 85, 0.75)';
+  c.lineWidth = u * 0.09;
+  for (const [px, py, pr] of puffs) {
+    c.beginPath();
+    c.arc(x + px * u, y + py * u, pr * u, 0, TAU);
+    c.stroke();
+  }
+  for (const [px, py, pr] of puffs) {
+    const cx = x + px * u;
+    const cy = y + py * u;
+    const g = c.createRadialGradient(cx - pr * u * 0.3, cy - pr * u * 0.4, pr * u * 0.1, cx, cy, pr * u);
+    g.addColorStop(0, '#FFFFFF');
+    g.addColorStop(0.65, '#E3EEF7');
+    g.addColorStop(1, '#A9C6DD');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(cx, cy, pr * u, 0, TAU);
+    c.fill();
+  }
+  const rnd = seeded(seed);
+  c.strokeStyle = 'rgba(71, 85, 105, 0.4)';
+  c.lineWidth = u * 0.022;
+  c.lineCap = 'round';
+  for (const [px, py, pr] of puffs) {
+    if (rnd() < 0.45) continue;
+    const a = rnd() * TAU;
+    c.beginPath();
+    c.arc(x + px * u, y + (py + pr * 0.2) * u, pr * u * 0.32, a, a + Math.PI * 1.1);
+    c.stroke();
+  }
+  c.restore();
+};
+
+/** a bank of puffs along a line, from (x0, y0) to (x1, y1) */
+const bank = (x0: number, y0: number, x1: number, y1: number, n: number, seed: number): Array<[number, number, number]> => {
+  const rnd = seeded(seed);
+  return Array.from({ length: n }, (_, i) => {
+    const t = i / Math.max(1, n - 1);
+    return [x0 + (x1 - x0) * t + (rnd() - 0.5) * 0.3, y0 + (y1 - y0) * t + (rnd() - 0.5) * 0.35, 0.55 + rnd() * 0.45] as [number, number, number];
+  });
+};
+
+const moon = (c: C, x: number, y: number, r: number) => {
+  c.save();
+  const glow = c.createRadialGradient(x, y, r * 0.8, x, y, r * 2.2);
+  glow.addColorStop(0, 'rgba(253, 224, 140, 0.45)');
+  glow.addColorStop(1, 'rgba(253, 224, 140, 0)');
+  c.fillStyle = glow;
+  c.fillRect(x - r * 2.2, y - r * 2.2, r * 4.4, r * 4.4);
+  const g = c.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+  g.addColorStop(0, '#FDE68A');
+  g.addColorStop(0.7, '#F5A524');
+  g.addColorStop(1, '#D97706');
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(x, y, r, 0, TAU);
+  c.fill();
+  c.strokeStyle = 'rgba(146, 64, 14, 0.6)';
+  c.lineWidth = r * 0.06;
+  c.stroke();
+  const rnd = seeded(3);
+  c.fillStyle = 'rgba(180, 83, 9, 0.35)';
+  for (let i = 0; i < 9; i++) {
+    const a = rnd() * TAU;
+    const d = rnd() * r * 0.7;
+    dot(c, x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.06 + rnd() * 0.1));
+  }
+  c.restore();
+};
+
+/** rows of rolling waves with curled crests and foam, filling from y down to the bottom */
+const waves = (c: C, w: number, y: number, h: number, u: number, row: number) => {
+  const amp = u * 0.034;
+  const step = u * 0.13;
+  const shift = (row % 2) * step * 0.5;
+  c.save();
+  c.beginPath();
+  c.moveTo(-step, h);
+  for (let x = -step + shift; x < w + step; x += step) {
+    c.quadraticCurveTo(x + step * 0.25, y - amp * 1.4, x + step * 0.55, y - amp * 0.4);
+    c.quadraticCurveTo(x + step * 0.8, y + amp * 0.6, x + step, y);
+  }
+  c.lineTo(w + step, h);
+  c.closePath();
+  const g = c.createLinearGradient(0, y - amp, 0, h);
+  g.addColorStop(0, ['#BFDDF0', '#8CC0E3', '#5C9FD1'][row % 3]);
+  g.addColorStop(1, '#2F6FAE');
+  c.fillStyle = g;
+  c.fill();
+  c.strokeStyle = 'rgba(30, 58, 110, 0.7)';
+  c.lineWidth = u * 0.004;
+  c.stroke();
+  // curls under each crest and foam dots along it
+  const rnd = seeded(40 + row);
+  for (let x = -step + shift; x < w + step; x += step) {
+    c.beginPath();
+    c.arc(x + step * 0.5, y - amp * 0.1, amp * 0.55, Math.PI * 0.9, Math.PI * 2.2);
+    c.stroke();
+    c.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    for (let k = 0; k < 4; k++) dot(c, x + step * (0.2 + rnd() * 0.4), y - amp * (0.6 + rnd() * 0.6), u * (0.002 + rnd() * 0.003));
+  }
+  c.restore();
+};
+
+const sailboat = (c: C, x: number, base: number, s: number) => {
+  c.save();
+  c.lineJoin = 'round';
+  c.strokeStyle = 'rgba(71, 85, 105, 0.85)';
+  c.lineWidth = s * 0.012;
+  // hull
+  c.fillStyle = '#E7E2D8';
+  c.beginPath();
+  c.moveTo(x - s * 0.5, base - s * 0.1);
+  c.lineTo(x + s * 0.52, base - s * 0.12);
+  c.lineTo(x + s * 0.36, base + s * 0.02);
+  c.lineTo(x - s * 0.4, base + s * 0.02);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  // three masts with billowing sails
+  for (const [mx, mh] of [[-0.28, 0.72], [0.02, 0.9], [0.3, 0.68]] as const) {
+    const px = x + s * mx;
+    c.beginPath();
+    c.moveTo(px, base - s * 0.1);
+    c.lineTo(px, base - s * mh);
+    c.stroke();
+    for (const [t0, t1] of [[0.18, 0.4], [0.44, 0.66], [0.7, 0.88]] as const) {
+      if (t1 * mh > mh) continue;
+      const y0 = base - s * mh * (1 - t0 + 0.08);
+      const y1 = base - s * mh * (1 - t1 + 0.08);
+      const half = s * 0.13 * (1.15 - t0 * 0.6);
+      c.fillStyle = 'rgba(248, 246, 240, 0.95)';
+      c.beginPath();
+      c.moveTo(px - half, y1);
+      c.quadraticCurveTo(px, y1 - s * 0.03, px + half, y1);
+      c.quadraticCurveTo(px + half * 1.15, (y0 + y1) / 2, px + half, y0);
+      c.lineTo(px - half, y0);
+      c.quadraticCurveTo(px - half * 0.85, (y0 + y1) / 2, px - half, y1);
+      c.fill();
+      c.stroke();
+    }
+  }
+  c.restore();
+};
+
+const mountain = (c: C, x: number, base: number, s: number) => {
+  c.save();
+  c.lineJoin = 'round';
+  const g = c.createLinearGradient(0, base - s, 0, base);
+  g.addColorStop(0, '#9FB2C8');
+  g.addColorStop(1, '#D9E2EC');
+  c.fillStyle = g;
+  c.strokeStyle = 'rgba(51, 65, 85, 0.7)';
+  c.lineWidth = s * 0.012;
+  c.beginPath();
+  c.moveTo(x - s * 0.9, base);
+  c.lineTo(x - s * 0.12, base - s * 0.95);
+  c.lineTo(x + s * 0.05, base - s);
+  c.lineTo(x + s * 0.9, base);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  // snow cap with a ragged edge and a few ridge strokes
+  c.fillStyle = '#FFFFFF';
+  c.beginPath();
+  c.moveTo(x - s * 0.12, base - s * 0.95);
+  c.lineTo(x + s * 0.05, base - s);
+  c.lineTo(x + s * 0.27, base - s * 0.74);
+  c.lineTo(x + s * 0.14, base - s * 0.78);
+  c.lineTo(x + s * 0.04, base - s * 0.7);
+  c.lineTo(x - s * 0.08, base - s * 0.8);
+  c.lineTo(x - s * 0.3, base - s * 0.72);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+  for (const [a, b] of [[-0.3, -0.72], [0.04, -0.7], [0.27, -0.74]] as const) {
+    c.beginPath();
+    c.moveTo(x + s * a, base + s * b);
+    c.lineTo(x + s * (a * 1.6), base - s * 0.15);
+    c.stroke();
+  }
+  c.restore();
+};
+
+const pine = (c: C, x: number, base: number, s: number) => {
+  c.save();
+  c.strokeStyle = '#5B3A1E';
+  c.lineWidth = s * 0.05;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(x, base);
+  c.quadraticCurveTo(x - s * 0.15, base - s * 0.5, x + s * 0.05, base - s);
+  c.stroke();
+  // flat layered foliage, like a painted bonsai pine
+  for (const [dx, dy, rw] of [[-0.25, -0.45, 0.32], [0.22, -0.62, 0.3], [-0.05, -0.85, 0.28], [0.1, -1.02, 0.2]] as const) {
+    c.fillStyle = '#4D7C3A';
+    c.strokeStyle = 'rgba(30, 60, 30, 0.7)';
+    c.lineWidth = s * 0.015;
+    c.beginPath();
+    c.ellipse(x + s * dx, base + s * dy, s * rw, s * rw * 0.32, 0, 0, TAU);
+    c.fill();
+    c.stroke();
+    c.fillStyle = 'rgba(160, 200, 120, 0.5)';
+    c.beginPath();
+    c.ellipse(x + s * dx - s * rw * 0.2, base + s * dy - s * rw * 0.1, s * rw * 0.55, s * rw * 0.12, 0, 0, TAU);
+    c.fill();
+  }
+  c.restore();
+};
+
+const nightSkyOver: Paint = (c, w, h) => {
+  const u = unit(w);
+  const sky = u * SKY_TOP;
+  // cloud banks: heavy in the top corners, draping a little over the top photo edges
+  cloud(c, 0, sky * 0.25, u * 0.1, bank(-0.6, -0.8, 1.6, 2.6, 6, 1), 11);
+  cloud(c, w, sky * 0.3, u * 0.1, bank(0.6, -0.8, -1.8, 2.2, 6, 2), 12);
+  const r = u * 0.075;
+  const n = Math.ceil(w / (r * 0.95)) + 1;
+  const edge = bank(-0.5, 0, w / r + 0.5, 0, n, 3).map(([px, py, pr]): [number, number, number] => {
+    const t = Math.abs(px * r - w / 2) / (w / 2);
+    return [px, py + 0.3 - t * t * 0.8, pr * (0.95 + t * 0.35)];
+  });
+  cloud(c, 0, sky, r, edge, 13);
+  moon(c, w - u * 0.16, sky * 0.76, u * 0.05);
+  cloud(c, w - u * 0.1, sky * 0.95, u * 0.06, bank(-1.8, 0.1, 1.2, -0.1, 5, 6), 16);
+  // title in carved silver capitals, a short script line above it
+  c.save();
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.font = `${u * 0.04}px "Pinyon Script", cursive`;
+  c.fillStyle = '#E8F1FA';
+  c.fillText('dari aku,', w / 2 - u * 0.17, sky * 0.2);
+  c.font = `${u * 0.12}px "Cinzel Decorative", serif`;
+  const tw = Math.min(w * 0.8, c.measureText?.('UNTUKMU')?.width ?? 0);
+  const silver = c.createLinearGradient(0, sky * 0.32, 0, sky * 0.58);
+  silver.addColorStop(0, '#FFFFFF');
+  silver.addColorStop(0.5, '#B8C4D2');
+  silver.addColorStop(1, '#EEF2F7');
+  c.shadowColor = 'rgba(5, 15, 40, 0.6)';
+  c.shadowBlur = u * 0.02;
+  c.shadowOffsetY = u * 0.006;
+  c.lineWidth = u * 0.006;
+  c.strokeStyle = '#1E2B45';
+  c.strokeText('UNTUKMU', w / 2, sky * 0.45, tw || undefined);
+  c.shadowColor = 'transparent';
+  c.fillStyle = silver;
+  c.fillText('UNTUKMU', w / 2, sky * 0.45, tw || undefined);
+  c.restore();
+  // the sea along the bottom: mountain and pine on the right, a ship sailing on the left
+  const sea = h - u * 0.17;
+  mountain(c, w - u * 0.24, sea + u * 0.03, u * 0.22);
+  pine(c, w - u * 0.07, sea + u * 0.04, u * 0.22);
+  waves(c, w, sea, h, u, 0);
+  sailboat(c, u * 0.2, sea + u * 0.05, u * 0.3);
+  waves(c, w, sea + u * 0.06, h, u, 1);
+  waves(c, w, sea + u * 0.12, h, u, 2);
+};
+
 export const shapeStyles: StyleDef[] = [
   artStyle({ id: 'tkp', label: 'TKP Kangen', category: 'casual', paper: '#3B3B3F', ink: '#FFFFFF', muted: '#FACC15', pad: 72, gap: 34, photoRadius: 0,
     photo: { shape: 'rect', tilt: 3.5, shift: 0.025 },
@@ -1387,6 +1703,14 @@ export const shapeStyles: StyleDef[] = [
     background: velvet,
     overlay: waxSeal,
     art: [{ word: 'Dengan Cinta', font: 'Pinyon Script', look: 'flat', color: '#F3E9D2', outline: '#F3E9D2', at: 'foot', size: 0.11 }] }),
+  artStyle({ id: 'untukmu', label: 'Untukmu', category: 'elegan', paper: '#F5E9D8', ink: '#1E2B45', muted: '#3B5578', pad: 56, top: Math.round(720 * SKY_TOP) + 24, gap: 28, photoRadius: 2,
+    photoBorder: ['#FFFFFF', 0.006],
+    captionHalo: '#F5E9D8',
+    footer: 0.18,
+    fonts: ['Cinzel Decorative', 'Pinyon Script'],
+    background: nightPaper,
+    overlay: nightSkyOver,
+    art: [] }),
   artStyle({ id: 'gatsby', label: 'Gatsby', category: 'elegan', paper: '#0B0B0B', ink: '#F3E9D2', muted: '#D4AF37', pad: 76, gap: 40, photoRadius: 0,
     photoBorder: ['#D4AF37', 0.01],
     background: gatsby,

@@ -43,6 +43,8 @@ export type StyleDef = {
   photoBorder?: [string, number];
   /** margin around the photos in px at export size (default 40): wider shows more of the scene */
   pad?: number;
+  /** margin above the photos in px (default: pad), room for a sky or a title on top */
+  top?: number;
   /** space between photos in px (default 24 in strips, 22 in LDR rows) */
   gap?: number;
   /** photo shape (torn paper, stamp, polaroid, arch...), tilt and tape; plain rectangle when left out */

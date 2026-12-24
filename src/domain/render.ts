@@ -229,11 +229,12 @@ export async function renderPhoto(
   const photoH = 540;
   const st = getStyle(theme);
   const pad = st.pad ?? 40;
+  const top = st.top ?? pad;
   const hasCaption = e.text.trim().length > 0 || e.includeDate;
   const footerH = hasCaption ? 96 : 48;
 
   const totalW = photoW + pad * 2;
-  const totalH = pad + photoH + footerH + footerExtra(theme, totalW);
+  const totalH = top + photoH + footerH + footerExtra(theme, totalW);
 
   const c = document.createElement('canvas');
   c.width = totalW;
@@ -247,14 +248,14 @@ export async function renderPhoto(
   drawBackground(ctx, theme, totalW, totalH);
 
   const frame = await renderFilteredFrame(slot, photoW, photoH, e.filter);
-  cell(frame, pad, pad, photoW, photoH, 0);
+  cell(frame, pad, top, photoW, photoH, 0);
 
   drawTheme(ctx, theme, totalW, totalH);
 
   drawOverlay(
     ctx,
     e,
-    { x: pad, y: pad + photoH + 6, width: photoW, height: footerH - 22 },
+    { x: pad, y: top + photoH + 6, width: photoW, height: footerH - 22 },
     theme,
   );
 
@@ -273,16 +274,17 @@ export function stripGeometry(
   pad: number,
   gap: number,
   footerH: number,
+  top = pad,
 ): { totalW: number; totalH: number; cells: Array<{ x: number; y: number }> } {
   const cols = layout === 'grid' ? 2 : 1;
   const rows = Math.ceil(count / cols);
   const cells = Array.from({ length: count }, (_, i) => ({
     x: pad + (i % cols) * (STRIP_PHOTO_W + gap),
-    y: pad + Math.floor(i / cols) * (STRIP_PHOTO_H + gap),
+    y: top + Math.floor(i / cols) * (STRIP_PHOTO_H + gap),
   }));
   return {
     totalW: pad * 2 + cols * STRIP_PHOTO_W + (cols - 1) * gap,
-    totalH: pad + rows * STRIP_PHOTO_H + Math.max(0, rows - 1) * gap + footerH,
+    totalH: top + rows * STRIP_PHOTO_H + Math.max(0, rows - 1) * gap + footerH,
     cells,
   };
 }
@@ -301,7 +303,7 @@ export async function renderStrip(
   const hasCaption = e.text.trim().length > 0 || e.includeDate;
   const footerH = hasCaption ? 108 : 54;
 
-  const geo = stripGeometry(slots.length, options?.layout ?? 'strip', pad, gap, footerH);
+  const geo = stripGeometry(slots.length, options?.layout ?? 'strip', pad, gap, footerH, st.top);
   const { totalW, cells } = geo;
   const extra = footerExtra(theme, totalW);
   const totalH = geo.totalH + extra;
@@ -351,6 +353,7 @@ export async function renderLdrStrip(
   const pad = st.pad ?? 40;
   const colGap = 20;
   const rowGap = st.gap ?? 22;
+  const top = st.top ?? pad;
   const count = Math.min(mine.length, theirs.length);
   const hasCaption = e.text.trim().length > 0 || e.includeDate;
   const footerH = hasCaption ? 108 : 54;
@@ -358,7 +361,7 @@ export async function renderLdrStrip(
   const contentW = photoW * 2 + colGap;
   const totalW = contentW + pad * 2;
   const ldrExtra = footerExtra(theme, totalW);
-  const totalH = pad + count * photoH + Math.max(0, count - 1) * rowGap + footerH + ldrExtra;
+  const totalH = top + count * photoH + Math.max(0, count - 1) * rowGap + footerH + ldrExtra;
 
   const c = document.createElement('canvas');
   c.width = totalW;
@@ -372,7 +375,7 @@ export async function renderLdrStrip(
   drawBackground(ctx, theme, totalW, totalH);
 
   for (let i = 0; i < count; i++) {
-    const y = pad + i * (photoH + rowGap);
+    const y = top + i * (photoH + rowGap);
     const [leftFrame, rightFrame] = await Promise.all([
       renderFilteredFrame(mine[i], photoW, photoH, e.filter),
       renderFilteredFrame(theirs[i], photoW, photoH, e.filter),
