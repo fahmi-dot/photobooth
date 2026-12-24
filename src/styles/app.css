@@ -686,11 +686,6 @@ legend {
   cursor: pointer;
 }
 
-.fullscreen-btn {
-  flex: 0 1 auto;
-  min-height: 52px;
-}
-
 .status-msg {
   font-size: 0.875rem;
   color: var(--success);

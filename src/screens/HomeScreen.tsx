@@ -2,11 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { listCameras } from '../domain/camera';
 import type { Action } from '../domain/session';
 import type { SessionState } from '../domain/types';
-import type { FullscreenNotice } from '../main';
 import {
-  AlertIcon,
   CameraIcon,
-  FullscreenIcon,
   LockIcon,
   SingleFrameIcon,
   StripFrameIcon,
@@ -18,22 +15,12 @@ interface Props {
   s: SessionState;
   d: React.Dispatch<Action>;
   nav: (screen: SessionState['screen'], routeState?: SessionState) => void;
-  fullscreen: () => void;
-  isFullscreen: boolean;
-  fullNotice?: FullscreenNotice;
-  clearFullNotice?: () => void;
-  fullStatus?: string;
 }
 
 export const HomeScreen: React.FC<Props> = ({
   s,
   d,
   nav,
-  fullscreen,
-  isFullscreen,
-  fullNotice,
-  clearFullNotice,
-  fullStatus,
 }) => {
   const [singleDeviceOnly, setSingleDeviceOnly] = useState(false);
 
@@ -51,9 +38,6 @@ export const HomeScreen: React.FC<Props> = ({
       active = false;
     };
   }, []);
-
-  const notice: FullscreenNotice =
-    fullNotice ?? (fullStatus ? { kind: 'info', message: fullStatus } : null);
 
   return (
     <section className="home-studio fade-in">
@@ -272,36 +256,7 @@ export const HomeScreen: React.FC<Props> = ({
               </div>
             </div>
 
-            <button
-              type="button"
-              className="secondary fullscreen-btn"
-              aria-pressed={isFullscreen}
-              onClick={fullscreen}
-            >
-              <FullscreenIcon size={18} />
-              <span>{isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}</span>
-            </button>
           </div>
-
-          {notice && notice.kind === 'error' && (
-            <div className="inline-alert info" role="status">
-              <span className="inline-alert-text">
-                <AlertIcon size={18} />
-                <span>{notice.message}</span>
-              </span>
-              {clearFullNotice && (
-                <button type="button" className="secondary" onClick={clearFullNotice}>
-                  Tutup
-                </button>
-              )}
-            </div>
-          )}
-
-          {notice && notice.kind === 'info' && (
-            <p role="status" className="status-msg">
-              {notice.message}
-            </p>
-          )}
 
           <small className="camera-hint">
             {singleDeviceOnly

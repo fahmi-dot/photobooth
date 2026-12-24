@@ -15,11 +15,6 @@ import { CheckIcon } from './components/Icons';
 
 import './styles/app.css';
 
-export type FullscreenNotice = {
-  kind: 'info' | 'error';
-  message: string;
-} | null;
-
 const STEPS: { id: SessionState['screen']; label: string }[] = [
   { id: 'home', label: 'Beranda' },
   { id: 'capture', label: 'Ambil' },
@@ -31,11 +26,6 @@ function App() {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const stateRef = useRef(state);
   stateRef.current = state;
-
-  const [fullNotice, setFullNotice] = useState<FullscreenNotice>(null);
-  const [isFullscreen, setIsFullscreen] = useState(
-    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false,
-  );
 
   const nav = (screen: SessionState['screen'], routeState: SessionState = stateRef.current) => {
     const target = validRoute(screen, routeState, screen === 'capture' || screen === 'ldr') ? screen : 'home';
@@ -83,38 +73,6 @@ function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  useEffect(() => {
-    const onFullscreenChange = () => {
-      const active = Boolean(document.fullscreenElement);
-      setIsFullscreen(active);
-      setFullNotice(active ? { kind: 'info', message: 'Layar penuh aktif.' } : null);
-    };
-    document.addEventListener('fullscreenchange', onFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
-  }, []);
-
-  const toggleFullscreen = async () => {
-    try {
-      if (!document.fullscreenElement) {
-        if (!document.documentElement.requestFullscreen) {
-          throw new Error('unsupported');
-        }
-        await document.documentElement.requestFullscreen();
-        setIsFullscreen(true);
-        setFullNotice({ kind: 'info', message: 'Layar penuh aktif.' });
-      } else {
-        await document.exitFullscreen();
-        setIsFullscreen(false);
-        setFullNotice({ kind: 'info', message: 'Keluar layar penuh.' });
-      }
-    } catch {
-      setFullNotice({
-        kind: 'error',
-        message: 'Layar penuh tidak tersedia. Aplikasi tetap dapat digunakan.',
-      });
-    }
-  };
-
   const steps: { id: SessionState['screen']; label: string }[] = [
     STEPS[0],
     state.mode === 'ldr' ? { id: 'ldr', label: 'Room LDR' } : STEPS[1],
@@ -125,15 +83,9 @@ function App() {
 
   const renderScreen = () => {
     const props = { s: state, d: dispatch, nav };
-    const fullscreenProps = {
-      fullscreen: toggleFullscreen,
-      isFullscreen,
-      fullNotice,
-      clearFullNotice: () => setFullNotice(null),
-    };
     switch (state.screen) {
       case 'home':
-        return <HomeScreen {...props} {...fullscreenProps} />;
+        return <HomeScreen {...props} />;
       case 'capture':
         return <CaptureScreen {...props} />;
       case 'ldr':
@@ -141,11 +93,11 @@ function App() {
       case 'preview':
         return <PreviewEditScreen {...props} />;
       case 'result':
-        return <ResultScreen {...props} {...fullscreenProps} />;
+        return <ResultScreen {...props} />;
       case 'gallery':
         return <GalleryScreen onClose={() => nav('home')} />;
       default:
-        return <HomeScreen {...props} {...fullscreenProps} />;
+        return <HomeScreen {...props} />;
     }
   };
 

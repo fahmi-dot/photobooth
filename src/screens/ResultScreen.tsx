@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { canvasToBlob, renderFramed, renderLdrStrip, renderPhoto, renderStrip } from '../domain/render';
 import type { Action } from '../domain/session';
 import type { PhotoSlot, SessionState } from '../domain/types';
-import type { FullscreenNotice } from '../main';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { hasPin, saveResult } from '../domain/gallery';
 import { useIdleReset } from '../domain/useIdleReset';
@@ -11,7 +10,6 @@ import {
   CheckIcon,
   CopyIcon,
   DownloadIcon,
-  FullscreenIcon,
   LockIcon,
   ShareIcon,
   SparklesIcon,
@@ -21,20 +19,12 @@ interface Props {
   s: SessionState;
   d: React.Dispatch<Action>;
   nav: (screen: SessionState['screen'], routeState?: SessionState) => void;
-  fullscreen?: () => void;
-  isFullscreen?: boolean;
-  fullNotice?: FullscreenNotice;
-  clearFullNotice?: () => void;
 }
 
 export const ResultScreen: React.FC<Props> = ({
   s,
   d,
   nav,
-  fullscreen,
-  isFullscreen = false,
-  fullNotice,
-  clearFullNotice,
 }) => {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -185,36 +175,11 @@ export const ResultScreen: React.FC<Props> = ({
         </button>
         <h1>Hasil dan Unduh</h1>
         <div className="top-actions">
-          {fullscreen && (
-            <button
-              type="button"
-              className="secondary"
-              aria-pressed={isFullscreen}
-              onClick={fullscreen}
-            >
-              <FullscreenIcon size={18} />
-              <span>{isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}</span>
-            </button>
-          )}
           <button type="button" className="danger-text" onClick={() => setConfirmRestart(true)}>
             Mulai baru
           </button>
         </div>
       </div>
-
-      {fullNotice && fullNotice.kind === 'error' && (
-        <div className="inline-alert info" role="status">
-          <span className="inline-alert-text">
-            <AlertIcon size={18} />
-            <span>{fullNotice.message}</span>
-          </span>
-          {clearFullNotice && (
-            <button type="button" className="secondary" onClick={clearFullNotice}>
-              Tutup
-            </button>
-          )}
-        </div>
-      )}
 
       <div className="result-grid">
         <div className="final-preview card studio-preview-card">

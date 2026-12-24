@@ -48,7 +48,7 @@ afterEach(() => {
 describe('UI screens', () => {
   it('home shows ready dot without curtain', () => {
     const s = initialState();
-    const el = mount(<HomeScreen s={s} d={() => {}} nav={() => {}} fullscreen={() => {}} isFullscreen={false} />);
+    const el = mount(<HomeScreen s={s} d={() => {}} nav={() => {}} />);
     expect(el.querySelector('.kiosk-curtain')).toBeNull();
     const lamp = el.querySelector('.ready-lamp');
     expect(lamp).not.toBeNull();
@@ -58,13 +58,13 @@ describe('UI screens', () => {
   it('home shows collage choice only for 4 shots', () => {
     let s = reducer(initialState(), { type: 'mode', mode: 'strip' });
     const hasCollage = (el: HTMLElement) => el.textContent?.includes('Kolase 2x2') ?? false;
-    let el = mount(<HomeScreen s={s} d={() => {}} nav={() => {}} fullscreen={() => {}} isFullscreen={false} />);
+    let el = mount(<HomeScreen s={s} d={() => {}} nav={() => {}} />);
     expect(hasCollage(el)).toBe(false);
     act(() => root!.unmount());
     root = null;
     container!.remove();
     s = reducer(s, { type: 'count', count: 4 });
-    el = mount(<HomeScreen s={s} d={() => {}} nav={() => {}} fullscreen={() => {}} isFullscreen={false} />);
+    el = mount(<HomeScreen s={s} d={() => {}} nav={() => {}} />);
     expect(hasCollage(el)).toBe(true);
     expect(el.querySelectorAll('input[name="layout"]')).toHaveLength(2);
   });
@@ -81,9 +81,6 @@ describe('UI screens', () => {
           nav={(screen) => {
             lastNav = screen;
           }}
-          fullscreen={() => {}}
-          isFullscreen={false}
-          fullStatus=""
         />
       );
     }
@@ -126,14 +123,14 @@ describe('UI screens', () => {
   });
 
   it('Home has no LDR Together card; Photobooth LDR stays', () => {
-    const el = mount(<HomeScreen s={initialState()} d={() => {}} nav={() => {}} fullscreen={() => {}} isFullscreen={false} fullStatus="" />);
+    const el = mount(<HomeScreen s={initialState()} d={() => {}} nav={() => {}} />);
     const cards = Array.from(el.querySelectorAll<HTMLLabelElement>('label.mode-card')).map((c) => c.textContent ?? '');
     expect(cards.some((t) => t.includes('LDR Together'))).toBe(false);
     expect(cards.some((t) => t.includes('Photobooth LDR'))).toBe(true);
   });
 
   it('Home has no mirror toggle; it lives on the camera screens', () => {
-    const el = mount(<HomeScreen s={initialState()} d={() => {}} nav={() => {}} fullscreen={() => {}} isFullscreen={false} fullStatus="" />);
+    const el = mount(<HomeScreen s={initialState()} d={() => {}} nav={() => {}} />);
     expect(el.querySelector('.mirror-toggle')).toBeNull();
   });
 
@@ -377,34 +374,9 @@ describe('UI screens', () => {
     expect(board.querySelector('path')).toBeNull();
   });
 
-  it('shows inline dismissible fullscreen fallback notice on HomeScreen', async () => {
-    let dismissed = false;
-    const el = mount(
-      <HomeScreen
-        s={initialState()}
-        d={() => {}}
-        nav={() => {}}
-        fullscreen={() => {}}
-        isFullscreen={false}
-        fullNotice={{
-          kind: 'error',
-          message: 'Layar penuh tidak tersedia. Aplikasi tetap dapat digunakan.',
-        }}
-        clearFullNotice={() => {
-          dismissed = true;
-        }}
-      />,
-    );
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(el.textContent).toContain('Layar penuh tidak tersedia. Aplikasi tetap dapat digunakan.');
-    const closeBtn = Array.from(el.querySelectorAll('button')).find((b) => b.textContent === 'Tutup');
-    expect(closeBtn).toBeDefined();
-    act(() => {
-      closeBtn!.click();
-    });
-    expect(dismissed).toBe(true);
+  it('Home has no fullscreen button', () => {
+    const el = mount(<HomeScreen s={initialState()} d={() => {}} nav={() => {}} />);
+    expect(el.textContent).not.toContain('Layar penuh');
   });
 
   it('validates room code on LdrScreen lobby and hides slot retake in LDR preview mode', async () => {
