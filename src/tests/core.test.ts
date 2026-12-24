@@ -651,6 +651,11 @@ describe('style registry', () => {
     ]);
   });
 
+  it('offers at least 40 styles and fills every category', () => {
+    expect(STYLES.length).toBeGreaterThanOrEqual(40);
+    for (const c of CATEGORIES) expect(STYLES.some((st) => st.category === c.id), c.id).toBe(true);
+  });
+
   it('every style belongs to a known category', () => {
     const cats = CATEGORIES.map((c) => c.id);
     for (const st of STYLES) expect(cats, st.id).toContain(st.category);
