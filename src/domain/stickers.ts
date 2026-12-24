@@ -1,10 +1,10 @@
 import type { DoodleId, StickerColor, StickerId } from './types';
 import { decorMarkup, type Kind } from './decorArt';
-import { PAPER_ART, tornDoodle } from './paperStickers';
+import { tornDoodle } from './paperStickers';
 
-export type StickerGroup = 'doodle' | 'torn' | 'paper' | 'retro';
+export type StickerGroup = 'doodle' | 'torn' | 'retro';
 
-/** art: a finished full-color SVG (paper and retro stickers); those ignore the color choice. */
+/** art: a finished full-color SVG (the retro illustrations); those ignore the color choice. */
 export type StickerMeta = {
   id: StickerId;
   label: string;
@@ -15,13 +15,6 @@ export type StickerMeta = {
   /** torn: the doodle this paper scrap carries */
   doodle?: DoodleId;
 };
-
-export const STICKER_GROUPS: { id: StickerGroup; label: string }[] = [
-  { id: 'doodle', label: 'Coretan tangan' },
-  { id: 'torn', label: 'Coretan di sobekan kertas' },
-  { id: 'paper', label: 'Sobekan kertas' },
-  { id: 'retro', label: 'Ilustrasi' },
-];
 
 const INK = 'black' as const;
 const LIME = 'lime' as const;
@@ -100,16 +93,6 @@ const DOODLES: Array<Omit<StickerMeta, 'group' | 'id'> & { id: DoodleId }> = [
   { id: 'camera', label: 'Kamera', color: INK, shapes: p('M14 34 L32 34 L38 24 L62 24 L68 34 L86 34 L86 78 L14 78 Z') + dot(50, 55, 14) },
 ];
 
-const PAPER: Array<[StickerId, string]> = [
-  ['paper-heart', 'Sobekan Hati'],
-  ['paper-star', 'Sobekan Bintang'],
-  ['paper-note', 'Kertas Bergaris'],
-  ['paper-kraft', 'Kertas Cokelat'],
-  ['paper-news', 'Sobekan Koran'],
-  ['paper-grid', 'Kertas Kotak'],
-  ['paper-sticky', 'Kertas Tempel'],
-];
-
 // same shapes and colors as the floating stickers on Home
 const RETRO: Array<[Kind, string, string]> = [
   ['heart', '#F472B6', 'Hati Retro'],
@@ -120,6 +103,14 @@ const RETRO: Array<[Kind, string, string]> = [
   ['star', '#FB923C', 'Bintang Retro'],
   ['asterisk', '#A78BFA', 'Asterisk'],
   ['squiggle', '#60A5FA', 'Gelombang'],
+  ['moon', '#FDE047', 'Bulan'],
+  ['cloud', '#BAE6FD', 'Awan Retro'],
+  ['bolt', '#FB923C', 'Petir Retro'],
+  ['rainbow', '#F472B6', 'Pelangi'],
+  ['cherry', '#EF4444', 'Ceri'],
+  ['mushroom', '#F87171', 'Jamur'],
+  ['planet', '#A78BFA', 'Planet'],
+  ['tulip', '#F472B6', 'Tulip'],
 ];
 
 const retroSvg = (kind: Kind, color: string) =>
@@ -128,7 +119,6 @@ const retroSvg = (kind: Kind, color: string) =>
 export const STICKERS: StickerMeta[] = [
   ...DOODLES.map((m) => ({ ...m, group: 'doodle' as const })),
   ...DOODLES.map((m) => ({ ...m, id: `torn-${m.id}` as StickerId, label: `${m.label} di Kertas`, color: INK, group: 'torn' as const, doodle: m.id })),
-  ...PAPER.map(([id, label]) => ({ id, label, color: INK, shapes: '', group: 'paper' as const, art: PAPER_ART[id] })),
   ...RETRO.map(([kind, color, label]) => ({
     id: `retro-${kind}` as StickerId,
     label,

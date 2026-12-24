@@ -368,20 +368,20 @@ describe('filters', () => {
     }
   });
 
-  it('torn paper and Home illustration stickers: full-color art that ignores the color choice', () => {
+  it('Home illustration stickers: full-color art that ignores the color choice', () => {
     expect(new Set(STICKERS.map((s) => s.id)).size).toBe(STICKERS.length);
-    const paper = STICKERS.filter((s) => s.group === 'paper');
     const retro = STICKERS.filter((s) => s.group === 'retro');
-    expect(paper).toHaveLength(7);
-    expect(retro.map((s) => s.id)).toEqual(['retro-heart', 'retro-spark', 'retro-smiley', 'retro-daisy', 'retro-burst', 'retro-star', 'retro-asterisk', 'retro-squiggle']);
-    for (const s of [...paper, ...retro]) {
+    expect(retro).toHaveLength(16);
+    for (const s of retro) {
       const svg = decodeURIComponent(stickerUrl(s.id, 'black').split(',').slice(1).join(','));
       expect(svg).toMatch(/^<svg[^>]* width="100" height="100"/);
       expect(stickerUrl(s.id, 'white')).toBe(stickerUrl(s.id, 'lime'));
       expect(svg).not.toContain('NaN');
+      expect(svg).not.toContain('undefined');
     }
-    // torn: the white paper core sits under the colored sheet
-    expect(decodeURIComponent(stickerUrl('paper-heart', 'black'))).toMatch(/fill="#FBF8F1"[\s\S]*fill="#F9A8D4"/);
+    // ink shadow first, then the colors: the shadow pass paints every part in ink
+    const rainbow = decodeURIComponent(stickerUrl('retro-rainbow', 'black'));
+    expect(rainbow.indexOf('#FDE047')).toBeGreaterThan(rainbow.lastIndexOf('translate(5 6)'));
   });
 
   it('every doodle also comes on a torn paper scrap, in the chosen ink color', () => {

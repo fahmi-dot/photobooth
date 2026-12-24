@@ -2634,17 +2634,6 @@ input[type=password] {
 .font-bold { font-weight: 800; }
 .font-type { font-family: "Courier New", monospace; font-weight: 700; }
 
-.sticker-group + .sticker-group {
-  margin-top: 0.85rem;
-}
-
-.sticker-group-title {
-  margin: 0 0 0.4rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--muted);
-}
-
 /* auto-fill: as many 56px+ square cells as fit, so buttons never overflow and overlap */
 .sticker-picker-grid {
   display: grid;

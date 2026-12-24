@@ -7,7 +7,7 @@ import { clampPan, type FramePos } from '../domain/frames';
 import { listFrames } from '../domain/gallery';
 import { complete } from '../domain/session';
 import type { Action } from '../domain/session';
-import { STICKER_GROUPS, STICKERS } from '../domain/stickers';
+import { STICKERS } from '../domain/stickers';
 import type { CaptionFontStyle, CustomFrame, LdrSeam, PhotoSlot, SessionState, StickerColor, ThemeId } from '../domain/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { StickerImage } from '../components/StickerImage';
@@ -628,25 +628,20 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
 
             {tab === 'sticker' && (
               <>
-                {STICKER_GROUPS.map((g) => (
-                  <div key={g.id} className="sticker-group" role="group" aria-label={g.label}>
-                    <h4 className="sticker-group-title">{g.label}</h4>
-                    <div className="sticker-picker-grid">
-                      {STICKERS.filter((stk) => stk.group === g.id).map((stk) => (
-                        <button
-                          key={stk.id}
-                          type="button"
-                          className="sticker-choice-btn"
-                          aria-label={`Tambah stiker ${stk.label}`}
-                          disabled={s.edits.stickers.length >= 16}
-                          onClick={() => d({ type: 'addSticker', stickerId: stk.id })}
-                        >
-                          <StickerImage id={stk.id} color={stk.color} />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
+                <div className="sticker-picker-grid">
+                  {STICKERS.map((stk) => (
+                    <button
+                      key={stk.id}
+                      type="button"
+                      className="sticker-choice-btn"
+                      aria-label={`Tambah stiker ${stk.label}`}
+                      disabled={s.edits.stickers.length >= 16}
+                      onClick={() => d({ type: 'addSticker', stickerId: stk.id })}
+                    >
+                      <StickerImage id={stk.id} color={stk.color} />
+                    </button>
+                  ))}
+                </div>
 
                 {activeSticker ? (
                   <div className="active-sticker-panel">

@@ -35,21 +35,8 @@ export type StickerId =
   | DoodleId
   /** a doodle drawn on a torn paper scrap */
   | `torn-${DoodleId}`
-  | 'paper-heart'
-  | 'paper-star'
-  | 'paper-note'
-  | 'paper-kraft'
-  | 'paper-news'
-  | 'paper-grid'
-  | 'paper-sticky'
-  | 'retro-heart'
-  | 'retro-spark'
-  | 'retro-smiley'
-  | 'retro-daisy'
-  | 'retro-burst'
-  | 'retro-star'
-  | 'retro-asterisk'
-  | 'retro-squiggle';
+  | `retro-${'heart' | 'spark' | 'smiley' | 'daisy' | 'burst' | 'star' | 'asterisk' | 'squiggle'}`
+  | `retro-${'moon' | 'cloud' | 'bolt' | 'rainbow' | 'cherry' | 'mushroom' | 'planet' | 'tulip'}`;
 
 export type StickerColor = 'black' | 'white' | 'lime';
 
