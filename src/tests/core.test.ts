@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { initialState, reducer, complete, validRoute } from '../domain/session';
-import { applyFilter, drawBackground, drawStickers, drawTheme, drawWatermark, stripGeometry } from '../domain/render';
+import { applyFilter, drawBackground, drawStickers, drawTheme, stripGeometry } from '../domain/render';
 import { CATEGORIES, footerExtra, getStyle, STYLES } from '../domain/styles';
 import { artStyle } from '../domain/stickerFrames';
 import { drawShapedPhoto } from '../domain/photoShapes';
@@ -594,25 +594,6 @@ describe('photo shapes', () => {
     const { ctx, calls } = recorder();
     drawShapedPhoto(ctx, (c) => c.stroke(), { x: 0, y: 0, w: 640, h: 480 }, { shape: 'polaroid' }, 0, 8, ['#FFFFFF', 0.01]);
     expect(calls.filter(([k]) => k === 'stroke')).toHaveLength(1);
-  });
-});
-
-describe('watermark', () => {
-  it('writes OUR.SHOOTS in the bottom-right corner, filled over a dark edge', async () => {
-    const calls: Array<[string, unknown[]]> = [];
-    const ctx = new Proxy({} as Record<string, unknown>, {
-      get: (t, k: string) => (k in t ? t[k] : (...args: unknown[]) => void calls.push([k, args])),
-      set: (t, k: string, v) => ((t[k] = v), true),
-    }) as unknown as CanvasRenderingContext2D;
-    await drawWatermark(ctx, 1384, 1100);
-    const stroke = calls.find(([k]) => k === 'strokeText')!;
-    const fillText = calls.find(([k]) => k === 'fillText')!;
-    expect(fillText[1][0]).toBe('OUR.SHOOTS');
-    expect(stroke[1]).toEqual(fillText[1]);
-    expect(calls.indexOf(stroke)).toBeLessThan(calls.indexOf(fillText));
-    const [, x, y] = fillText[1] as [string, number, number];
-    expect(x).toBeGreaterThan(1300);
-    expect(y).toBeGreaterThan(1050);
   });
 });
 

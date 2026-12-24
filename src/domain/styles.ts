@@ -89,6 +89,10 @@ function legacyDecorate(ctx: CanvasRenderingContext2D, t: LegacyId, w: number, h
     ctx.strokeStyle = '#1F2335';
     ctx.lineWidth = 2;
     ctx.strokeRect(14, 14, w - 28, h - 28);
+    ctx.fillStyle = 'rgba(31, 35, 53, 0.55)';
+    ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('OUR.SHOOTS', w - 26, h - 24);
   } else if (t === 'film') {
     ctx.fillStyle = '#F2F2F2';
     for (let y = 14; y < h - 20; y += 34) {
