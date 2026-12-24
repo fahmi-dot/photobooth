@@ -2899,3 +2899,46 @@ input[type=password] {
     transition: none;
   }
 }
+
+/* Home side-margin stickers: wide screens only, behind the content, never clickable */
+.home-decor {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .home-decor {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .home-studio > :not(.home-decor) {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+.decor-item {
+  position: absolute;
+  transform: rotate(var(--rot, 0deg));
+  animation: decor-float 6s ease-in-out infinite;
+  filter: drop-shadow(0 4px 6px rgba(22, 22, 20, 0.12));
+}
+
+@keyframes decor-float {
+  0%, 100% {
+    transform: translateY(0) rotate(var(--rot, 0deg));
+  }
+  50% {
+    transform: translateY(-12px) rotate(calc(var(--rot, 0deg) + 6deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-item {
+    animation: none;
+  }
+}

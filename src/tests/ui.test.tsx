@@ -381,6 +381,13 @@ describe('UI screens', () => {
     expect(showcase?.querySelectorAll('canvas')).toHaveLength(3);
   });
 
+  it('Home side stickers are decorative only', () => {
+    const el = mount(<HomeScreen s={initialState()} d={() => {}} nav={() => {}} />);
+    const decor = el.querySelector('.home-decor');
+    expect(decor?.getAttribute('aria-hidden')).toBe('true');
+    expect(decor?.querySelectorAll('.decor-item').length).toBeGreaterThanOrEqual(10);
+  });
+
   it('Home has no fullscreen button', () => {
     const el = mount(<HomeScreen s={initialState()} d={() => {}} nav={() => {}} />);
     expect(el.textContent).not.toContain('Layar penuh');

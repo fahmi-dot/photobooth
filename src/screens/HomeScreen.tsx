@@ -3,6 +3,7 @@ import { listCameras } from '../domain/camera';
 import type { Action } from '../domain/session';
 import type { SessionState } from '../domain/types';
 import { FrameShowcase } from '../components/FrameShowcase';
+import { HomeDecor } from '../components/HomeDecor';
 import { LdrArt, SingleArt, StripArt } from '../components/ModeArt';
 import {
   CameraIcon,
@@ -46,6 +47,7 @@ export const HomeScreen: React.FC<Props> = ({
 
   return (
     <section className="home-studio fade-in">
+      <HomeDecor />
       <div className="card hero-studio-card">
         <div className="hero-banner studio-hero-banner">
           <div className="hero-header">
