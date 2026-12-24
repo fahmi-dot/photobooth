@@ -427,6 +427,11 @@ describe('UI screens', () => {
     const decor = el.querySelector('.home-decor');
     expect(decor?.getAttribute('aria-hidden')).toBe('true');
     expect(decor?.querySelectorAll('.decor-item').length).toBeGreaterThanOrEqual(10);
+    // every sticker kind shows: illustrations, doodles and doodles on torn paper
+    const ids = Array.from(decor!.querySelectorAll('img')).map((i) => decodeURIComponent(i.getAttribute('src') ?? ''));
+    expect(ids.some((src) => src.includes('fill="#FBF8F1"'))).toBe(true);
+    expect(ids.some((src) => src.includes('viewBox="-4 -4 112 112"'))).toBe(true);
+    expect(ids.some((src) => src.includes('feDisplacementMap') && !src.includes('#FBF8F1'))).toBe(true);
   });
 
   it('Home feature row counts frames and stickers from the real lists', () => {
