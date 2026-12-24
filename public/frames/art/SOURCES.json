@@ -113,12 +113,6 @@
   "author": "tammcd",
   "license": "Pixabay Content License"
  },
- "heart-wreath": {
-  "pixabay_id": 8847028,
-  "page": "https://pixabay.com/illustrations/ai-generated-flowers-wreath-leaves-8847028/",
-  "author": "TyliJura",
-  "license": "Pixabay Content License"
- },
  "heart-love-pot": {
   "pixabay_id": 5887791,
   "page": "https://pixabay.com/illustrations/cactus-plant-pot-heart-5887791/",
@@ -143,12 +137,6 @@
   "author": "Edurs34",
   "license": "Pixabay Content License"
  },
- "bunny": {
-  "pixabay_id": 7040066,
-  "page": "https://pixabay.com/vectors/rabbit-carrot-cartoon-bunny-kawaii-7040066/",
-  "author": "souandresantana",
-  "license": "Pixabay Content License"
- },
  "stars-moon": {
   "pixabay_id": 7475340,
   "page": "https://pixabay.com/illustrations/star-moon-cute-doodle-cartoon-7475340/",
@@ -165,12 +153,6 @@
   "pixabay_id": 10075537,
   "page": "https://pixabay.com/vectors/robin-bird-songbird-wildlife-10075537/",
   "author": "CreativeCanvasDesign",
-  "license": "Pixabay Content License"
- },
- "birds-love": {
-  "pixabay_id": 4167449,
-  "page": "https://pixabay.com/vectors/lovebirds-birds-love-romance-4167449/",
-  "author": "GDJ",
   "license": "Pixabay Content License"
  },
  "bear-cake": {
@@ -201,24 +183,6 @@
   "pixabay_id": 8688944,
   "page": "https://pixabay.com/illustrations/ai-generated-strawberry-berry-fruit-8688944/",
   "author": "u_TwoPorchSwings",
-  "license": "Pixabay Content License"
- },
- "strawberry-cut": {
-  "pixabay_id": 5893222,
-  "page": "https://pixabay.com/illustrations/strawberry-fruit-organic-healthy-5893222/",
-  "author": "18706286",
-  "license": "Pixabay Content License"
- },
- "icecream-pink": {
-  "pixabay_id": 4946596,
-  "page": "https://pixabay.com/vectors/ice-cream-ice-cream-cone-4946596/",
-  "author": "MostafaElTurkey36",
-  "license": "Pixabay Content License"
- },
- "icecream-straw": {
-  "pixabay_id": 1432277,
-  "page": "https://pixabay.com/vectors/ice-cream-waffle-dessert-summer-1432277/",
-  "author": "Schmidsi",
   "license": "Pixabay Content License"
  },
  "sunflower-corner": {
@@ -269,12 +233,6 @@
   "author": "Antasena97",
   "license": "Pixabay Content License"
  },
- "cake-pink": {
-  "pixabay_id": 7801761,
-  "page": "https://pixabay.com/illustrations/ai-generated-birthday-cake-candle-7801761/",
-  "author": "Darkmoon_Art",
-  "license": "Pixabay Content License"
- },
  "cake-tier": {
   "pixabay_id": 8279663,
   "page": "https://pixabay.com/illustrations/date-of-birth-cake-candles-8279663/",
@@ -315,6 +273,180 @@
   "pixabay_id": 4709568,
   "page": "https://pixabay.com/illustrations/flowers-anemone-pink-banner-border-4709568/",
   "author": "Buntysmum",
+  "license": "Pixabay Content License"
+ },
+ "duck": {
+  "pixabay_id": 1292930,
+  "page": "https://pixabay.com/vectors/animal-duck-lake-nature-1292930/",
+  "author": "OpenClipart-Vectors",
+  "license": "Pixabay Content License"
+ },
+ "frog": {
+  "pixabay_id": 48234,
+  "page": "https://pixabay.com/vectors/frog-green-animal-amphibian-48234/",
+  "author": "Clker-Free-Vector-Images",
+  "license": "Pixabay Content License"
+ },
+ "cat-sleep": {
+  "pixabay_id": 10551036,
+  "page": "https://pixabay.com/vectors/cute-cat-ginger-cat-sleeping-cat-10551036/",
+  "author": "CreativeCanvasDesign",
+  "license": "Pixabay Content License"
+ },
+ "snail": {
+  "pixabay_id": 157212,
+  "page": "https://pixabay.com/vectors/snail-eyes-funny-animal-157212/",
+  "author": "OpenClipart-Vectors",
+  "license": "Pixabay Content License"
+ },
+ "smiley-flower": {
+  "pixabay_id": 1801284,
+  "page": "https://pixabay.com/vectors/sunflower-smiley-face-emoji-1801284/",
+  "author": "GDJ",
+  "license": "Pixabay Content License"
+ },
+ "lollipops": {
+  "pixabay_id": 161512,
+  "page": "https://pixabay.com/vectors/lollipop-sweets-colorful-sugar-161512/",
+  "author": "OpenClipart-Vectors",
+  "license": "Pixabay Content License"
+ },
+ "dino-music": {
+  "pixabay_id": 10622812,
+  "page": "https://pixabay.com/vectors/dinosaur-headphones-music-cartoon-10622812/",
+  "author": "aA-gRaPhIcS",
+  "license": "Pixabay Content License"
+ },
+ "earth-smile": {
+  "pixabay_id": 2831514,
+  "page": "https://pixabay.com/vectors/planet-earth-cartoon-world-2831514/",
+  "author": "PaliGraficas",
+  "license": "Pixabay Content License"
+ },
+ "polaroid-cam": {
+  "pixabay_id": 10095697,
+  "page": "https://pixabay.com/vectors/instant-camera-vintage-camera-10095697/",
+  "author": "CreativeCanvasDesign",
+  "license": "Pixabay Content License"
+ },
+ "retro-cam": {
+  "pixabay_id": 7258870,
+  "page": "https://pixabay.com/vectors/camera-photography-picture-machine-7258870/",
+  "author": "GDJ",
+  "license": "Pixabay Content License"
+ },
+ "compass": {
+  "pixabay_id": 159202,
+  "page": "https://pixabay.com/vectors/compass-directions-north-south-159202/",
+  "author": "OpenClipart-Vectors",
+  "license": "Pixabay Content License"
+ },
+ "clapper": {
+  "pixabay_id": 311792,
+  "page": "https://pixabay.com/vectors/clapperboard-film-movie-cut-video-311792/",
+  "author": "Clker-Free-Vector-Images",
+  "license": "Pixabay Content License"
+ },
+ "film": {
+  "pixabay_id": 149174,
+  "page": "https://pixabay.com/vectors/photography-film-negatives-pictures-149174/",
+  "author": "OpenClipart-Vectors",
+  "license": "Pixabay Content License"
+ },
+ "paperclips": {
+  "pixabay_id": 2877325,
+  "page": "https://pixabay.com/vectors/clip-paper-clip-papers-wire-clip-2877325/",
+  "author": "JJuni",
+  "license": "Pixabay Content License"
+ },
+ "pug": {
+  "pixabay_id": 4862083,
+  "page": "https://pixabay.com/vectors/pug-dog-animal-puppy-doggy-4862083/",
+  "author": "RalfDesigns",
+  "license": "Pixabay Content License"
+ },
+ "cherries": {
+  "pixabay_id": 105141,
+  "page": "https://pixabay.com/vectors/cherry-fruit-food-red-fruit-105141/",
+  "author": "Johanna84",
+  "license": "Pixabay Content License"
+ },
+ "coffee-cup": {
+  "pixabay_id": 1312655,
+  "page": "https://pixabay.com/vectors/anthropomorphic-happy-female-woman-1312655/",
+  "author": "GDJ",
+  "license": "Pixabay Content License"
+ },
+ "donut": {
+  "pixabay_id": 2024487,
+  "page": "https://pixabay.com/vectors/dessert-donut-pink-sing-along-2024487/",
+  "author": "OpenClipart-Vectors",
+  "license": "Pixabay Content License"
+ },
+ "music-note": {
+  "pixabay_id": 24074,
+  "page": "https://pixabay.com/vectors/note-sound-music-melody-concert-24074/",
+  "author": "Clker-Free-Vector-Images",
+  "license": "Pixabay Content License"
+ },
+ "dino-orange": {
+  "pixabay_id": 10622806,
+  "page": "https://pixabay.com/vectors/cartoon-dinosaur-illustration-10622806/",
+  "author": "aA-gRaPhIcS",
+  "license": "Pixabay Content License"
+ },
+ "dino-skate": {
+  "pixabay_id": 10622811,
+  "page": "https://pixabay.com/vectors/dinosaur-skateboard-cartoon-blue-10622811/",
+  "author": "aA-gRaPhIcS",
+  "license": "Pixabay Content License"
+ },
+ "dino-yellow": {
+  "pixabay_id": 10622803,
+  "page": "https://pixabay.com/vectors/dinosaur-cartoon-child-cute-10622803/",
+  "author": "aA-gRaPhIcS",
+  "license": "Pixabay Content License"
+ },
+ "bee": {
+  "pixabay_id": 5917610,
+  "page": "https://pixabay.com/vectors/bee-honeycomb-cartoon-insect-5917610/",
+  "author": "souandresantana",
+  "license": "Pixabay Content License"
+ },
+ "avocado": {
+  "pixabay_id": 4846143,
+  "page": "https://pixabay.com/vectors/avocado-cute-kawaii-food-diet-4846143/",
+  "author": "artMee",
+  "license": "Pixabay Content License"
+ },
+ "pizza": {
+  "pixabay_id": 5984264,
+  "page": "https://pixabay.com/vectors/pizza-pepperoni-snack-face-cartoon-5984264/",
+  "author": "cvalerama",
+  "license": "Pixabay Content License"
+ },
+ "sun-cool": {
+  "pixabay_id": 151763,
+  "page": "https://pixabay.com/vectors/sun-smile-sunglasses-cool-sunshine-151763/",
+  "author": "OpenClipart-Vectors",
+  "license": "Pixabay Content License"
+ },
+ "pineapple": {
+  "pixabay_id": 4340820,
+  "page": "https://pixabay.com/vectors/summer-pineapple-yellow-sea-4340820/",
+  "author": "tienhoang1199",
+  "license": "Pixabay Content License"
+ },
+ "grass": {
+  "pixabay_id": 2029768,
+  "page": "https://pixabay.com/vectors/grass-background-border-green-grass-2029768/",
+  "author": "OpenClipart-Vectors",
+  "license": "Pixabay Content License"
+ },
+ "bunny-cool": {
+  "pixabay_id": 7040069,
+  "page": "https://pixabay.com/vectors/coffee-rabbit-cartoon-cutout-7040069/",
+  "author": "souandresantana",
   "license": "Pixabay Content License"
  }
 }

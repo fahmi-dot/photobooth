@@ -308,6 +308,7 @@ describe('filters', () => {
       fillRect: vi.fn(),
       strokeRect: vi.fn(),
       fillText: vi.fn(),
+      strokeText: vi.fn(),
       createLinearGradient: vi.fn(() => grad),
       createRadialGradient: vi.fn(() => grad),
       getImageData: vi.fn(() => imageData),
