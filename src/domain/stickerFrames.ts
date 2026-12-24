@@ -4,7 +4,7 @@
  * layout (1-4 photos, 2x2, LDR) fits.
  */
 import type { StyleDef } from './styles';
-import { TAU, checker, diagonalStripes, dot, fill, gingham, polka, seeded, sideSpots, unit, vGradient, type Paint } from './paint';
+import { TAU, diagonalStripes, dot, fill, gingham, polka, seeded, sideSpots, unit, type Paint } from './paint';
 
 /** 'foot': centered in the style's title band below the caption (StyleDef.footer) */
 export type Anchor = 'tl' | 'tr' | 'bl' | 'br' | 't' | 'b' | 'l' | 'r' | 'side' | 'foot';
@@ -541,59 +541,6 @@ const bands =
     });
   };
 
-const skyGrass =
-  (top: string, bottom: string, hill: string, hill2: string): Paint =>
-  (c, w, h) => {
-    vGradient(c, top, bottom, w, h);
-    const rnd = seeded(5);
-    c.fillStyle = 'rgba(255, 255, 255, 0.85)';
-    for (let i = 0; i < Math.max(3, h / 320); i++) {
-      const x = rnd() * w;
-      const y = rnd() * h * 0.7;
-      const s = 26 + rnd() * 22;
-      c.beginPath();
-      c.ellipse(x, y, s * 1.8, s * 0.8, 0, 0, TAU);
-      c.ellipse(x - s, y + s * 0.15, s, s * 0.65, 0, 0, TAU);
-      c.ellipse(x + s * 0.9, y - s * 0.25, s * 1.05, s * 0.85, 0, 0, TAU);
-      c.fill();
-    }
-    c.fillStyle = hill2;
-    c.beginPath();
-    c.ellipse(w * 0.15, h, w * 0.75, h * 0.11, 0, 0, TAU);
-    c.fill();
-    c.fillStyle = hill;
-    c.beginPath();
-    c.ellipse(w * 0.9, h + h * 0.01, w * 0.8, h * 0.09, 0, 0, TAU);
-    c.fill();
-  };
-
-/** Kraft base with overlapping paper scraps, scrapbook style. */
-const scraps =
-  (base: string, papers: string[]): Paint =>
-  (c, w, h) => {
-    fill(c, base, w, h);
-    const rnd = seeded(23);
-    for (let i = 0; i < Math.max(10, (w * h) / 60000); i++) {
-      c.save();
-      c.translate(rnd() * w, rnd() * h);
-      c.rotate((rnd() - 0.5) * 0.6);
-      c.shadowColor = 'rgba(0, 0, 0, 0.18)';
-      c.shadowBlur = 6;
-      c.fillStyle = papers[i % papers.length];
-      c.fillRect(-90, -60, 140 + rnd() * 120, 90 + rnd() * 90);
-      c.restore();
-    }
-  };
-
-const nightSky =
-  (base: string, star: string): Paint =>
-  (c, w, h) => {
-    fill(c, base, w, h);
-    const rnd = seeded(77);
-    c.fillStyle = star;
-    for (let i = 0; i < (w * h) / 5000; i++) dot(c, rnd() * w, rnd() * h, 1 + rnd() * 2.4);
-  };
-
 // ---------- styles ----------
 
 export type ArtSpec = Omit<StyleDef, 'decorate' | 'photoRadius' | 'art'> & {
@@ -762,100 +709,7 @@ export const stickerStyles: StyleDef[] = [
       { word: 'hug me', font: 'Rampart One', color: '#FDBA74', outline: '#7C2D12', at: 'bl', size: 0.1, dx: 0.03, dy: 0.08, rot: -6 },
     ] }),
 
-  // ---------- Elegan (watercolor art, no die-cut edges, no word art) ----------
-  artStyle({ id: 'gold-floral', label: 'Gold Floral', category: 'elegan', paper: '#FBF8F2', ink: '#2A2416', muted: '#7A5A14', photoRadius: 0, background: plain('#FBF8F2'),
-    art: [{ src: 'gold-floral', at: 'tl', size: 0.62, dx: -0.1, dy: -0.1, plain: true }, { src: 'gold-floral', at: 'br', size: 0.62, dx: -0.1, dy: -0.1, rot: 180, plain: true }] }),
-  artStyle({ id: 'rose-garden', label: 'Mawar', category: 'elegan', paper: '#FDF3EF', ink: '#3A1515', muted: '#9F1239', photoRadius: 0, background: plain('#FDF3EF'),
-    art: [{ src: 'rose-watercolor', at: 'tl', size: 0.34, dx: -0.05, dy: -0.05, rot: -20, plain: true }, { src: 'leaf-sprig', at: 'side', size: 0.18, dx: -0.04, plain: true }, { src: 'rose-watercolor', at: 'br', size: 0.36, dx: -0.05, dy: -0.04, flip: true, rot: 15, plain: true }] }),
-  artStyle({ id: 'floral-wreath', label: 'Karangan Bunga', category: 'elegan', paper: '#FFFFFF', ink: '#2A2416', muted: '#7A4E1D', photoRadius: 0, background: plain('#FFFFFF'),
-    art: [{ src: 'wreath-rose', at: 'tl', size: 0.34, dx: -0.06, dy: -0.06, plain: true }, { src: 'floral-pastel', at: 'side', size: 0.2, dx: -0.04, plain: true }, { src: 'floral-pastel', at: 'br', size: 0.26, dx: -0.02, plain: true }] }),
-  artStyle({ id: 'botanical', label: 'Botanical', category: 'elegan', paper: '#F5F0E6', ink: '#1E3320', muted: '#3D6B37', photoRadius: 0, background: plain('#F5F0E6'),
-    art: [{ src: 'leaf-green', at: 'tr', size: 0.4, dx: -0.04, dy: -0.03, rot: -20, plain: true }, { src: 'leaf-sprig', at: 'side', size: 0.22, dx: -0.05, plain: true }, { src: 'leaves-pastel', at: 'bl', size: 0.4, dx: -0.03, dy: -0.02, plain: true }] }),
-  artStyle({ id: 'blush-floral', label: 'Blush Floral', category: 'elegan', paper: '#FDECEF', ink: '#4A1020', muted: '#9F1239', photoRadius: 0, background: plain('#FDECEF'),
-    art: [{ src: 'floral-corner-pink', at: 'tr', size: 0.6, dx: -0.04, dy: -0.04, plain: true }, { src: 'floral-red', at: 'side', size: 0.18, dx: -0.04, plain: true }, { src: 'floral-corner-pink', at: 'bl', size: 0.6, dx: -0.04, dy: -0.04, rot: 180, plain: true }] }),
-
   // ---------- Musiman ----------
-  artStyle({ id: 'summer', label: 'Summer', category: 'musiman', paper: '#FFF7D6', ink: '#3A2A05', muted: '#B45309',
-    background: rays('#FFE8A3', '#FFF2C2', 0.0),
-    art: [
-      { src: 'sun-cool', at: 'tr', size: 0.24, dx: -0.04, dy: -0.04 },
-      { src: 'pineapple', at: 'l', y: 0.42, size: 0.16, dx: -0.04 },
-      { shape: 'daisy', color: '#FB923C', at: 'r', y: 0.62, size: 0.14, dx: -0.03 },
-      { word: 'Summer!', font: 'Lobster', look: 'retro', color: '#FB923C', outline: '#7C2D12', at: 'bl', size: 0.1, dx: 0.02, dy: 0.08, rot: -7 },
-    ] }),
-  artStyle({ id: 'spring-tulip', label: 'Musim Semi', category: 'musiman', paper: '#F2FBEF', ink: '#1E3320', muted: '#3D6B37',
-    background: gridPaper('#F2FBEF', '#D9F2D0'),
-    art: [
-      { src: 'butterfly-blue', at: 'tr', size: 0.2, dx: -0.01, dy: -0.02, rot: 15 },
-      { shape: 'daisy', color: '#FDE047', at: 'l', y: 0.45, size: 0.14, dx: -0.03 },
-      { src: 'tulip-pink', at: 'bl', size: 0.24, dx: -0.01, dy: 0.0 },
-      { src: 'tulip-pink', at: 'br', size: 0.24, dx: -0.01, dy: 0.0, flip: true },
-    ] }),
   artStyle({ id: 'sunflower', label: 'Bunga Matahari', category: 'musiman', paper: '#FFF8DC', ink: '#3A2A05', muted: '#7A4F00', background: plain('#FFF8DC'),
     art: [{ src: 'sunflower-corner', at: 'tl', size: 0.75, dx: -0.06, dy: -0.06, plain: true }, { src: 'sunflower-spray', at: 'side', size: 0.24, dx: -0.04, plain: true }, { src: 'sunflower-corner', at: 'br', size: 0.75, dx: -0.06, dy: -0.06, rot: 180, plain: true }] }),
-  artStyle({ id: 'christmas-joy', label: 'Natal Ceria', category: 'musiman', paper: '#7F1D1D', ink: '#FFFFFF', muted: '#FDE68A',
-    background: (c, w, h) => checker(c, w, h, '#7F1D1D', '#8F2222', 40),
-    art: [
-      { src: 'holly', at: 'tl', size: 0.24, dx: -0.03, dy: -0.03 },
-      { src: 'christmas-bells', at: 'tr', size: 0.22, dx: -0.02, dy: -0.02 },
-      { src: 'snowflake-ice', at: 'side', size: 0.13, dx: -0.02 },
-      { src: 'ornament-bow', at: 'br', size: 0.2, dx: -0.01, dy: 0.0 },
-      { word: 'Merry\nXmas!', font: 'Shrikhand', look: 'retro', color: '#FDE68A', outline: '#450A0A', at: 'bl', size: 0.09, dx: 0.03, dy: 0.08, rot: -6 },
-    ] }),
-  artStyle({ id: 'winter', label: 'Musim Dingin', category: 'musiman', paper: '#E8F4FB', ink: '#10243F', muted: '#1E4E8C',
-    background: (c, w, h) => polka(c, w, h, '#E8F4FB', '#FFFFFF', 5, 30),
-    art: [
-      { src: 'snowflake-ice', at: 'tr', size: 0.22, dx: -0.03, dy: -0.03 },
-      { src: 'snowflake-ice', at: 'l', y: 0.5, size: 0.14, dx: -0.03 },
-      { src: 'holly', at: 'br', size: 0.2, dx: -0.01, dy: 0.0 },
-      { word: 'brrr!', font: 'Rampart One', color: '#7DD3FC', outline: '#0C4A6E', at: 'bl', size: 0.11, dx: 0.03, dy: 0.08, rot: -6 },
-    ] }),
-  artStyle({ id: 'lebaran-lantern', label: 'Lentera Lebaran', category: 'musiman', paper: '#064E3B', ink: '#FFFFFF', muted: '#FCD34D',
-    background: nightSky('#064E3B', 'rgba(252, 211, 77, 0.7)'),
-    art: [
-      { src: 'lanterns', at: 'tr', size: 0.44, dx: -0.06, dy: -0.08 },
-      { shape: 'star', color: '#FCD34D', outline: '#022C22', at: 'l', y: 0.45, size: 0.12, dx: -0.02 },
-      { src: 'lanterns', at: 'bl', size: 0.4, dx: -0.06, dy: -0.02 },
-    ] }),
-  artStyle({ id: 'birthday-party', label: 'Pesta Ulang Tahun', category: 'musiman', paper: '#FFF7ED', ink: '#3A1E05', muted: '#C2410C',
-    background: bands(['#F472B6', '#60A5FA', '#FBBF24', '#FFF7ED'], 12),
-    art: [
-      { src: 'balloons', at: 'tl', size: 0.26, dx: -0.04, dy: -0.02 },
-      { src: 'balloons-confetti', at: 'r', y: 0.4, size: 0.18, dx: -0.04 },
-      { shape: 'burst', color: '#FBBF24', at: 'l', y: 0.6, size: 0.13, dx: -0.02 },
-      { src: 'cake-tier', at: 'br', size: 0.22, dx: -0.01, dy: 0.0 },
-      { word: 'HBD!', font: 'Bagel Fat One', color: '#F472B6', outline: '#831843', at: 'bl', size: 0.11, dx: 0.03, dy: 0.08, rot: -7 },
-    ] }),
-
-  // ---------- Vintage ----------
-  artStyle({ id: 'memories', label: 'Kenangan', category: 'vintage', paper: '#EADBC2', ink: '#2E1F0E', muted: '#6B4A1F', photoRadius: 0,
-    background: scraps('#C9AE85', ['#EADBC2', '#F3E9D6', '#D9C29C', '#E8D5B5']),
-    art: [
-      { src: 'film', at: 'tl', size: 0.34, dx: -0.06, dy: -0.02, rot: -14 },
-      { src: 'clapper', at: 'r', y: 0.32, size: 0.17, dx: -0.04 },
-      { src: 'compass', at: 'l', y: 0.6, size: 0.16, dx: -0.04 },
-      { src: 'retro-cam', at: 'br', size: 0.2, dx: -0.02, dy: 0.0 },
-      { word: 'memories', font: 'Special Elite', look: 'label', bg: '#F3E9D6', color: '#3B2A14', outline: '#3B2A14', at: 'bl', size: 0.08, dx: 0.03, dy: 0.08, rot: -5 },
-    ] }),
-  artStyle({ id: 'postcard', label: 'Kartu Pos', category: 'vintage', paper: '#F3E9D2', ink: '#3B2A14', muted: '#7A4E1D', photoRadius: 0,
-    background: (c, w, h) => {
-      fill(c, '#B9A27E', w, h);
-      c.fillStyle = '#F3E9D2';
-      c.fillRect(10, 10, w - 20, h - 20);
-    },
-    art: [
-      { src: 'stamp-sail', at: 'tr', size: 0.22, dx: 0.02, dy: 0.01, rot: 6 },
-      { src: 'earth-smile', at: 'l', y: 0.5, size: 0.14, dx: -0.03 },
-      { src: 'stamp-postmark', at: 'bl', size: 0.32, dx: 0.02, dy: 0.02, plain: true },
-    ] }),
-  artStyle({ id: 'retro-cassette', label: 'Kaset Retro', category: 'vintage', paper: '#FFE8C7', ink: '#3A1E05', muted: '#9A3412', photoRadius: 0,
-    background: rays('#FFE8C7', 'rgba(251, 146, 60, 0.25)'),
-    art: [
-      { src: 'cassette', at: 'tl', size: 0.24, dx: -0.04, dy: -0.03, rot: 14 },
-      { src: 'music-note', at: 'r', y: 0.45, size: 0.12, dx: -0.02 },
-      { src: 'cassette', at: 'br', size: 0.3, dx: -0.03, dy: 0.0, rot: -10 },
-      { word: 'retro', font: 'Righteous', look: 'retro', color: '#FB923C', outline: '#431407', at: 'bl', size: 0.1, dx: 0.03, dy: 0.08, rot: -6 },
-    ] }),
-  artStyle({ id: 'lace', label: 'Renda', category: 'vintage', paper: '#F7F1E6', ink: '#2E1F0E', muted: '#6B4A1F', photoRadius: 0, background: plain('#F7F1E6'),
-    art: [{ src: 'lace-floral', at: 't', size: 1, dy: -0.24, plain: true }, { src: 'lace-floral', at: 'b', size: 1, dy: -0.24, rot: 180, plain: true }] }),
 ];

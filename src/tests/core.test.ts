@@ -532,7 +532,7 @@ describe('frame engine', () => {
   });
 
   it('removed frames fall back to the default style', () => {
-    for (const id of ['natal', 'lebaran', 'valentine', 'polaroid', 'love-corners', 'polka-mint', 'good-vibes', 'kawaii-day', 'solid-blush', 'solid-sand'])
+    for (const id of ['natal', 'lebaran', 'valentine', 'polaroid', 'love-corners', 'polka-mint', 'good-vibes', 'kawaii-day', 'solid-blush', 'solid-sand', 'gold-floral', 'lace', 'winter', 'undangan'])
       expect(getStyle(id).id).toBe('seoul');
   });
 

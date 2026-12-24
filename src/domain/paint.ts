@@ -20,14 +20,6 @@ export function fill(ctx: CanvasRenderingContext2D, color: string, w: number, h:
   ctx.fillRect(0, 0, w, h);
 }
 
-export function vGradient(ctx: CanvasRenderingContext2D, top: string, bottom: string, w: number, h: number) {
-  const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, top);
-  g.addColorStop(1, bottom);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
-}
-
 /** heart centered on x, top at y, size s */
 export function heart(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
   ctx.beginPath();
@@ -117,12 +109,3 @@ export function diagonalStripes(ctx: CanvasRenderingContext2D, w: number, h: num
   }
   ctx.stroke();
 }
-
-export function checker(ctx: CanvasRenderingContext2D, w: number, h: number, base: string, color: string, size = 30) {
-  fill(ctx, base, w, h);
-  ctx.fillStyle = color;
-  for (let y = 0, r = 0; y < h; y += size, r++) {
-    for (let x = (r % 2) * size; x < w; x += size * 2) ctx.fillRect(x, y, size, size);
-  }
-}
-
