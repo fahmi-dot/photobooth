@@ -285,6 +285,61 @@ export function drawStickers(
   });
 }
 
+/** Frames that already print OUR.SHOOTS in their own design. */
+const BRANDED = new Set(['seoul', 'film', 'editorial', 'noir', 'contact']);
+
+/** Luminance mean and spread of a box; null without pixel access (test canvas). */
+function boxTone(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  try {
+    const d = ctx.getImageData(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))).data;
+    let sum = 0;
+    let sq = 0;
+    const n = d.length / 4;
+    for (let i = 0; i < d.length; i += 4) {
+      const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      sum += l;
+      sq += l * l;
+    }
+    const mean = sum / n;
+    return { mean, spread: Math.sqrt(Math.max(0, sq / n - mean * mean)) };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Small OUR.SHOOTS in the top margin, in Editorial's Anton. Starts right-aligned with the photos and
+ * slides left (up to the middle) until it sits on plain background; no plain spot = no mark, so it
+ * never covers the frame's art. Ink or white, whichever reads there.
+ */
+export async function drawBrandMark(ctx: CanvasRenderingContext2D, theme: ThemeId, w: number, top: number, pad: number) {
+  if (BRANDED.has(theme)) return;
+  const size = Math.round(Math.max(9, Math.min(12, top * 0.36)));
+  const font = `400 ${size}px Anton, "Arial Narrow", sans-serif`;
+  await Promise.resolve(globalThis.document?.fonts?.load?.(font)).catch(() => undefined);
+  ctx.save();
+  ctx.font = font;
+  const tw = ctx.measureText?.('OUR.SHOOTS')?.width || size * 5;
+  const y = Math.round(top / 2 + size * 0.36);
+  const m = 5; // clear space around the letters that must be plain too
+  let x = w - pad;
+  let tone = boxTone(ctx, x - tw - m, y - size - m, tw + m * 2, size + m * 2);
+  while (tone && tone.spread > 14 && x - tw > w / 2) {
+    x -= 12;
+    tone = boxTone(ctx, x - tw - m, y - size - m, tw + m * 2, size + m * 2);
+  }
+  if (tone && tone.spread > 14) {
+    ctx.restore();
+    return;
+  }
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = tone && tone.mean < 140 ? '#FFFFFF' : '#161614';
+  ctx.globalAlpha = 0.85;
+  ctx.fillText('OUR.SHOOTS', x, y);
+  ctx.restore();
+}
+
 async function renderPlacedStickers(ctx: CanvasRenderingContext2D, e: EditState, totalW: number, totalH: number) {
   if (!e.stickers || e.stickers.length === 0) return;
   drawStickers(ctx, e, totalW, totalH, await loadStickerImages(e));
@@ -330,6 +385,7 @@ export async function renderPhoto(
     theme,
   );
 
+  await drawBrandMark(ctx, theme, totalW, st.top ?? pad, pad);
   if (options?.includeStickers !== false) {
     await renderPlacedStickers(ctx, e, totalW, totalH);
   }
@@ -405,6 +461,7 @@ export async function renderStrip(
     theme,
   );
 
+  await drawBrandMark(ctx, theme, totalW, st.top ?? pad, pad);
   if (options?.includeStickers !== false) {
     await renderPlacedStickers(ctx, e, totalW, totalH);
   }
@@ -474,6 +531,7 @@ export async function renderLdrStrip(
     theme,
   );
 
+  await drawBrandMark(ctx, theme, totalW, st.top ?? pad, pad);
   if (options?.includeStickers !== false) {
     await renderPlacedStickers(ctx, e, totalW, totalH);
   }

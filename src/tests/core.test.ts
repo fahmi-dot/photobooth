@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { initialState, reducer, complete, validRoute } from '../domain/session';
-import { applyFilter, drawBackground, drawStickers, drawTheme, stripGeometry } from '../domain/render';
+import { applyFilter, drawBackground, drawBrandMark, drawStickers, drawTheme, stripGeometry } from '../domain/render';
 import { CATEGORIES, footerExtra, getStyle, STYLES } from '../domain/styles';
 import { artStyle } from '../domain/stickerFrames';
 import { drawShapedPhoto } from '../domain/photoShapes';
@@ -622,6 +622,34 @@ describe('photo shapes', () => {
     const { ctx, calls } = recorder();
     drawShapedPhoto(ctx, (c) => c.stroke(), { x: 0, y: 0, w: 640, h: 480 }, { shape: 'polaroid' }, 0, 8, ['#FFFFFF', 0.01]);
     expect(calls.filter(([k]) => k === 'stroke')).toHaveLength(1);
+  });
+});
+
+describe('brand mark', () => {
+  const rec = () => {
+    const calls: Array<[string, unknown[]]> = [];
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (t, k: string) => (k in t ? t[k] : (...args: unknown[]) => void calls.push([k, args])),
+      set: (t, k: string, v) => ((t[k] = v), true),
+    }) as unknown as CanvasRenderingContext2D;
+    return { ctx, calls };
+  };
+
+  it('writes a small OUR.SHOOTS in the top margin, right-aligned with the photos', async () => {
+    const { ctx, calls } = rec();
+    await drawBrandMark(ctx, 'tkp', 800, 40, 40);
+    const [, [text, x, y]] = calls.find(([k]) => k === 'fillText')! as [string, [string, number, number]];
+    expect(text).toBe('OUR.SHOOTS');
+    expect(x).toBe(760);
+    expect(y).toBeLessThan(40);
+  });
+
+  it('skips frames that already print OUR.SHOOTS', async () => {
+    for (const id of ['seoul', 'film', 'editorial', 'noir', 'contact']) {
+      const { ctx, calls } = rec();
+      await drawBrandMark(ctx, id, 800, 40, 40);
+      expect(calls.some(([k]) => k === 'fillText')).toBe(false);
+    }
   });
 });
 
