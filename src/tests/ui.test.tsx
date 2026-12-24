@@ -17,6 +17,7 @@ import { MirrorSwitch } from '../components/MirrorSwitch';
 import { STYLES } from '../domain/styles';
 import { STICKERS } from '../domain/stickers';
 import { PreviewEditScreen } from '../screens/PreviewEditScreen';
+import { setStyleShown, visibleStyles } from '../domain/frameVisibility';
 import { ResultScreen } from '../screens/ResultScreen';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -208,6 +209,28 @@ describe('UI screens', () => {
     expect(panel.querySelectorAll('.style-choice')).toHaveLength(6);
     expect(el.textContent).not.toContain('Ketebalan border');
     expect(el.textContent).not.toContain('Motif latar');
+  });
+
+  it('frames the operator switched off leave the picker; a hidden default moves to the first one on', async () => {
+    const slot = { id: 's1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 640, height: 480 };
+    const klasik = STYLES.filter((st) => st.category === 'klasik');
+    const elegan = STYLES.filter((st) => st.category === 'elegan');
+    setStyleShown(klasik[0].id, false);
+    for (const st of elegan) setStyleShown(st.id, false);
+    const dispatched: unknown[] = [];
+    const s: SessionState = { ...initialState(), screen: 'preview', slots: [slot], edits: { ...initialState().edits, theme: klasik[0].id } };
+    const el = mount(<PreviewEditScreen s={s} d={(a) => dispatched.push(a)} nav={() => {}} />);
+    expect(dispatched).toContainEqual({ type: 'theme', value: klasik[1].id });
+    const chips = Array.from(el.querySelectorAll('[aria-label="Kategori gaya"] button')).map((b) => b.textContent?.trim());
+    expect(chips).not.toContain('Elegan');
+    localStorage.clear();
+  });
+
+  it('the last frame left on cannot be switched off', () => {
+    for (const st of STYLES.slice(1)) expect(setStyleShown(st.id, false)).toBe(true);
+    expect(setStyleShown(STYLES[0].id, false)).toBe(false);
+    expect(visibleStyles().map((st) => st.id)).toEqual([STYLES[0].id]);
+    localStorage.clear();
   });
 
   it('Reset edit moves the category chip back to the default style', async () => {

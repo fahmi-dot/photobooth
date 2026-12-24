@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { renderFramed, renderLdrStrip, renderPhoto, renderStrip } from '../domain/render';
+import { hiddenStyles, visibleStyles } from '../domain/frameVisibility';
 import { CATEGORIES, getStyle, STYLES, type StyleCategory } from '../domain/styles';
 import { StyleThumb } from '../components/StyleThumb';
 import { clampPan, type FramePos } from '../domain/frames';
@@ -84,6 +85,11 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
   useEffect(() => {
     setStyleCat(s.edits.frame ? 'bingkai' : getStyle(s.edits.theme).category);
   }, [s.edits.theme, s.edits.frame]);
+  // the default (or reset) style may be one the operator switched off: move to the first one still on
+  useEffect(() => {
+    const first = visibleStyles()[0];
+    if (!s.edits.frame && first && hiddenStyles().has(s.edits.theme)) d({ type: 'theme', value: first.id });
+  }, [s.edits.theme, s.edits.frame, d]);
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const [canvasSize, setCanvasSize] = useState<{ w: number; h: number }>({ w: 792, h: 672 });
   const [rendering, setRendering] = useState(false);
@@ -287,6 +293,9 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
   const photoCount = s.slots.length;
   const fittingFrames = s.mode === 'ldr' ? [] : frames.filter((f) => f.frame.holes.length === photoCount);
   // frames still loading, failed or deleted: never leave an empty Bingkai grid with no chip pressed
+  // frames the operator switched off stay out of the picker, except the one in use
+  const hidden = hiddenStyles();
+  const pickable = STYLES.filter((st) => !hidden.has(st.id) || st.id === s.edits.theme);
   const shownCat = styleCat === 'bingkai' && fittingFrames.length === 0 ? getStyle(s.edits.theme).category : styleCat;
 
   const adjustHole = (index: number, pos: FramePos) => {
@@ -518,7 +527,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
             {tab === 'gaya' && (
               <>
                 <div className="style-chips" role="group" aria-label="Kategori gaya">
-                  {[...CATEGORIES, ...(fittingFrames.length > 0 ? [{ id: 'bingkai' as const, label: 'Bingkai' }] : [])].map((c) => (
+                  {[...CATEGORIES.filter((c) => c.id === 'polos' || pickable.some((st) => st.category === c.id)), ...(fittingFrames.length > 0 ? [{ id: 'bingkai' as const, label: 'Bingkai' }] : [])].map((c) => (
                     <button
                       key={c.id}
                       type="button"
@@ -567,7 +576,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
                   </div>
                 ) : (
                   <div className="choice-grid style-grid">
-                    {STYLES.filter((st) => st.category === shownCat).map((st) => {
+                    {pickable.filter((st) => st.category === shownCat).map((st) => {
                       const on = !frame && s.edits.theme === st.id;
                       return (
                         <button

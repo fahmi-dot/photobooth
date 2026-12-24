@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { hiddenStyles } from '../domain/frameVisibility';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 
 vi.mock('../domain/gallery', async (orig) => ({
@@ -191,11 +192,25 @@ describe('GalleryScreen', () => {
     const el = await mount(<GalleryScreen onClose={() => {}} />);
     const catalog = el.querySelector('[aria-label="Daftar frame bawaan"]')!;
     expect(catalog.querySelectorAll('[data-style-id]')).toHaveLength(STYLES.length);
-    expect(catalog.textContent).toContain(`${STYLES.length} frame`);
+    expect(catalog.textContent).toContain(`${STYLES.length} dari ${STYLES.length} frame aktif`);
     for (const cat of CATEGORIES) {
       const n = STYLES.filter((st) => st.category === cat.id).length;
       if (n) expect(catalog.textContent).toContain(`${cat.label} · ${n}`);
     }
+  });
+
+  it('switching a frame off hides it from visitors and survives a remount', async () => {
+    const el = await mount(<GalleryScreen onClose={() => {}} />);
+    const first = STYLES[0];
+    const sw = el.querySelector<HTMLInputElement>(`[aria-label="Tampilkan ${first.label} ke pengunjung"]`)!;
+    expect(sw.checked).toBe(true);
+    await act(async () => sw.click());
+    expect(sw.checked).toBe(false);
+    expect(el.querySelector(`[data-style-id="${first.id}"]`)!.textContent).toContain('Nonaktif');
+    expect(el.textContent).toContain(`${STYLES.length - 1} dari ${STYLES.length} frame aktif`);
+    expect(hiddenStyles().has(first.id)).toBe(true);
+    await act(async () => sw.click());
+    expect(hiddenStyles().has(first.id)).toBe(false);
   });
 
   it('opens a preview of a built-in frame and closes it', async () => {
