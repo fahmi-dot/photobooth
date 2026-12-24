@@ -29,9 +29,10 @@ export const GalleryScreen: React.FC<{ onClose: () => void }> = ({ onClose }) =>
   const [tick, setTick] = useState(0);
   const [frames, setFrames] = useState<FrameEntry[]>([]);
   const [frameTick, setFrameTick] = useState(0);
+  const [previewing, setPreviewing] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   // Operator walked away: close so the next visitor never sees stored photos.
-  useIdleReset({ timeoutMs: 60000, warnMs: 10000, paused: confirm !== null, onReset: onClose });
+  useIdleReset({ timeoutMs: 60000, warnMs: 10000, paused: confirm !== null || previewing, onReset: onClose });
 
   useEffect(() => {
     let active = true;
@@ -184,7 +185,7 @@ export const GalleryScreen: React.FC<{ onClose: () => void }> = ({ onClose }) =>
           </ul>
         )}
 
-        <FrameCatalog />
+        <FrameCatalog onPreview={setPreviewing} />
       </div>
 
       <ConfirmDialog

@@ -87,7 +87,7 @@ function person(c: CanvasRenderingContext2D, cx: number, base: number, r: number
   c.restore();
 }
 
-function cartoonPhoto(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, seed: number) {
+export function cartoonPhoto(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, seed: number) {
   const rnd = seeded(seed);
   const [a, b] = SKY[seed % SKY.length];
   c.save();

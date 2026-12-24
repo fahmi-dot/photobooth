@@ -198,6 +198,21 @@ describe('GalleryScreen', () => {
     }
   });
 
+  it('opens a preview of a built-in frame and closes it', async () => {
+    const el = await mount(<GalleryScreen onClose={() => {}} />);
+    const first = STYLES[0];
+    await act(async () => {
+      (el.querySelector(`[aria-label="Lihat contoh ${first.label}"]`) as HTMLButtonElement).click();
+    });
+    const dialog = el.querySelector('[role="dialog"]')!;
+    expect(dialog.textContent).toContain(first.label);
+    expect([...dialog.querySelectorAll('[aria-pressed]')].map((b) => b.textContent)).toEqual(['Strip', '2×2', '1 foto', 'LDR']);
+    await act(async () => {
+      [...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Tutup')!.click();
+    });
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+  });
+
   it('lists custom frames with hole count and deletes after confirm', async () => {
     const el = await mount(<GalleryScreen onClose={() => {}} />);
     await act(async () => {
