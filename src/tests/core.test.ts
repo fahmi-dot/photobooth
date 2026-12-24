@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { initialState, reducer, complete, validRoute } from '../domain/session';
 import { applyFilter, drawBackground, drawStickers, drawTheme, stripGeometry } from '../domain/render';
-import { CATEGORIES, getStyle, STYLES } from '../domain/styles';
+import { CATEGORIES, footerExtra, getStyle, STYLES } from '../domain/styles';
+import { artStyle } from '../domain/stickerFrames';
 import { STICKERS, stickerUrl } from '../domain/stickers';
 import { drawingSvg } from '../domain/drawing';
 import { genRoomCode, guestResultAction, mapPeerError, normalizeRoomCode, PEER_PREFIX } from '../domain/ldr';
@@ -490,6 +491,48 @@ describe('strip layout', () => {
   it('count 4 keeps grid layout', () => {
     const g = reducer(four(), { type: 'layout', value: 'grid' });
     expect(reducer(g, { type: 'count', count: 4 }).layout).toBe('grid');
+  });
+});
+
+describe('frame engine', () => {
+  const textCalls = () => {
+    const seen: string[] = [];
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (t, k: string) => {
+        if (k in t) return t[k];
+        if (k === 'measureText') return () => ({ width: 40 });
+        if (k === 'fillText') return (line: string) => seen.push(line);
+        if (k.startsWith('create')) return () => ({ addColorStop() {} });
+        return () => {};
+      },
+      set: (t, k: string, v) => ((t[k] = v), true),
+    }) as unknown as CanvasRenderingContext2D;
+    return { ctx, seen };
+  };
+
+  it('under spots draw with the background, before the photos; the rest after', () => {
+    const st = artStyle({ id: 't', label: 'T', category: 'casual', paper: '#FFFFFF', ink: '#000000', muted: '#333333', background: () => {},
+      art: [
+        { word: 'BEHIND', font: 'Chewy', color: '#000000', outline: '#000000', at: 'l', size: 0.1, under: true },
+        { word: 'FRONT', font: 'Chewy', color: '#000000', outline: '#000000', at: 'r', size: 0.1 },
+      ] });
+    const bg = textCalls();
+    st.background(bg.ctx, 720, 1000);
+    const deco = textCalls();
+    st.decorate(deco.ctx, 720, 1000);
+    expect(bg.seen).toEqual(['BEHIND']);
+    expect(deco.seen).toContain('FRONT');
+    expect(deco.seen).not.toContain('BEHIND');
+  });
+
+  it('title band height comes from the style; plain styles add none', () => {
+    expect(footerExtra('struk', 720)).toBe(Math.round(720 * 0.4));
+    expect(footerExtra('struk', 360)).toBe(Math.round(360 * 0.4));
+    expect(footerExtra('seoul', 720)).toBe(0);
+  });
+
+  it('removed frames fall back to the default style', () => {
+    for (const id of ['natal', 'lebaran', 'valentine', 'polaroid', 'love-corners', 'polka-mint']) expect(getStyle(id).id).toBe('seoul');
   });
 });
 

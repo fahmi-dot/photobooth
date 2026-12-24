@@ -237,7 +237,7 @@ describe('UI screens', () => {
       Array.from(el.querySelectorAll<HTMLButtonElement>('[aria-label="Kategori gaya"] button')).find((b) => b.textContent?.trim() === label)!;
     // opens on the category of the current style
     expect(chip('Pola').getAttribute('aria-pressed')).toBe('true');
-    expect(el.querySelectorAll('.style-choice')).toHaveLength(14);
+    expect(el.querySelectorAll('.style-choice')).toHaveLength(STYLES.filter((st) => st.category === 'pola').length);
     act(() => chip('Polos').click());
     expect(el.querySelectorAll('.style-choice')).toHaveLength(10);
     const color = el.querySelector<HTMLInputElement>('input[type="color"][aria-label="Warna sendiri"]')!;

@@ -1,6 +1,6 @@
 import type { CaptionFontStyle, EditState, FilterId, OutputFormat, PhotoSlot, StripLayout, ThemeId } from './types';
 import { stickerUrl } from './stickers';
-import { getStyle, loadStyleArt } from './styles';
+import { footerExtra, getStyle, loadStyleArt } from './styles';
 import { clampPan, coverRect, DEFAULT_FRAME_POS, type FramePos, type Hole } from './frames';
 
 export function applyFilter(ctx: CanvasRenderingContext2D, f: FilterId, w: number, h: number): void {
@@ -237,7 +237,7 @@ export async function renderPhoto(
   const footerH = hasCaption ? 96 : 48;
 
   const totalW = photoW + pad * 2;
-  const totalH = pad + photoH + footerH;
+  const totalH = pad + photoH + footerH + footerExtra(theme, totalW);
 
   const c = document.createElement('canvas');
   c.width = totalW;
@@ -246,8 +246,8 @@ export async function renderPhoto(
   if (!ctx) throw new Error('render');
 
   const radius = getStyle(theme).photoRadius;
-  drawBackground(ctx, theme, totalW, totalH);
   await Promise.all([loadCaptionFont(e.fontStyle), loadStyleArt(theme)]);
+  drawBackground(ctx, theme, totalW, totalH);
 
   const frame = await renderFilteredFrame(slot, photoW, photoH, e.filter);
   drawRoundedFrame(ctx, frame, pad, pad, photoW, photoH, radius);
@@ -303,7 +303,10 @@ export async function renderStrip(
   const hasCaption = e.text.trim().length > 0 || e.includeDate;
   const footerH = hasCaption ? 108 : 54;
 
-  const { totalW, totalH, cells } = stripGeometry(slots.length, options?.layout ?? 'strip', pad, gap, footerH);
+  const geo = stripGeometry(slots.length, options?.layout ?? 'strip', pad, gap, footerH);
+  const { totalW, cells } = geo;
+  const extra = footerExtra(theme, totalW);
+  const totalH = geo.totalH + extra;
 
   const c = document.createElement('canvas');
   c.width = totalW;
@@ -312,8 +315,8 @@ export async function renderStrip(
   if (!ctx) throw new Error('render');
 
   const radius = getStyle(theme).photoRadius;
-  drawBackground(ctx, theme, totalW, totalH);
   await Promise.all([loadCaptionFont(e.fontStyle), loadStyleArt(theme)]);
+  drawBackground(ctx, theme, totalW, totalH);
 
   for (let i = 0; i < slots.length; i++) {
     const { x, y } = cells[i];
@@ -326,7 +329,7 @@ export async function renderStrip(
   drawOverlay(
     ctx,
     e,
-    { x: pad, y: totalH - footerH + 4, width: totalW - pad * 2, height: footerH - 22 },
+    { x: pad, y: totalH - extra - footerH + 4, width: totalW - pad * 2, height: footerH - 22 },
     theme,
   );
 
@@ -354,7 +357,8 @@ export async function renderLdrStrip(
 
   const contentW = photoW * 2 + colGap;
   const totalW = contentW + pad * 2;
-  const totalH = pad + count * photoH + Math.max(0, count - 1) * rowGap + footerH;
+  const ldrExtra = footerExtra(theme, totalW);
+  const totalH = pad + count * photoH + Math.max(0, count - 1) * rowGap + footerH + ldrExtra;
 
   const c = document.createElement('canvas');
   c.width = totalW;
@@ -363,8 +367,8 @@ export async function renderLdrStrip(
   if (!ctx) throw new Error('render');
 
   const radius = getStyle(theme).photoRadius;
-  drawBackground(ctx, theme, totalW, totalH);
   await Promise.all([loadCaptionFont(e.fontStyle), loadStyleArt(theme)]);
+  drawBackground(ctx, theme, totalW, totalH);
 
   for (let i = 0; i < count; i++) {
     const y = pad + i * (photoH + rowGap);
@@ -389,7 +393,7 @@ export async function renderLdrStrip(
   drawOverlay(
     ctx,
     e,
-    { x: pad, y: totalH - footerH + 4, width: contentW, height: footerH - 22 },
+    { x: pad, y: totalH - ldrExtra - footerH + 4, width: contentW, height: footerH - 22 },
     theme,
   );
 

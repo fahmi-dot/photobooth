@@ -1,7 +1,9 @@
-import { seeded, type Paint, TAU, fill, vGradient, heart, star, sparkle, dot, flower, cloud, bow, snowflake, balloon, ketupat, corners, unit, sideSpots, gingham, polka, diagonalStripes, checker, motifGrid } from './paint';
+import { seeded, fill, unit, type Paint } from './paint';
 
 export { seeded };
 import { loadArt, stickerStyles, type ArtSpot } from './stickerFrames';
+import { patternStyles } from './patterns';
+import { conceptStyles } from './conceptFrames';
 export type StyleCategory = 'klasik' | 'polos' | 'pola' | 'casual' | 'manis' | 'elegan' | 'vintage' | 'musiman';
 
 export const CATEGORIES: { id: StyleCategory; label: string }[] = [
@@ -31,7 +33,12 @@ export type StyleDef = {
   decorate: Paint;
   /** illustrations the decorate step draws; load them first with loadStyleArt */
   art?: ArtSpot[];
+  /** extra title band below the caption, as a fraction of the ornament unit (see footerExtra) */
+  footer?: number;
 };
+
+/** Height in px of a style's title band for a canvas of width w. */
+export const footerExtra = (id: string, w: number) => Math.round(unit(w) * (getStyle(id).footer ?? 0));
 
 type LegacyId = 'seoul' | 'film' | 'scrapbook' | 'editorial' | 'noir' | 'contact';
 
@@ -245,293 +252,11 @@ const POLOS: Array<[string, string, string]> = [
 
 const polos = POLOS.map(([id, label, paper]) => solidStyle(`solid-${id}`, label, paper));
 
-const pola: StyleDef[] = [
-  def({ id: 'gingham-pink', label: 'Gingham Pink', category: 'pola', paper: '#FFE4EC', ink: '#3A1F2B', muted: '#8A2D52', photoRadius: 6,
-    background: (c, w, h) => gingham(c, w, h, '#FFE4EC', 'rgba(244, 114, 182, 0.22)') }),
-  def({ id: 'gingham-blue', label: 'Gingham Biru', category: 'pola', paper: '#E4F0FF', ink: '#10243F', muted: '#1E4E8C', photoRadius: 6,
-    background: (c, w, h) => gingham(c, w, h, '#E4F0FF', 'rgba(96, 165, 250, 0.22)') }),
-  def({ id: 'gingham-sage', label: 'Gingham Sage', category: 'pola', paper: '#EAF3E6', ink: '#1E3320', muted: '#3D6B37', photoRadius: 6,
-    background: (c, w, h) => gingham(c, w, h, '#EAF3E6', 'rgba(134, 176, 120, 0.25)') }),
-  def({ id: 'gingham-red', label: 'Piknik', category: 'pola', paper: '#FFFFFF', ink: '#3B0D0D', muted: '#A11D1D', photoRadius: 6,
-    background: (c, w, h) => gingham(c, w, h, '#FFFFFF', 'rgba(220, 38, 38, 0.18)') }),
-  def({ id: 'polka-pink', label: 'Polka Pink', category: 'pola', paper: '#F9C9D9', ink: '#3A1F2B', muted: '#6B1D3D', photoRadius: 6,
-    background: (c, w, h) => polka(c, w, h, '#F9C9D9', 'rgba(255, 255, 255, 0.8)') }),
-  def({ id: 'polka-mint', label: 'Polka Mint', category: 'pola', paper: '#CDEFE1', ink: '#12352A', muted: '#1A5C44', photoRadius: 6,
-    background: (c, w, h) => polka(c, w, h, '#CDEFE1', 'rgba(255, 255, 255, 0.8)') }),
-  def({ id: 'polka-butter', label: 'Polka Kuning', category: 'pola', paper: '#FFF1B8', ink: '#3A2A05', muted: '#7A4F00', photoRadius: 6,
-    background: (c, w, h) => polka(c, w, h, '#FFF1B8', 'rgba(245, 158, 11, 0.35)', 5, 30) }),
-  def({ id: 'polka-black', label: 'Polka Hitam', category: 'pola', paper: '#151515', ink: '#F5F5F5', muted: '#F9A8D4', photoRadius: 6,
-    background: (c, w, h) => polka(c, w, h, '#151515', 'rgba(245, 245, 245, 0.3)', 4, 30) }),
-  def({ id: 'stripe-candy', label: 'Garis Permen', category: 'pola', paper: '#FFF5F8', ink: '#3A1F2B', muted: '#9D174D', photoRadius: 6,
-    background: (c, w, h) => diagonalStripes(c, w, h, '#FFF5F8', 'rgba(249, 168, 212, 0.4)') }),
-  def({ id: 'stripe-sky', label: 'Garis Langit', category: 'pola', paper: '#F0F8FF', ink: '#10243F', muted: '#1D4ED8', photoRadius: 6,
-    background: (c, w, h) => diagonalStripes(c, w, h, '#F0F8FF', 'rgba(147, 197, 253, 0.4)') }),
-  def({ id: 'checker-mono', label: 'Kotak Mono', category: 'pola', paper: '#F5F1E8', ink: '#1A1A1A', muted: '#555555',
-    background: (c, w, h) => checker(c, w, h, '#F5F1E8', 'rgba(26, 26, 26, 0.08)') }),
-  def({ id: 'checker-lavender', label: 'Kotak Lavender', category: 'pola', paper: '#EEE8FF', ink: '#23194A', muted: '#5B3FC4', photoRadius: 6,
-    background: (c, w, h) => checker(c, w, h, '#EEE8FF', 'rgba(167, 139, 250, 0.2)') }),
-  def({ id: 'hearts-rose', label: 'Hujan Hati', category: 'pola', paper: '#FFE9EE', ink: '#4A1020', muted: '#9F1239', photoRadius: 6,
-    background: (c, w, h) => motifGrid(c, w, h, '#FFE9EE', 'rgba(251, 113, 133, 0.3)', (x, y) => heart(c, x, y - 9, 18)) }),
-  def({ id: 'stars-navy', label: 'Langit Bintang', category: 'pola', paper: '#1B2545', ink: '#FFFFFF', muted: '#FDE68A',
-    background: (c, w, h) => motifGrid(c, w, h, '#1B2545', 'rgba(253, 230, 138, 0.75)', (x, y) => star(c, x, y, 7), 46) }),
-];
-
-const manis: StyleDef[] = [
-  def({ id: 'love-corners', label: 'Love Love', category: 'manis', paper: '#FFF0F4', ink: '#4A1020', muted: '#9F1239', photoRadius: 10,
-    background: (c, w, h) => fill(c, '#FFF0F4', w, h),
-    decorate: (c, w, h) => {
-      const s = unit(w) * 0.1;
-      for (const [x, y, sx, sy] of corners(w, h, 14)) {
-        c.fillStyle = '#F472B6';
-        heart(c, x + sx * s * 0.5, y + (sy > 0 ? -s * 0.1 : -s), s * 1.1);
-        c.fillStyle = '#FB7185';
-        heart(c, x + sx * s * 1.4, y + (sy > 0 ? s * 0.25 : -s * 0.85), s * 0.6);
-      }
-      for (const [x, y] of sideSpots(w, h, 22)) {
-        c.fillStyle = '#F9A8D4';
-        heart(c, x, y, s * 0.7);
-      }
-    } }),
-  def({ id: 'ribbon', label: 'Pita', category: 'manis', paper: '#FDF2F8', ink: '#3A1F2B', muted: '#9D174D', photoRadius: 10,
-    background: (c, w, h) => {
-      fill(c, '#FDF2F8', w, h);
-      c.strokeStyle = 'rgba(244, 114, 182, 0.5)';
-      c.lineWidth = 3;
-      c.setLineDash([10, 8]);
-      c.strokeRect(12, 12, w - 24, h - 24);
-      c.setLineDash([]);
-    },
-    decorate: (c, w, h) => {
-      const s = unit(w) * 0.15;
-      bow(c, w / 2, 20, s, '#F472B6', '#DB2777');
-      bow(c, 30, h - 40, s * 0.6, '#F9A8D4', '#EC4899');
-      bow(c, w - 30, h - 40, s * 0.6, '#F9A8D4', '#EC4899');
-      for (const [x, y] of sideSpots(w, h, 24)) bow(c, x, y, s * 0.5, '#F9A8D4', '#EC4899');
-    } }),
-  def({ id: 'cloud-sky', label: 'Awan', category: 'manis', paper: '#DDEEFF', ink: '#10243F', muted: '#1E4E8C', photoRadius: 10,
-    background: (c, w, h) => vGradient(c, '#CFE8FF', '#EEF6FF', w, h),
-    decorate: (c, w, h) => {
-      const s = unit(w) * 0.2;
-      c.fillStyle = '#FDE047';
-      dot(c, w - s * 0.55, s * 0.5, s * 0.38);
-      c.fillStyle = '#FFFFFF';
-      cloud(c, s * 0.7, s * 0.4, s);
-      cloud(c, w - s * 1.3, s * 0.85, s * 0.6);
-      cloud(c, s * 0.75, h - s * 0.4, s * 0.8);
-      cloud(c, w - s * 0.8, h - s * 0.3, s * 1.1);
-      for (const [x, y, side] of sideSpots(w, h, 0)) cloud(c, x + side * s * 0.15, y, s * 0.55);
-    } }),
-  def({ id: 'daisy', label: 'Daisy', category: 'manis', paper: '#FFFBEA', ink: '#2F2A12', muted: '#6B5B12', photoRadius: 10,
-    background: (c, w, h) => fill(c, '#FFFBEA', w, h),
-    decorate: (c, w, h) => {
-      const r = unit(w) * 0.075;
-      for (const [x, y, sx, sy] of corners(w, h, 20)) {
-        flower(c, x + sx * 6, y + sy * 6, r, '#FFFFFF', '#FACC15');
-        flower(c, x + sx * r * 1.9, y + sy * r * 0.3, r * 0.6, '#FDE68A', '#F59E0B');
-      }
-      for (const [x, y] of sideSpots(w, h, 30)) flower(c, x, y, r * 0.7, '#FFFFFF', '#FACC15');
-    } }),
-  def({ id: 'sparkle-lilac', label: 'Kilau', category: 'manis', paper: '#F3EAFE', ink: '#2E1A4F', muted: '#6D28D9', photoRadius: 10,
-    background: (c, w, h) => vGradient(c, '#E9E1FF', '#FCE7F3', w, h),
-    decorate: (c, w, h) => {
-      const rnd = seeded(23);
-      const n = Math.round((w + h) / 40);
-      for (let i = 0; i < n; i++) {
-        const edge = i % 4;
-        const x = edge < 2 ? rnd() * w : edge === 2 ? rnd() * 34 : w - rnd() * 34;
-        const y = edge === 0 ? rnd() * 34 : edge === 1 ? h - rnd() * 34 : rnd() * h;
-        c.fillStyle = i % 3 ? '#FFFFFF' : '#FBBF24';
-        sparkle(c, x, y, 8 + rnd() * 16);
-      }
-    } }),
-];
-
-const vintage: StyleDef[] = [
-  def({ id: 'polaroid', label: 'Polaroid', category: 'vintage', paper: '#FAF8F3', ink: '#2A2A2A', muted: '#666666',
-    background: (c, w, h) => {
-      fill(c, '#FAF8F3', w, h);
-      const rnd = seeded(5);
-      c.fillStyle = 'rgba(0, 0, 0, 0.035)';
-      for (let i = 0; i < (w * h) / 2500; i++) c.fillRect(rnd() * w, rnd() * h, 1.5, 1.5);
-    },
-    decorate: (c, w, h) => {
-      c.strokeStyle = 'rgba(0, 0, 0, 0.12)';
-      c.lineWidth = 2;
-      c.strokeRect(1, 1, w - 2, h - 2);
-    } }),
-  def({ id: 'stamp', label: 'Perangko', category: 'vintage', paper: '#F3E9D2', ink: '#3B2A14', muted: '#7A4E1D',
-    background: (c, w, h) => {
-      fill(c, '#B9A27E', w, h);
-      c.fillStyle = '#F3E9D2';
-      c.fillRect(10, 10, w - 20, h - 20);
-      c.fillStyle = '#B9A27E';
-      for (let x = 10; x <= w - 10; x += 16) {
-        dot(c, x, 10, 5);
-        dot(c, x, h - 10, 5);
-      }
-      for (let y = 10; y <= h - 10; y += 16) {
-        dot(c, 10, y, 5);
-        dot(c, w - 10, y, 5);
-      }
-    },
-    decorate: (c, w) => {
-      c.strokeStyle = 'rgba(122, 78, 29, 0.55)';
-      c.lineWidth = 2.5;
-      c.beginPath();
-      c.arc(w - 64, 54, 30, 0, TAU);
-      c.stroke();
-      c.beginPath();
-      for (let i = 0; i < 3; i++) {
-        const y = 44 + i * 10;
-        c.moveTo(w - 150, y);
-        // postmark wave
-        for (let x = w - 150; x < w - 96; x += 9) {
-          c.quadraticCurveTo(x + 2.25, y - 4, x + 4.5, y);
-          c.quadraticCurveTo(x + 6.75, y + 4, x + 9, y);
-        }
-      }
-      c.stroke();
-    } }),
-  def({ id: 'kraft-tape', label: 'Kraft & Selotip', category: 'vintage', paper: '#D9B98C', ink: '#2E1F0E', muted: '#5C3A12', photoRadius: 2,
-    background: (c, w, h) => {
-      fill(c, '#D9B98C', w, h);
-      const rnd = seeded(9);
-      c.fillStyle = 'rgba(92, 58, 18, 0.12)';
-      for (let i = 0; i < (w * h) / 1800; i++) dot(c, rnd() * w, rnd() * h, 0.5 + rnd());
-    },
-    decorate: (c, w, h) => {
-      const tapes: Array<[number, number, number, string]> = [
-        [34, 30, -0.7, 'rgba(249, 168, 212, 0.75)'],
-        [w - 34, 30, 0.7, 'rgba(134, 239, 172, 0.75)'],
-        [34, h - 30, 0.7, 'rgba(147, 197, 253, 0.75)'],
-        [w - 34, h - 30, -0.7, 'rgba(253, 224, 71, 0.75)'],
-      ];
-      for (const [x, y, rot, color] of tapes) {
-        c.save();
-        c.translate(x, y);
-        c.rotate(rot);
-        c.fillStyle = color;
-        const tw = unit(w) * 0.13;
-        c.fillRect(-tw, -tw * 0.27, tw * 2, tw * 0.54);
-        c.fillStyle = 'rgba(255, 255, 255, 0.35)';
-        for (let i = -tw + 4; i < tw; i += 12) c.fillRect(i, -tw * 0.27, 5, tw * 0.54);
-        c.restore();
-      }
-    } }),
-  def({ id: 'sunburst', label: 'Retro Sunburst', category: 'vintage', paper: '#FFE8C7', ink: '#3A1E05', muted: '#9A3412',
-    background: (c, w, h) => {
-      fill(c, '#FFE8C7', w, h);
-      c.fillStyle = 'rgba(251, 146, 60, 0.25)';
-      const cx = w / 2;
-      const cy = h * 1.05;
-      const R = Math.hypot(w, h) * 1.1;
-      for (let i = 0; i < 24; i += 2) {
-        const a0 = Math.PI + (i * Math.PI) / 24;
-        const a1 = Math.PI + ((i + 1) * Math.PI) / 24;
-        c.beginPath();
-        c.moveTo(cx, cy);
-        c.lineTo(cx + Math.cos(a0) * R, cy + Math.sin(a0) * R);
-        c.lineTo(cx + Math.cos(a1) * R, cy + Math.sin(a1) * R);
-        c.closePath();
-        c.fill();
-      }
-    } }),
-];
-
-const musiman: StyleDef[] = [
-  def({ id: 'natal', label: 'Natal', category: 'musiman', paper: '#14532D', ink: '#FFFFFF', muted: '#FDE68A',
-    background: (c, w, h) => fill(c, '#14532D', w, h),
-    decorate: (c, w, h) => {
-      const rnd = seeded(31);
-      const n = Math.round(h / 60);
-      for (let i = 0; i < n; i++) {
-        const side = i % 2;
-        snowflake(c, side ? w - 18 - rnd() * 10 : 18 + rnd() * 10, 40 + rnd() * (h - 80), 9 + rnd() * 9, 'rgba(255, 255, 255, 0.85)');
-      }
-      const k = unit(w) / 360;
-      for (const [x, y] of corners(w, h, 26 * k)) {
-        c.fillStyle = '#16A34A';
-        c.beginPath();
-        c.ellipse(x - 9 * k, y, 14 * k, 7 * k, -0.6, 0, TAU);
-        c.ellipse(x + 9 * k, y, 14 * k, 7 * k, 0.6, 0, TAU);
-        c.fill();
-        c.fillStyle = '#DC2626';
-        dot(c, x - 4 * k, y + 3 * k, 6 * k);
-        dot(c, x + 5 * k, y + 5 * k, 6 * k);
-      }
-    } }),
-  def({ id: 'lebaran', label: 'Lebaran', category: 'musiman', paper: '#064E3B', ink: '#FFFFFF', muted: '#FCD34D',
-    background: (c, w, h) => {
-      fill(c, '#064E3B', w, h);
-      c.strokeStyle = 'rgba(252, 211, 77, 0.55)';
-      c.lineWidth = 1.5;
-      c.beginPath();
-      for (let x = 0; x < w; x += 16) {
-        c.moveTo(x, 8);
-        c.lineTo(x + 8, 0);
-        c.lineTo(x + 16, 8);
-        c.moveTo(x, h - 8);
-        c.lineTo(x + 8, h);
-        c.lineTo(x + 16, h - 8);
-      }
-      c.stroke();
-    },
-    decorate: (c, w, h) => {
-      const s = unit(w) * 0.085;
-      ketupat(c, s * 0.9, s * 0.8, s, '#65A30D', '#FCD34D');
-      ketupat(c, w - s * 0.9, s * 0.8, s, '#65A30D', '#FCD34D');
-      for (const [x, y] of sideSpots(w, h, s * 0.45)) ketupat(c, x, y, s * 0.55, '#65A30D', '#FCD34D');
-      const m = unit(w) * 0.045;
-      c.fillStyle = '#FCD34D';
-      c.beginPath();
-      c.arc(w - m * 1.6, h - m * 1.4, m, 0, TAU);
-      c.fill();
-      c.fillStyle = '#064E3B';
-      c.beginPath();
-      c.arc(w - m * 1.2, h - m * 1.7, m * 0.85, 0, TAU);
-      c.fill();
-      c.fillStyle = '#FCD34D';
-      star(c, m * 1.6, h - m * 1.4, m * 0.5);
-    } }),
-  def({ id: 'ulang-tahun', label: 'Ulang Tahun', category: 'musiman', paper: '#FFF7ED', ink: '#3A1E05', muted: '#C2410C', photoRadius: 8,
-    background: (c, w, h) => {
-      fill(c, '#FFF7ED', w, h);
-      const rnd = seeded(41);
-      const colors = ['#F472B6', '#60A5FA', '#FBBF24', '#34D399', '#A78BFA'];
-      for (let i = 0; i < (w * h) / 4000; i++) {
-        c.save();
-        c.translate(rnd() * w, rnd() * h);
-        c.rotate(rnd() * Math.PI);
-        c.fillStyle = colors[i % colors.length];
-        c.fillRect(-4, -2, 8, 4);
-        c.restore();
-      }
-    },
-    decorate: (c, w, h) => {
-      const r = unit(w) * 0.055;
-      balloon(c, 26, h - r * 4.2, r, '#F472B6');
-      balloon(c, 26 + r * 1.5, h - r * 3.6, r * 0.85, '#60A5FA');
-      balloon(c, w - 26, h - r * 4.2, r, '#FBBF24');
-      balloon(c, w - 26 - r * 1.5, h - r * 3.6, r * 0.85, '#34D399');
-    } }),
-  def({ id: 'valentine', label: 'Valentine', category: 'musiman', paper: '#9F1239', ink: '#FFFFFF', muted: '#FECDD3', photoRadius: 10,
-    background: (c, w, h) => motifGrid(c, w, h, '#9F1239', 'rgba(254, 205, 211, 0.22)', (x, y) => heart(c, x, y - 10, 20), 60),
-    decorate: (c, w, h) => {
-      c.fillStyle = '#FFFFFF';
-      const s = unit(w) * 0.075;
-      heart(c, w / 2, 4, s);
-      c.fillStyle = '#FDA4AF';
-      heart(c, w / 2 - s * 1.1, s * 0.3, s * 0.55);
-      heart(c, w / 2 + s * 1.1, s * 0.3, s * 0.55);
-      for (const [x, y] of sideSpots(w, h, 20)) heart(c, x, y, s * 0.6);
-    } }),
-];
-
 export function loadStyleArt(id: string): Promise<void> {
   return loadArt(getStyle(id).art ?? []);
 }
 
-export const STYLES: StyleDef[] = [...klasik, ...polos, ...pola, ...stickerStyles, ...manis, ...vintage, ...musiman];
+export const STYLES: StyleDef[] = [...klasik, ...polos, ...patternStyles, ...stickerStyles, ...conceptStyles];
 
 const BY_ID = new Map(STYLES.map((st) => [st.id, st]));
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { drawOverlay } from '../domain/render';
 import { initialState } from '../domain/session';
-import { getStyle, loadStyleArt } from '../domain/styles';
+import { footerExtra, getStyle, loadStyleArt } from '../domain/styles';
 import { seeded } from '../domain/paint';
 
 /** Real frames from the style registry, shown with cartoon "photos" so Home shows what a result looks like. */
@@ -113,13 +113,14 @@ function drawStrip(canvas: HTMLCanvasElement, id: string, caption: string, seed:
   const c = canvas.getContext('2d');
   if (!c) return; // no canvas (tests)
   const st = getStyle(id);
-  c.clearRect(0, 0, W, H);
+  const h = H + footerExtra(id, W);
+  canvas.height = h;
   c.save();
-  st.background(c, W, H);
+  st.background(c, W, h);
   c.restore();
   for (let i = 0; i < 3; i++) cartoonPhoto(c, PAD, PAD + i * (CELL_H + GAP), W - PAD * 2, CELL_H, seed + i, st.photoRadius * 0.67);
   c.save();
-  st.decorate(c, W, H);
+  st.decorate(c, W, h);
   c.restore();
   const edits = { ...initialState().edits, text: caption, includeDate: false, fontStyle: 'bold' as const };
   drawOverlay(c, edits, { x: PAD, y: H - FOOT + 4, width: W - PAD * 2, height: FOOT - 18 }, id);

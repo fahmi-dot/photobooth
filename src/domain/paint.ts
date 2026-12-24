@@ -52,43 +52,10 @@ export function star(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: n
   ctx.fill();
 }
 
-/** four-point twinkle */
-export function sparkle(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - r);
-  ctx.quadraticCurveTo(cx, cy, cx + r, cy);
-  ctx.quadraticCurveTo(cx, cy, cx, cy + r);
-  ctx.quadraticCurveTo(cx, cy, cx - r, cy);
-  ctx.quadraticCurveTo(cx, cy, cx, cy - r);
-  ctx.closePath();
-  ctx.fill();
-}
-
 export function dot(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, TAU);
   ctx.fill();
-}
-
-export function flower(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, petal: string, center: string) {
-  ctx.fillStyle = petal;
-  for (let i = 0; i < 6; i++) {
-    const a = (i * TAU) / 6;
-    ctx.beginPath();
-    ctx.ellipse(cx + Math.cos(a) * r * 0.55, cy + Math.sin(a) * r * 0.55, r * 0.45, r * 0.25, a, 0, TAU);
-    ctx.fill();
-  }
-  ctx.fillStyle = center;
-  dot(ctx, cx, cy, r * 0.28);
-}
-
-export function cloud(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number) {
-  ctx.beginPath();
-  ctx.arc(cx - s * 0.35, cy, s * 0.3, 0, TAU);
-  ctx.arc(cx, cy - s * 0.15, s * 0.4, 0, TAU);
-  ctx.arc(cx + s * 0.38, cy, s * 0.28, 0, TAU);
-  ctx.fill();
-  ctx.fillRect(cx - s * 0.35, cy, s * 0.73, s * 0.3);
 }
 
 export function bow(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number, color: string, knot: string) {
@@ -108,79 +75,6 @@ export function bow(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: nu
   ctx.fillStyle = knot;
   dot(ctx, cx, cy, s * 0.12);
 }
-
-export function snowflake(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, color: string) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(1.5, r * 0.12);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const a = (i * TAU) / 6;
-    const ex = cx + Math.cos(a) * r;
-    const ey = cy + Math.sin(a) * r;
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(ex, ey);
-    const bx = cx + Math.cos(a) * r * 0.6;
-    const by = cy + Math.sin(a) * r * 0.6;
-    for (const d of [-0.6, 0.6]) {
-      ctx.moveTo(bx, by);
-      ctx.lineTo(bx + Math.cos(a + d) * r * 0.3, by + Math.sin(a + d) * r * 0.3);
-    }
-  }
-  ctx.stroke();
-}
-
-export function balloon(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, color: string) {
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy + r * 1.2);
-  ctx.bezierCurveTo(cx - r * 0.3, cy + r * 1.8, cx + r * 0.3, cy + r * 2.2, cx, cy + r * 2.8);
-  ctx.stroke();
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, r, r * 1.2, 0, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-  ctx.beginPath();
-  ctx.ellipse(cx - r * 0.35, cy - r * 0.45, r * 0.18, r * 0.3, -0.5, 0, TAU);
-  ctx.fill();
-}
-
-export function ketupat(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number, body: string, line: string) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(Math.PI / 4);
-  ctx.fillStyle = body;
-  ctx.fillRect(-s / 2, -s / 2, s, s);
-  ctx.strokeStyle = line;
-  ctx.lineWidth = Math.max(1, s * 0.06);
-  ctx.beginPath();
-  for (let i = 1; i < 3; i++) {
-    const p = -s / 2 + (s * i) / 3;
-    ctx.moveTo(p, -s / 2);
-    ctx.lineTo(p, s / 2);
-    ctx.moveTo(-s / 2, p);
-    ctx.lineTo(s / 2, p);
-  }
-  ctx.stroke();
-  ctx.restore();
-  ctx.strokeStyle = line;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy + s * 0.7);
-  ctx.lineTo(cx - s * 0.2, cy + s * 1.2);
-  ctx.moveTo(cx, cy + s * 0.7);
-  ctx.lineTo(cx + s * 0.2, cy + s * 1.2);
-  ctx.stroke();
-}
-
-/** the four corners, inset by m, as [x, y, sx, sy] where sx/sy point inward */
-export const corners = (w: number, h: number, m: number): Array<[number, number, number, number]> => [
-  [m, m, 1, 1],
-  [w - m, m, -1, 1],
-  [m, h - m, 1, -1],
-  [w - m, h - m, -1, -1],
-];
 
 /** ornament size base: wide canvases (grid 1384, LDR 1180) keep strip-sized ornaments instead of covering photos */
 export const unit = (w: number) => Math.min(w, 720);
@@ -229,22 +123,6 @@ export function checker(ctx: CanvasRenderingContext2D, w: number, h: number, bas
   ctx.fillStyle = color;
   for (let y = 0, r = 0; y < h; y += size, r++) {
     for (let x = (r % 2) * size; x < w; x += size * 2) ctx.fillRect(x, y, size, size);
-  }
-}
-
-export function motifGrid(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  base: string,
-  color: string,
-  draw: (x: number, y: number) => void,
-  step = 52,
-) {
-  fill(ctx, base, w, h);
-  ctx.fillStyle = color;
-  for (let row = 0, y = step / 2; y < h + step; y += step, row++) {
-    for (let x = row % 2 ? step : step / 2; x < w + step; x += step) draw(x, y);
   }
 }
 
