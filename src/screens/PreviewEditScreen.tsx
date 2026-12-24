@@ -467,7 +467,7 @@ export const PreviewEditScreen: React.FC<Props> = ({ s, d, nav }) => {
             </p>
           )}
 
-          {s.mode !== 'ldr' && !s.ldrMerge && (
+          {s.mode !== 'ldr' && (
             <div className="slot-section">
               <p className="slot-hint">Klik foto di bawah jika ingin mengambil ulang slot tertentu:</p>
               <div className="slot-thumbnails">

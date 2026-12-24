@@ -23,21 +23,19 @@ export function normalizeRoomCode(raw: string): string {
 }
 
 export type LdrMessage =
-  | { type: 'start'; shots: 2 | 3 | 4; countdownSeconds: 3 | 5; merge?: boolean }
+  | { type: 'start'; shots: 2 | 3 | 4; countdownSeconds: 3 | 5 }
   | { type: 'shot'; index: number; data: ArrayBuffer; width?: number; height?: number }
   | { type: 'hostShot'; index: number; data: ArrayBuffer; width?: number; height?: number }
   | { type: 'result'; data: ArrayBuffer };
 
-/** What a guest dispatches on the host's result: merged frames (Together) or both shot sets (classic). */
+/** What a guest dispatches on the host's result: both shot sets, host's as "mine". */
 export function guestResultAction(
-  merge: boolean,
   own: PhotoSlot[],
   fromHost: Array<PhotoSlot | null>,
   expected: number,
 ): Action | null {
   if (expected <= 0 || fromHost.filter(Boolean).length !== expected) return null;
   const host = fromHost as PhotoSlot[];
-  if (merge) return { type: 'togetherComplete', merged: host };
   if (own.length !== expected) return null;
   return { type: 'ldrComplete', mine: host, theirs: own };
 }

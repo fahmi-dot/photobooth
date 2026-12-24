@@ -117,7 +117,7 @@ function App() {
 
   const steps: { id: SessionState['screen']; label: string }[] = [
     STEPS[0],
-    state.mode === 'ldr' || state.ldrMerge ? { id: 'ldr', label: 'Room LDR' } : STEPS[1],
+    state.mode === 'ldr' ? { id: 'ldr', label: 'Room LDR' } : STEPS[1],
     STEPS[2],
     STEPS[3],
   ];

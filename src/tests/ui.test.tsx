@@ -89,7 +89,7 @@ describe('UI screens', () => {
 
     const el = mount(<Wrapper />);
     const radios = el.querySelectorAll<HTMLInputElement>('input[type="radio"][name="mode"]');
-    expect(radios).toHaveLength(4);
+    expect(radios).toHaveLength(3);
     expect(radios[0].checked).toBe(true);
     expect(el.querySelectorAll('input[name="shot-count"]')).toHaveLength(0);
 
@@ -124,62 +124,11 @@ describe('UI screens', () => {
     expect(lastNav).toBe('ldr');
   });
 
-  it('LDR Together card sets ldr mode with merge flag', () => {
-    let latest: SessionState | null = null;
-    function Wrapper() {
-      const [s, d] = useReducer(reducer, undefined, initialState);
-      latest = s;
-      return <HomeScreen s={s} d={d} nav={() => {}} fullscreen={() => {}} isFullscreen={false} fullStatus="" />;
-    }
-    const el = mount(<Wrapper />);
-    const cards = Array.from(el.querySelectorAll<HTMLLabelElement>('label.mode-card'));
-    const together = cards.find((c) => c.textContent?.includes('LDR Together'))!;
-    const ldr = cards.find((c) => c.textContent?.includes('Photobooth LDR'))!;
-    act(() => {
-      together.querySelector('input')!.click();
-    });
-    expect(latest!.mode).toBe('ldr');
-    expect(latest!.ldrMerge).toBe(true);
-    expect(together.className).toContain('selected');
-    expect(ldr.className).not.toContain('selected');
-
-    act(() => {
-      ldr.querySelector('input')!.click();
-    });
-    expect(latest!.ldrMerge).toBe(false);
-    expect(ldr.className).toContain('selected');
-  });
-
-  it('Home after a finished Together session keeps Together selected and routes to ldr', () => {
-    const slot = { id: 't1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 1280, height: 960 };
-    let s = reducer(reducer(initialState(), { type: 'mode', mode: 'ldr' }), { type: 'ldrMerge', on: true });
-    s = reducer(s, { type: 'togetherComplete', merged: [slot, slot, slot] });
-    let lastNav: SessionState['screen'] | null = null;
-    const el = mount(
-      <HomeScreen s={s} d={() => {}} nav={(x) => { lastNav = x; }} fullscreen={() => {}} isFullscreen={false} fullStatus="" />,
-    );
-    const cards = Array.from(el.querySelectorAll<HTMLLabelElement>('label.mode-card'));
-    expect(cards.find((c) => c.textContent?.includes('LDR Together'))!.className).toContain('selected');
-    expect(cards.find((c) => c.textContent?.includes('Strip foto'))!.className).not.toContain('selected');
-    expect(el.querySelectorAll('input[name="shot-count"]')).toHaveLength(0);
-    const start = Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes('Mulai foto'))!;
-    act(() => {
-      start.click();
-    });
-    expect(lastNav).toBe('ldr');
-  });
-
-  it('LDR Together preview hides per-slot retake', async () => {
-    const slot = { id: 't1', blob: new Blob(['x'], { type: 'image/jpeg' }), capturedAt: 1, width: 1280, height: 960 };
-    const s = reducer(reducer(initialState(), { type: 'ldrMerge', on: true }), {
-      type: 'togetherComplete',
-      merged: [slot, slot, slot],
-    });
-    const el = mount(<PreviewEditScreen s={{ ...s, screen: 'preview' }} d={() => {}} nav={() => {}} />);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(el.querySelector('.slot-section')).toBeNull();
+  it('Home has no LDR Together card; Photobooth LDR stays', () => {
+    const el = mount(<HomeScreen s={initialState()} d={() => {}} nav={() => {}} fullscreen={() => {}} isFullscreen={false} fullStatus="" />);
+    const cards = Array.from(el.querySelectorAll<HTMLLabelElement>('label.mode-card')).map((c) => c.textContent ?? '');
+    expect(cards.some((t) => t.includes('LDR Together'))).toBe(false);
+    expect(cards.some((t) => t.includes('Photobooth LDR'))).toBe(true);
   });
 
   it('Home mirror toggle is always shown and switches mirror', () => {
