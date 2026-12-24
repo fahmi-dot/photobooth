@@ -62,7 +62,10 @@ export type WordFont =
   | 'Cinzel Decorative'
   | 'Gochi Hand'
   | 'Silkscreen'
-  | 'Anton';
+  | 'Anton'
+  | 'Sedgwick Ave Display'
+  | 'Stardos Stencil'
+  | 'Overpass';
 
 /**
  * sticker: white halo die-cut lettering. retro: stacked 3D extrude. flat: ink only (typewriter, print).
@@ -96,7 +99,17 @@ export type WordLook =
   /** marker scribble over a highlighter swipe; bg is the highlighter */
   | 'highlight'
   /** knitted into a sweater, stitch by stitch */
-  | 'knit';
+  | 'knit'
+  /** arcade title: warm gradient over a hard drop shadow */
+  | 'arcade'
+  /** spray paint with an outline and drips */
+  | 'spray'
+  /** sprayed through a stencil: a little overspray around it */
+  | 'stencil'
+  /** green highway sign; bg is the sign color */
+  | 'roadsign'
+  /** chat bubble with a tail; bg is the bubble color */
+  | 'bubble';
 
 // ---------- loading ----------
 
@@ -283,7 +296,7 @@ function wordLines(word: string) {
 
 type WordSpot = Extract<ArtSpot, { word: string }>;
 
-const PADDED: WordLook[] = ['label', 'tape', 'stamp', 'note', 'dymo', 'highlight'];
+const PADDED: WordLook[] = ['label', 'tape', 'stamp', 'note', 'dymo', 'highlight', 'roadsign', 'bubble'];
 /** looks drawn letter by letter, each in its own cell */
 const CELLED: WordLook[] = ['ransom', 'tiles', 'flap'];
 const RANSOM_FONTS: WordFont[] = ['Abril Fatface', 'Bungee', 'Special Elite', 'Rye', 'Anton', 'Permanent Marker', 'Lobster'];
@@ -473,6 +486,87 @@ function drawWord(c: CanvasRenderingContext2D, spot: WordSpot, px: number, bw: n
     c.lineTo(bw / 2 - px * 0.1, bh * 0.38);
     c.lineTo(-bw / 2 + px * 0.06, bh * 0.42);
     c.closePath();
+    c.fill();
+    c.restore();
+    ink(color);
+    return;
+  }
+  if (look === 'arcade') {
+    c.save();
+    c.translate(px * 0.09, px * 0.09);
+    ink(outline);
+    c.restore();
+    const g = c.createLinearGradient(0, -bh / 2, 0, bh / 2);
+    g.addColorStop(0.2, '#FEF08A');
+    g.addColorStop(0.55, color);
+    g.addColorStop(0.8, '#EF4444');
+    ink(g);
+    return;
+  }
+  if (look === 'spray') {
+    const rnd = seeded(spot.word.length * 17 + 3);
+    c.save();
+    c.shadowColor = color;
+    c.shadowBlur = px * 0.25;
+    stroke(px * 0.16, outline);
+    c.restore();
+    ink(color);
+    // drips run down from the bottom of the letters
+    c.strokeStyle = color;
+    c.lineCap = 'round';
+    for (let i = 0; i < Math.max(3, spot.word.length / 3); i++) {
+      const x = (rnd() - 0.5) * bw * 0.85;
+      const len = px * (0.15 + rnd() * 0.4);
+      c.lineWidth = px * (0.03 + rnd() * 0.03);
+      c.beginPath();
+      c.moveTo(x, px * 0.25);
+      c.lineTo(x, px * 0.25 + len);
+      c.stroke();
+      c.fillStyle = color;
+      dot(c, x, px * 0.25 + len, c.lineWidth * 0.9);
+    }
+    return;
+  }
+  if (look === 'stencil') {
+    const rnd = seeded(spot.word.length * 29);
+    c.save();
+    c.globalAlpha = 0.18;
+    c.fillStyle = color;
+    for (let i = 0; i < 160; i++) dot(c, (rnd() - 0.5) * bw * 1.05, (rnd() - 0.5) * bh * 1.2, rnd() * px * 0.025 + 0.4);
+    c.globalAlpha = 0.88;
+    ink(color);
+    c.restore();
+    return;
+  }
+  if (look === 'roadsign') {
+    c.save();
+    c.shadowColor = 'rgba(0, 0, 0, 0.3)';
+    c.shadowBlur = px * 0.2;
+    c.shadowOffsetY = px * 0.08;
+    c.fillStyle = spot.bg ?? '#0F6B3A';
+    c.beginPath();
+    c.roundRect(-bw / 2, -bh / 2, bw, bh, px * 0.22);
+    c.fill();
+    c.restore();
+    c.strokeStyle = color;
+    c.lineWidth = Math.max(2, px * 0.06);
+    c.beginPath();
+    c.roundRect(-bw / 2 + px * 0.12, -bh / 2 + px * 0.12, bw - px * 0.24, bh - px * 0.24, px * 0.14);
+    c.stroke();
+    ink(color);
+    return;
+  }
+  if (look === 'bubble') {
+    c.save();
+    c.shadowColor = 'rgba(0, 0, 0, 0.18)';
+    c.shadowBlur = px * 0.2;
+    c.shadowOffsetY = px * 0.06;
+    c.fillStyle = spot.bg ?? '#FFFFFF';
+    c.beginPath();
+    c.roundRect(-bw / 2, -bh / 2, bw, bh, bh * 0.45);
+    c.moveTo(-bw / 2 + bh * 0.3, bh / 2 - 2);
+    c.lineTo(-bw / 2 - px * 0.1, bh / 2 + px * 0.22);
+    c.lineTo(-bw / 2 + bh * 0.75, bh / 2 - 2);
     c.fill();
     c.restore();
     ink(color);

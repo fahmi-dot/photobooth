@@ -594,6 +594,273 @@ const party: Paint = (c, w, h) => {
   }
 };
 
+// ---------- Arcade: CRT screen + HUD ----------
+
+const PIXEL_HEART = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+
+function pixelHeart(c: C, x: number, y: number, cell: number, color: string) {
+  c.fillStyle = color;
+  PIXEL_HEART.forEach((row, r) => [...row].forEach((v, k) => v === 'X' && c.fillRect(x + k * cell, y + r * cell, cell, cell)));
+}
+
+const crt: Paint = (c, w, h) => {
+  fill(c, '#0B0B1E', w, h);
+  const u = unit(w);
+  const rnd = seeded(81);
+  c.fillStyle = 'rgba(255, 255, 255, 0.7)';
+  for (let i = 0; i < (w * h) / 5000; i++) {
+    const s = Math.max(2, Math.round(u * (rnd() < 0.85 ? 0.004 : 0.008)));
+    c.fillRect(Math.round(rnd() * w), Math.round(rnd() * h), s, s);
+  }
+};
+
+const arcadeHud: Paint = (c, w, h) => {
+  const u = unit(w);
+  // scanlines over everything, photos included, like an old screen
+  c.fillStyle = 'rgba(0, 0, 0, 0.05)';
+  for (let y = 0; y < h; y += Math.max(3, u * 0.006)) c.fillRect(0, y, w, Math.max(1, u * 0.002));
+  c.save();
+  c.font = `${Math.round(u * 0.026)}px "Press Start 2P", monospace`;
+  c.textBaseline = 'top';
+  c.shadowColor = 'rgba(0, 0, 0, 0.8)';
+  c.shadowOffsetX = c.shadowOffsetY = Math.max(1, u * 0.003);
+  c.fillStyle = '#FDE047';
+  c.textAlign = 'left';
+  c.fillText('1UP 002026', u * 0.045, u * 0.04);
+  c.restore();
+  const cell = u * 0.007;
+  for (let i = 0; i < 3; i++) pixelHeart(c, w - u * 0.045 - (i + 1) * cell * 8.5, u * 0.04, cell, '#F43F5E');
+};
+
+// ---------- Grafiti: spray wall ----------
+
+const sprayWall: Paint = (c, w, h) => {
+  fill(c, '#B9B6AF', w, h);
+  speckle(c, w, h, 91, 'rgba(0, 0, 0, 0.15)', 'rgba(255, 255, 255, 0.2)', 250);
+  const u = unit(w);
+  const rnd = seeded(92);
+  const mist = ['rgba(236, 72, 153, 0.35)', 'rgba(20, 184, 166, 0.35)', 'rgba(250, 204, 21, 0.35)', 'rgba(99, 102, 241, 0.3)'];
+  for (let i = 0; i < 10; i++) {
+    const x = rnd() * w;
+    const y = rnd() * h;
+    const g = c.createRadialGradient(x, y, 0, x, y, u * (0.15 + rnd() * 0.25));
+    g.addColorStop(0, mist[i % mist.length]);
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+  }
+};
+
+const sprayCrown: Paint = (c, w) => {
+  const u = unit(w);
+  const x = w - u * 0.17;
+  const y = u * 0.09;
+  const s = u * 0.12;
+  c.save();
+  c.strokeStyle = '#FACC15';
+  c.lineWidth = u * 0.009;
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  c.shadowColor = '#FACC15';
+  c.shadowBlur = u * 0.012;
+  c.beginPath();
+  c.moveTo(x - s / 2, y + s * 0.3);
+  c.lineTo(x - s / 2, y - s * 0.2);
+  c.lineTo(x - s * 0.25, y + s * 0.05);
+  c.lineTo(x, y - s * 0.35);
+  c.lineTo(x + s * 0.25, y + s * 0.05);
+  c.lineTo(x + s / 2, y - s * 0.2);
+  c.lineTo(x + s / 2, y + s * 0.3);
+  c.closePath();
+  c.stroke();
+  c.restore();
+};
+
+// ---------- Paket Kardus: cardboard + packing tape ----------
+
+const cardboard: Paint = (c, w, h) => {
+  fill(c, '#C49A63', w, h);
+  const u = unit(w);
+  c.fillStyle = 'rgba(120, 80, 30, 0.08)';
+  for (let x = 0; x < w; x += u * 0.022) c.fillRect(x, 0, u * 0.009, h);
+  speckle(c, w, h, 101, 'rgba(90, 55, 20, 0.2)', 'rgba(255, 235, 200, 0.2)', 700);
+};
+
+const packingTape =
+  (bands: Array<[number, number, number]>): Paint =>
+  (c, w, h) => {
+    const u = unit(w);
+    const th = u * 0.1;
+    bands.forEach(([fx, fy, deg]) => {
+      c.save();
+      c.translate(fx * w, fy * h);
+      c.rotate((deg * Math.PI) / 180);
+      const len = u * 1.1;
+      c.fillStyle = 'rgba(176, 124, 58, 0.72)';
+      c.fillRect(-len / 2, -th / 2, len, th);
+      c.fillStyle = 'rgba(255, 255, 255, 0.18)';
+      c.fillRect(-len / 2, -th / 2, len, th * 0.2);
+      // torn ends
+      c.fillStyle = 'rgba(176, 124, 58, 0.72)';
+      for (const side of [-1, 1])
+        for (let k = 0; k < 6; k++) c.fillRect(side * len / 2 - (side < 0 ? u * 0.008 : 0), -th / 2 + (k * th) / 6, u * 0.008 * (k % 2), th / 6);
+      c.restore();
+    });
+  };
+
+const fragile: Paint = (c, w, h) => {
+  packingTape([
+    [0.12, 0.03, -35],
+    [0.97, 0.7, -35],
+  ])(c, w, h);
+  const u = unit(w);
+  c.save();
+  c.translate(u * 0.2, h * 0.36);
+  c.rotate(-0.18);
+  c.globalAlpha = 0.85;
+  c.strokeStyle = '#DC2626';
+  c.fillStyle = '#DC2626';
+  c.lineWidth = u * 0.007;
+  c.strokeRect(-u * 0.14, -u * 0.05, u * 0.28, u * 0.1);
+  c.font = `${Math.round(u * 0.05)}px "Stardos Stencil", "Anton", sans-serif`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText('FRAGILE', 0, u * 0.004);
+  c.restore();
+};
+
+// ---------- Chat: wallpaper + bubbles ----------
+
+const chatWall: Paint = (c, w, h) => {
+  fill(c, '#E7E2F7', w, h);
+  const u = unit(w);
+  const rnd = seeded(111);
+  c.strokeStyle = 'rgba(91, 33, 182, 0.13)';
+  c.lineWidth = Math.max(1.5, u * 0.003);
+  for (let y = u * 0.04; y < h; y += u * 0.11)
+    for (let x = (Math.round(y / (u * 0.11)) % 2) * u * 0.06 + u * 0.04; x < w; x += u * 0.12) {
+      const k = Math.floor(rnd() * 3);
+      c.beginPath();
+      if (k === 0) heart(c, x, y - u * 0.015, u * 0.035, false);
+      else if (k === 1) star(c, x, y, u * 0.018, 5, 0.45, false);
+      else c.arc(x, y, u * 0.013, 0, TAU);
+      c.stroke();
+    }
+};
+
+function chatBubble(c: C, x: number, y: number, text: string, u: number, mine: boolean) {
+  c.save();
+  c.font = `600 ${Math.round(u * 0.036)}px "Plus Jakarta Sans", sans-serif`;
+  const tw = c.measureText(text)?.width || text.length * u * 0.02;
+  const bw = tw + u * 0.15;
+  const bh = u * 0.075;
+  const left = mine ? x - bw : x;
+  c.shadowColor = 'rgba(0, 0, 0, 0.2)';
+  c.shadowBlur = u * 0.015;
+  c.shadowOffsetY = u * 0.005;
+  c.fillStyle = mine ? '#7C3AED' : '#FFFFFF';
+  c.beginPath();
+  c.roundRect(left, y, bw, bh, bh * 0.45);
+  c.fill();
+  c.shadowColor = 'transparent';
+  c.fillStyle = mine ? '#FFFFFF' : '#1F1B2E';
+  c.textBaseline = 'middle';
+  c.textAlign = 'left';
+  c.fillText(text, left + u * 0.035, y + bh / 2);
+  c.font = `${Math.round(u * 0.02)}px "Plus Jakarta Sans", sans-serif`;
+  c.fillStyle = mine ? 'rgba(255, 255, 255, 0.75)' : 'rgba(31, 27, 46, 0.5)';
+  c.textAlign = 'right';
+  c.fillText(mine ? '21.07 ✓✓' : '21.06', left + bw - u * 0.03, y + bh * 0.72);
+  c.restore();
+}
+
+const chatBubbles: Paint = (c, w, h) => {
+  const u = unit(w);
+  chatBubble(c, u * 0.035, h * 0.27, 'udah sampe?      ', u, false);
+  chatBubble(c, w - u * 0.035, h * 0.55, 'kangen 🥺        ', u, true);
+};
+
+// ---------- Road Trip: map + route ----------
+
+const roadMap: Paint = (c, w, h) => {
+  fill(c, '#EFE9DA', w, h);
+  const u = unit(w);
+  const rnd = seeded(121);
+  c.fillStyle = '#CFE3B4';
+  for (let i = 0; i < 8; i++) {
+    c.beginPath();
+    c.ellipse(rnd() * w, rnd() * h, u * (0.08 + rnd() * 0.12), u * (0.05 + rnd() * 0.08), rnd() * 3, 0, TAU);
+    c.fill();
+  }
+  c.strokeStyle = '#9CC9E8';
+  c.lineWidth = u * 0.03;
+  c.beginPath();
+  c.moveTo(-u * 0.1, h * 0.15);
+  c.bezierCurveTo(w * 0.6, h * 0.3, w * 0.2, h * 0.6, w + u * 0.1, h * 0.85);
+  c.stroke();
+  c.strokeStyle = '#FFFFFF';
+  c.lineWidth = u * 0.012;
+  for (let y = u * 0.15; y < h; y += u * 0.28) {
+    c.beginPath();
+    c.moveTo(0, y);
+    c.lineTo(w, y + u * 0.05);
+    c.stroke();
+  }
+  for (let x = u * 0.2; x < w; x += u * 0.35) {
+    c.beginPath();
+    c.moveTo(x, 0);
+    c.lineTo(x - u * 0.04, h);
+    c.stroke();
+  }
+};
+
+function mapPin(c: C, x: number, y: number, s: number, color: string) {
+  c.save();
+  c.shadowColor = 'rgba(0, 0, 0, 0.35)';
+  c.shadowBlur = s * 0.3;
+  c.shadowOffsetY = s * 0.1;
+  c.fillStyle = color;
+  c.beginPath();
+  c.arc(x, y - s, s * 0.6, Math.PI * 0.85, Math.PI * 2.15);
+  c.lineTo(x, y);
+  c.closePath();
+  c.fill();
+  c.shadowColor = 'transparent';
+  c.fillStyle = '#FFFFFF';
+  c.beginPath();
+  c.arc(x, y - s, s * 0.25, 0, TAU);
+  c.fill();
+  c.restore();
+}
+
+const route: Paint = (c, w, h) => {
+  const u = unit(w);
+  const pts: Array<[number, number]> = [
+    [w * 0.14, u * 0.12],
+    [w * 0.9, h * 0.3],
+    [w * 0.1, h * 0.55],
+    [w * 0.86, h * 0.76],
+  ];
+  c.save();
+  c.strokeStyle = '#E11D48';
+  c.lineWidth = u * 0.009;
+  c.lineCap = 'round';
+  c.setLineDash([u * 0.025, u * 0.02]);
+  c.shadowColor = 'rgba(255, 255, 255, 0.9)';
+  c.shadowBlur = u * 0.01;
+  c.beginPath();
+  c.moveTo(...pts[0]);
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1];
+    const [x1, y1] = pts[i];
+    c.bezierCurveTo(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2, x1, y1);
+  }
+  c.stroke();
+  c.restore();
+  mapPin(c, pts[0][0], pts[0][1], u * 0.05, '#2563EB');
+  mapPin(c, pts[3][0], pts[3][1], u * 0.05, '#E11D48');
+};
+
 // ---------- styles ----------
 
 const F_PAMERAN = 0.17;
@@ -624,6 +891,34 @@ export const shapeStyles: StyleDef[] = [
     background: chalkboard,
     overlay: chalkOverlay,
     art: [{ word: 'pelajaran hari ini: kita', font: 'Rock Salt', look: 'chalk', bg: CHALKBOARD, color: '#F5F5F0', outline: '#F5F5F0', at: 'foot', size: 0.06 }] }),
+  artStyle({ id: 'arcade', label: 'Arcade', category: 'casual', paper: '#0B0B1E', ink: '#FFFFFF', muted: '#FDE047', photoRadius: 0,
+    photoBorder: ['#22D3EE', 0.008],
+    fonts: ['Press Start 2P'],
+    background: crt,
+    overlay: arcadeHud,
+    art: [{ word: 'PLAYER 2 JOINED', font: 'Press Start 2P', look: 'arcade', color: '#FB923C', outline: '#7C2D12', at: 'foot', size: 0.085 }] }),
+  artStyle({ id: 'grafiti', label: 'Grafiti', category: 'casual', paper: '#B9B6AF', ink: '#111111', muted: '#831843', photoRadius: 4,
+    photoBorder: ['#111111', 0.006],
+    background: sprayWall,
+    overlay: sprayCrown,
+    captionHalo: '#FFFFFF',
+    art: [{ word: 'kita pernah di sini', font: 'Sedgwick Ave Display', look: 'spray', color: '#EC4899', outline: '#111111', at: 'foot', size: 0.1 }] }),
+  artStyle({ id: 'paket', label: 'Paket Kardus', category: 'casual', paper: '#C49A63', ink: '#1F1B16', muted: '#4A2E0F', photoRadius: 0,
+    photo: { shape: 'rect', tilt: 1.2 },
+    photoBorder: ['#FFFFFF', 0.008],
+    fonts: ['Stardos Stencil'],
+    background: cardboard,
+    overlay: fragile,
+    art: [{ word: 'ISI: KENANGAN', font: 'Stardos Stencil', look: 'stencil', color: '#1F1B16', outline: '#1F1B16', at: 'foot', size: 0.085 }] }),
+  artStyle({ id: 'chat', label: 'Chat', category: 'casual', paper: '#E7E2F7', ink: '#1F1B2E', muted: '#5B21B6', photoRadius: 16,
+    background: chatWall,
+    overlay: chatBubbles,
+    art: [{ word: 'lagi apa? 👀', font: 'Righteous', look: 'bubble', bg: '#FFFFFF', color: '#1F1B2E', outline: '#1F1B2E', at: 'foot', size: 0.065 }] }),
+  artStyle({ id: 'road-trip', label: 'Road Trip', category: 'casual', paper: '#EFE9DA', ink: '#1F2937', muted: '#9F1239', photoRadius: 8,
+    photoBorder: ['#FFFFFF', 0.01],
+    background: roadMap,
+    overlay: route,
+    art: [{ word: 'KM 0 · MENUJU KAMU', font: 'Overpass', look: 'roadsign', bg: '#0F6B3A', color: '#FFFFFF', outline: '#FFFFFF', at: 'foot', size: 0.055 }] }),
   artStyle({ id: 'perangko', label: 'Album Perangko', category: 'vintage', paper: '#1A1D22', ink: '#F3E9D2', muted: '#D4AF37', photoRadius: 0,
     photo: { shape: 'stamp', tilt: 1.5, paper: '#FFFDF5' },
     fonts: ['Special Elite'],
